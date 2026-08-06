@@ -58,7 +58,7 @@ def train_model(
     if model_type == 'AE':
         model = AE(input_dim, hidden_dims, latent_dim, dropout).to(device)
     elif model_type == 'DAE':
-        model = DAE(input_dim, hidden_dims, latent_dim, dropout).to(device)
+        model = DAE(input_dim, hidden_dims, latent_dim, dropout, noise_factor=0.3).to(device)
     elif model_type == 'VAE':
         model = VAE(input_dim, hidden_dims, latent_dim, dropout, beta=1.0).to(device)
     elif model_type == 'BetaVAE':
@@ -78,11 +78,12 @@ def train_model(
     for epoch in range(epochs):
         model.train()
         train_loss = 0
-        for (batch, _) in train:
+        for batch in train:
+            batch = batch.to(device)
             optimizer.zero_grad()
             if model_type in ['VAE', 'BetaVAE']:
-                x_reconstructed, z = model(batch)
-                loss = model.loss(batch, x_reconstructed, z)
+                x_reconstructed, mu, logvar, z = model(batch)
+                loss = model.loss(batch, x_reconstructed, mu, logvar)
             elif model_type == 'DAE':
                 x_reconstructed, z = model(batch, training=True)
                 loss = model.loss(batch, x_reconstructed)
@@ -101,10 +102,10 @@ def train_model(
         model.eval()
         val_loss = 0
         with torch.no_grad():
-            for (batch, ) in val:
+            for batch in val:
                 if model_type in ['VAE', 'BetaVAE']:
-                    x_reconstructed, z = model(batch)
-                    loss = model.loss(batch, x_reconstructed, z)
+                    x_reconstructed, mu, logvar, z = model(batch)
+                    loss = model.loss(batch, x_reconstructed, mu, logvar)
                 elif model_type == 'DAE':
                     x_reconstructed, z = model(batch, training=False)
                     loss = model.loss(batch, x_reconstructed)
@@ -133,7 +134,7 @@ def train_model(
     # Load the best model state before returning
     model.load_state_dict(best_model_state)
 
-    return model
+    return model, best_val_loss
 
 def get_latent_space(model, X) -> np.ndarray:
     """
