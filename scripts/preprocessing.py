@@ -23,7 +23,7 @@ raw_proteomics = load_data(source = dataset, dataset='proteomics', raw =True)
 
 id = 'subject_id'
 
-figure_dir = f"{PROJECT_ROOT}/outputs/{dataset}/preprocessing_figures/"
+figure_dir = f"{PROJECT_ROOT}/figures/{dataset}/preprocessing/"
 save_dir = f"{PROJECT_ROOT}/data/{dataset}/preprocessed/"   
 
 # ensure directories exist
