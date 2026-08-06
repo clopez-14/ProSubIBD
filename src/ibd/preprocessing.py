@@ -4,6 +4,7 @@ from sklearn.experimental import enable_iterative_imputer # noqa
 from sklearn.impute import SimpleImputer, KNNImputer, IterativeImputer
 from scipy.stats import ks_2samp
 from statsmodels.stats.multitest import multipletests
+from sklearn.ensemble import RandomForestRegressor
 
 from sklearn.preprocessing import StandardScaler
 
@@ -40,7 +41,9 @@ def impute_process(methods: list, data: pd.DataFrame, id: str, feature_list: lis
     imputed_dfs = {} # stores the imputed dataframes for each method
     for method in methods:
         if method == 'mice':
-            imputer = IterativeImputer(max_iter=10, random_state=SEED)
+            imputer = IterativeImputer(
+                estimator=RandomForestRegressor(n_estimators=10, random_state=SEED),
+                max_iter=10, random_state=SEED)
             imputed_dfs[method] = pd.DataFrame(imputer.fit_transform(data[feature_list]),
                                                columns=feature_list,
                                                index=data.index)
@@ -73,6 +76,15 @@ def impute_process(methods: list, data: pd.DataFrame, id: str, feature_list: lis
         na_index = data[f].isnull() # index of missing values for the feature
         missing_rate = na_index.mean() # missing rate for the feature
 
+        if missing_rate == 0:
+            # print(f"Feature {f} has no missing values, skipping imputation.")
+            best_methods[f] = 'none'
+            best_pvals[f] = 1.0 # p-value of 1 for no missing values
+            imputed_features[f] = data[f] # keep original values
+            continue
+
+        print(f"Feature {f} has {missing_rate*100:.2f}% missing values, performing K-S test for imputation method selection.")
+
         original_values = data[f].dropna()
         p_values = {} # stores p-values for each method for the current feature
         ks_statistic = {} # stores k-s statistic for each method for the current feature
@@ -98,6 +110,8 @@ def impute_process(methods: list, data: pd.DataFrame, id: str, feature_list: lis
         
         best_methods[f] = best_method
         best_pvals[f] = p_values[best_method] # store the best p-value 
+
+        print(f"Feature {f}: Best method = {best_method}, K-S statistic = {ks_statistic[best_method]:.4f}, p-value = {p_values[best_method]:.4f}")
 
         # store the imputed feature values for the best method
         imputed_features[f] = imputed_dfs[best_method][f]
