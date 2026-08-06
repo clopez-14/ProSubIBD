@@ -23,8 +23,8 @@ def load_data(source: str, dataset: str, raw: bool) -> pd.DataFrame:
     pd.DataFrame: The loaded dataset.
     """
 
-    if source not in ['ibdome', 'ukbb']:
-        raise ValueError("Invalid source. Choose 'ibdome' or 'ukbb'.")
+    if source not in ['ibdome']:
+        raise ValueError("Invalid source. Choices: 'ibdome'.")
 
     if dataset not in ['proteomics', 'metadata']:
         raise ValueError("Invalid dataset. Choose 'proteomics' or 'metadata'.")
@@ -47,19 +47,7 @@ def load_data(source: str, dataset: str, raw: bool) -> pd.DataFrame:
         else:
             dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed" 
             if dataset == 'proteomics':
-                path = str(dir) + "/z_score_normalised.csv"
-
-    elif source == "ukbb":
-        if raw:
-            dir = PROJECT_ROOT / "data" / "ukbb" / "raw"
-            if dataset == 'proteomics':
-                path = str(dir) + '/raw_proteomics.csv'
-            elif dataset == 'metadata':
-                path = str(dir) + '/raw_metadata.csv'
-        else:
-            dir = PROJECT_ROOT / "data" / "ukbb" / "preprocessed"
-            if dataset == 'proteomics':
-                path = str(dir) + '/z_score_normalised.csv'
+                path = str(dir) + "/inverse_normal_transformed.csv"
 
     print(f"Loading CSV from: {path}")
 
@@ -84,8 +72,8 @@ def extract_subset(dataset: str, disease: str, format: str, features_only: bool)
     """
     print(f"Extracting subset for disease: {disease} from dataset: {dataset}")
     dataset = dataset.lower()
-    if dataset not in ['ukbb', 'ibdome']:
-        raise ValueError("Invalid dataset. Choose 'ukbb' or 'ibdome'.")
+    if dataset not in ['ibdome']:
+        raise ValueError("Invalid dataset. Choices: 'ibdome'.")
 
     disease = disease.upper()
     if disease not in ['CD', 'UC']:
@@ -97,8 +85,8 @@ def extract_subset(dataset: str, disease: str, format: str, features_only: bool)
     proteomics = load_data(source = dataset, dataset = 'proteomics', raw = False)
     metadata = load_data(source = dataset, dataset = 'metadata', raw = False)
 
-    id_col = 'id' if dataset == 'ukbb' else 'subject_id'
-    disease_col = 'diagnosis' if dataset == 'ukbb' else 'disease'
+    id_col = 'subject_id'
+    disease_col = 'disease'
 
     merged = proteomics.merge(metadata[[id_col, disease_col]], on=id_col, how="inner")
 
