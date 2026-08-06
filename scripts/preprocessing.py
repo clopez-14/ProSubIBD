@@ -37,7 +37,7 @@ print(f"Project root: {PROJECT_ROOT}")
 print(f"Original data shape: {raw_proteomics.shape}")
 
 """
-QC filtering: remove samples then features with >30% missing values
+1. QC filtering: remove samples then features with >30% missing values
 """
 qc_threshold = 0.3
 sample_missingness = raw_proteomics.isnull().mean(axis=1)
@@ -70,7 +70,7 @@ plt.close()
 print(f"Data shape after QC filtering: {raw_proteomics.shape}")
 
 """
-Imputation: MICE, KNN, Median
+2. Imputation: MICE, KNN, Median
 """
 impute_methods = ['mice', 'knn', 'median']
 imputed_features, significantly_changed = impute_process(impute_methods,
@@ -80,6 +80,9 @@ imputed_features, significantly_changed = impute_process(impute_methods,
                                                         fdr_method='bonferroni',
                                                         alpha=0.01)
 
+print(f"Imputation completed. {len(imputed_features)} features imputed and kept after K-S test selection.")
+print(f"Significantly changed features after imputation: {len(significantly_changed)}: {significantly_changed}")
+
 imputed_df = raw_proteomics[['subject_id'] + list(imputed_features.keys())].copy()  # keep id column and features that passed the threshold
 for f in imputed_features.keys():
     imputed_df[f] = imputed_features[f]
@@ -88,7 +91,7 @@ final_features = list(imputed_features.keys())
 print(f"Keeping {len(final_features)} features after imputation")
 
 """
-Variance filtering: remove features with low variance (bottom 25th percentile)
+3. Variance filtering: remove features with low variance (bottom 25th percentile)
 """
 final_features, variances, variance_threshold = variance_filtering(imputed_df,
                                                                     final_features,
@@ -109,7 +112,7 @@ plt.close()
 vf_df.to_csv(save_dir + 'not_standardised.csv', index=False)
 
 """
-Standardization: Two separate methods: Z-score normalization and Inverse Normal Transformation
+4. Standardization: Two separate methods: Z-score normalization and Inverse Normal Transformation
 """
 print(f"Standardizing data...")
 
