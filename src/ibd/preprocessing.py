@@ -10,34 +10,11 @@ from sklearn.preprocessing import StandardScaler
 # for inverse normal transformation
 from scipy.stats import rankdata, norm
 
-# for supplementary plots
-import matplotlib.pyplot as plt
-import seaborn as sns
-
 import pandas as pd
 import numpy as np
 
 
 set_seed()
-
-def exclusion_criteria(data: pd.DataFrame, feature_list: list, missing_threshold: float) -> list:
-    """
-    Function to exclude features based on missingness threshold.
-
-    Parameters:
-    data (pd.DataFrame): Dataframe containing the features.
-    feature_list (list): List of features to check for missingness.
-    missing_threshold (float): Threshold for missingness. Features with missingness above this threshold will be excluded.
-
-    Returns:
-    list: List of features that pass the exclusion criteria.
-    """
-    # computing missingness for each feature
-    missingness = {f: data[f].isnull().mean() for f in feature_list}
-
-    included_features = [f for f, m in missingness.items() if m <= missing_threshold]
-    return included_features
-
 
 # function for imputation method selection based on k-s test
 def impute_process(methods: list, data: pd.DataFrame, id: str, feature_list: list, fdr_method: str, alpha: float = 0.01):
@@ -187,104 +164,3 @@ def z_score_normalization(data: pd.DataFrame, features: list) -> pd.DataFrame:
     scaled_data = scaler.fit_transform(data[features])
     scaled_df = pd.DataFrame(scaled_data, columns=features, index=data.index)
     return scaled_df
-
-def full_preprocessing(data: pd.DataFrame,
-                       id: str = 'id',
-                       missing_threshold: float = 0.3,
-                       impute_methods: list = ['mice', 'knn', 'median', 'mean'],
-                       fdr_method: str = 'fdr_bh',
-                       alpha: float = 0.01,
-                        variance_percentile: int = 25,
-                        save_dir: str = '/rds/homes/c/cxl1251/thesis_project/data/',
-                        figure_dir: str = './figures/') -> list:
-    
-    """
-    Full preprocessing pipeline for the data.
-    """
-    print(f"Original data shape: {data.shape}")
-
-    # Exclude Samples with 30% or more missing values
-    sample_missingness = data.isnull().mean(axis=1)
-    data = data[sample_missingness < missing_threshold]
-
-    # plot histogram of sample missingness
-    plt.figure(figsize=(10, 6))
-    sns.histplot(sample_missingness, bins=30, kde=True)
-    plt.title('Histogram of Sample Missingness')
-    plt.xlabel('Proportion of Missing Values')
-    plt.ylabel('Frequency')
-    plt.axvline(missing_threshold, color='red', linestyle='dashed', linewidth=1, label=f'Threshold = {missing_threshold}')
-    plt.legend()
-    plt.savefig(figure_dir + 'sample_missingness_histogram.png')
-    plt.close()
-
-    # Exclude features with missingness above threshold
-    feature_list = data.columns[1:] # exclude id column from feature list
-    feature_list = exclusion_criteria(data, feature_list, missing_threshold)
-
-    # plot histogram of feature missingness
-    feature_missingness = data[feature_list].isnull().mean()
-    plt.figure(figsize=(10, 6))
-    sns.histplot(feature_missingness, bins=30, kde=True)
-    plt.title('Histogram of Feature Missingness')
-    plt.xlabel('Proportion of Missing Values')
-    plt.ylabel('Frequency')
-    plt.axvline(missing_threshold, color='red', linestyle='dashed', linewidth=1, label=f'Threshold = {missing_threshold}')
-    plt.legend()
-    plt.savefig(figure_dir + 'feature_missingness_histogram.png')
-    plt.close()
-
-    data = data[[id] + feature_list].copy() # keep id column and features that passed the threshold
-    
-    # print shape after missingness filtering
-    print(f"Data shape after missingness filtering: {data.shape}")
-    
-    # Imputation
-    print(f"Imputing data...")
-    imputed_features, significantly_changed = impute_process(impute_methods,
-                                                            data,
-                                                            id,
-                                                            feature_list,
-                                                            fdr_method=fdr_method,
-                                                            alpha=alpha)
-    
-    imputed_df = data[[id] + list(imputed_features.keys())].copy() # keep id column and features that passed the threshold
-    for f in imputed_features.keys():
-        imputed_df[f] = imputed_features[f]
-
-    final_features = list(imputed_features.keys())
-    print(f"Keeping {len(final_features)} features after imputation.")
-
-    print(f"Data shape after imputation: {imputed_df.shape}")
-
-    # Variance filtering
-    print(f"Variance filtering...")
-    final_features, variances, variance_threshold = variance_filtering(imputed_df, 
-                                                                            final_features, 
-                                                                            percentile=variance_percentile)
-
-    vf_df = imputed_df[[id] + final_features].copy() # keep id column and features that passed the threshold
-    print(f"Data shape after variance filtering: {vf_df.shape}")
-
-
-    # Saving before normalisation
-    vf_df.to_csv(save_dir + 'not_normalised.csv', index=False)
-
-    # Normalisation
-    print(f"Normalising data...")
-
-    # Z-score normalisation
-    z_scaled_df = z_score_normalization(vf_df, final_features)
-    z_scaled_df.insert(0, id, vf_df[id]) # add id column back to the scaled dataframe
-    
-    print(f"Data shape after z-score normalisation: {z_scaled_df.shape}")
-    print(f"Saving z-score normalised data to {save_dir + 'z_score_normalised.csv'}")
-    z_scaled_df.to_csv(save_dir + 'z_score_normalised.csv', index=False)
-
-    # Inverse normal transformation
-    int_scaled_df = int_normalization(vf_df, final_features)
-    print(f"Data shape after inverse normal transformation: {int_scaled_df.shape}")
-    print(f"Saving inverse normal transformed data to {save_dir + 'inverse_normal_transformed.csv'}")
-    int_scaled_df.to_csv(save_dir + 'inverse_normal_transformed.csv', index=False)
-
-    return [vf_df, z_scaled_df, int_scaled_df]
