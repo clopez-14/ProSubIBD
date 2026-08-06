@@ -1,0 +1,238 @@
+---
+title: "IBDome Table One"
+author: "Carlos Lopez, Jahnavi Tippanaboyana"
+date: "2026-04-24"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(tableone)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(naniar)
+library(rprojroot)
+```
+# Creating Table One
+## Load Raw Data
+```{r}
+project_root <- normalizePath(
+  file.path(getwd(), "..", "..")
+)
+
+cat("Project root directory:", project_root, "\n")
+# in notebooks/ibdome/eda.ipynb, we have created a subject-level metadata file (taking first sample, based on date, for each subject)
+# we have confirmed all columns are consistent for each subject_id (except for date and sample_id which can differ for the same subject_id)
+subject_level_metadata_path <- file.path(project_root, "data/ibdome/raw/subject_level_metadata.csv")
+subject_level_metadata <- read.csv(subject_level_metadata_path)
+```
+
+```{r}
+preexisting_conditions <- c(
+  "preexisting_diabetes_mellitus",
+  "preexisting_arterial_hypertension", "preexisting_coronary_heart_disease",
+  "preexisting_osteoporosis", "preexisting_depression", "preexisting_autoimmune_disease",
+  "preexisting_malignant_tumor"
+)
+
+# set preexisting conditions to factor
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(across(all_of(preexisting_conditions), as.factor))
+
+# set risk factors to factor
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(riskfactor_pedigree = na_if(riskfactor_pedigree, ""))
+
+subject_level_metadata$riskfactor_pedigree <- as.factor(subject_level_metadata$riskfactor_pedigree)
+
+riskfactors <- c("riskfactor_pedigree", "riskfactor_nicotine", "riskfactor_birth_control_pill")
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(across(all_of(riskfactors), as.factor))
+
+
+
+# set steroid to factor
+steroid <- c("steroids_disease_onset")
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(across(all_of(steroid), as.factor))
+```
+
+```{r}
+unique(subject_level_metadata$sex)
+```
+
+```{r}
+# sex as factor
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(sex = na_if(sex, ""))
+
+subject_level_metadata$sex <- as.factor(subject_level_metadata$sex)
+```
+
+```{r}
+unique(subject_level_metadata$disease)
+```
+
+```{r}
+# map disease to easier names
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(disease = recode(
+    disease,
+    "Crohn's disease" = "CD",
+    "Ulcerative colitis" = "UC",
+    "Indeterminate colitis" = "IC",
+    "Non-IBD" = "Non-IBD",
+    "Unknown" = "Unknown"
+  ))
+```
+
+```{r}
+# number of unique subject id
+num_subjects <- length(unique(subject_level_metadata$subject_id))
+print(paste("Number of unique subjects:", num_subjects))
+```
+
+```{r}
+# Computing age
+# age as date (taken of sample) - birth year
+
+# convert first diagnosis to year
+sample_date <- as.numeric(format(as.Date(subject_level_metadata$date, format = "%Y-%m-%d"), "%Y"))
+
+# convert birth year to numeric
+subject_level_metadata$birth_year <- as.numeric(subject_level_metadata$birth_year)
+
+subject_level_metadata <- subject_level_metadata %>%
+  mutate(age = sample_date - birth_year)
+
+
+clinical_vars <- c("age", "sex")
+```
+
+
+# Table One for CD and UC patients only
+```{r}
+# For CD and UC only
+IBD_clinical <- subject_level_metadata %>%
+  filter(disease %in% c("CD", "UC"))
+```
+## Manual computation
+```{r}
+# Manually compute missingness
+for (col in colnames(IBD_clinical)) {
+  missing_count <- sum(is.na(IBD_clinical[[col]]))
+  missing_percentage <- round((missing_count / nrow(IBD_clinical)) * 100, 2)
+  print(paste("Variable:", col, "Missing:", missing_count, "(", missing_percentage, "%)"))
+}
+```
+
+
+
+### p-values
+```{r}
+# age
+print(mean(IBD_clinical$age, na.rm = T))
+print(sd(IBD_clinical$age, na.rm = T))
+
+oneway.test(age ~ disease, data = IBD_clinical) # anova (default tabelone)
+t.test(age ~ disease, data = IBD_clinical, var.equal = T) # student t-test (assumes equal variances)
+
+
+# var test for age
+var_test <- var.test(age ~ disease, data = IBD_clinical)
+print(paste("Age Variance Test p-value:", round(var_test$p.value, 3)))
+t.test(age ~ disease, data = IBD_clinical, var.equal = F) # welch t-test (does not assume equal variances)
+
+# normality test for age
+ks_test_cd <- ks.test(IBD_clinical$age, "pnorm", mean = mean(IBD_clinical$age, na.rm = TRUE), sd = sd(IBD_clinical$age, na.rm = TRUE))
+ks_test_cd
+# mann-whitney u test (non-parametric) - since age is not normally distributed
+wilcox.test(age ~ disease, data = IBD_clinical)
+
+
+# hist(IBD_clinical$age, xlab="Age", main=paste("Histogram of Age"))
+
+
+# sex
+table(IBD_clinical$disease, IBD_clinical$sex)
+chisq.test(table(IBD_clinical$disease, IBD_clinical$sex))
+fisher.test(table(IBD_clinical$disease, IBD_clinical$sex))
+
+# preexisting conditions
+print("Chi-sqaured and Fisher's Exact Test p-values for Preexisting Conditions:")
+for (condition in preexisting_conditions) {
+  cat("Condition: ", condition, "\n")
+  c <- chisq.test(table(IBD_clinical$disease, IBD_clinical[[condition]]))
+  f <- fisher.test(table(IBD_clinical$disease, IBD_clinical[[condition]]))
+  cat("Chi-Squared Test p-value: ", c$p.value, " | Fisher's Exact Test p-value: ", f$p.value, "\n")
+}
+
+
+# risk factors
+print("Chi-Squared and Fisher Test p-values for Risk Factors:")
+for (factor in riskfactors) {
+  cat("Risk Factor: ", factor, "\n")
+  c <- chisq.test(table(IBD_clinical$disease, IBD_clinical[[factor]]))
+  f <- fisher.test(table(IBD_clinical$disease, IBD_clinical[[factor]]))
+  cat("Chi-Squared Test p-value: ", c$p.value, " | Fisher's Exact Test p-value: ", f$p.value, "\n")
+}
+
+# steroid
+print("Chi-Squared and Fisher Test p-values for Steroid Use at Disease Onset:")
+for (factor in steroid) {
+  cat("Steroid Use at Disease Onset: ", factor, "\n")
+  c <- chisq.test(table(IBD_clinical$disease, IBD_clinical[[factor]]))
+  f <- fisher.test(table(IBD_clinical$disease, IBD_clinical[[factor]]))
+  cat("Chi-Squared Test p-value: ", c$p.value, " | Fisher's Exact Test p-value: ", f$p.value, "\n")
+}
+```
+
+```{r}
+# identified from warnings given by using chisq.test()
+
+small_count_vars <- c(
+  "preexisting_diabetes_mellitus",
+  "preexisting_coronary_heart_disease",
+  "preexisting_osteoporosis",
+  "preexisting_malignant_tumor",
+  "preexisting_depression",
+  "riskfactor_pedigree"
+)
+```
+
+## Using tableone package 
+```{r}
+# create table one for all diseases (CD, UC, IC, NON-IBD, NA) using https://cran.r-project.org/web/packages/tableone/vignettes/introduction.html
+ibd_clinical_tab1 <- CreateTableOne(
+  vars = c(clinical_vars, preexisting_conditions, riskfactors, steroid),
+  strata = c("disease"),
+  data = IBD_clinical
+)
+tab1 <- print(ibd_clinical_tab1,
+  exact = small_count_vars,
+  nonnormal = c("age"),
+  addOverall = TRUE, showAllLevels = TRUE, noSpaces = TRUE, quote = FALSE, missing = TRUE
+)
+
+tableone_df <- as.data.frame(tab1)
+
+# convert row names to a column for Excel export
+tableone_df <- cbind(Variable = rownames(tableone_df), tableone_df)
+rownames(tableone_df) <- NULL
+
+results_dir <- file.path(project_root, "tables/ibdome")
+
+
+write.csv(
+  tableone_df,
+  paste0(results_dir, "/tableone.csv"),
+  row.names = F
+)
+
+writexl::write_xlsx(
+  tableone_df,
+  paste0(results_dir, "/tableone.xlsx")
+)
+```
