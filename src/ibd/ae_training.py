@@ -20,6 +20,7 @@ def train_model(
         beta,
         epochs = 100,
         patience = 10,
+        show_info = True
 ):
     """
     Train the specified autoencoder model (AE, DAE, VAE, DEC) on the given data.
@@ -117,7 +118,8 @@ def train_model(
 
         val_loss /= len(val.dataset)
 
-        print(f"Epoch {epoch+1}/{epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}")
+        if show_info:
+            print(f"Epoch {epoch+1}/{epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}")
 
         # Early stopping
         if val_loss < best_val_loss:
@@ -128,7 +130,8 @@ def train_model(
             patience_counter += 1
 
         if patience_counter >= patience:
-            print(f"Early stopping at epoch {epoch+1}")
+            if show_info:
+                print(f"Early stopping at epoch {epoch+1}")
             break
 
     # Load the best model state before returning
