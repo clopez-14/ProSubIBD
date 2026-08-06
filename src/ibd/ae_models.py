@@ -24,6 +24,7 @@ class AE(nn.Module):
     def __init__(self, input_dim: int, hidden_dims: list, latent_dim: int, dropout_rate: float):
         super(AE, self).__init__()
         encoder_layers = []
+        self.input_dim = input_dim
         for h_dim in hidden_dims:
             encoder_layers.append(nn.Linear(input_dim, h_dim))
             encoder_layers.append(nn.ReLU())
@@ -41,7 +42,7 @@ class AE(nn.Module):
             decoder_layers.append(nn.Dropout(dropout_rate))
             latent_dim = h_dim
         # final layer to reconstruct input
-        decoder_layers.append(nn.Linear(latent_dim, input_dim))
+        decoder_layers.append(nn.Linear(latent_dim, self.input_dim))
         # create decoder as a sequential model
         self.decoder = nn.Sequential(*decoder_layers)
 
@@ -51,7 +52,7 @@ class AE(nn.Module):
         return x_reconstructed, z
 
     def loss(self, x, x_reconstructed):
-        return F.mse_loss(x_reconstructed, x, reduction='sum')
+        return F.mse_loss(x_reconstructed, x, reduction='mean')
 
 
 class DAE (nn.Module):
@@ -61,6 +62,7 @@ class DAE (nn.Module):
     def __init__(self, input_dim: int, hidden_dims: list, latent_dim: int, dropout_rate: float, noise_factor: float):
         super(DAE, self).__init__()
         self.noise_factor = noise_factor
+        self.input_dim = input_dim
         encoder_layers = []
         for h_dim in hidden_dims:
             encoder_layers.append(nn.Linear(input_dim, h_dim))
@@ -79,7 +81,7 @@ class DAE (nn.Module):
             decoder_layers.append(nn.Dropout(dropout_rate))
             latent_dim = h_dim
         # final layer to reconstruct input
-        decoder_layers.append(nn.Linear(latent_dim, input_dim))
+        decoder_layers.append(nn.Linear(latent_dim, self.input_dim))
         # create decoder as a sequential model
         self.decoder = nn.Sequential(*decoder_layers)
 
@@ -95,7 +97,7 @@ class DAE (nn.Module):
         return x_reconstructed, z
 
     def loss(self, x, x_reconstructed):
-        return F.mse_loss(x_reconstructed, x, reduction='sum')
+        return F.mse_loss(x_reconstructed, x, reduction='mean')
 
 class VAE(nn.Module):
     """
@@ -104,6 +106,7 @@ class VAE(nn.Module):
     def __init__(self, input_dim: int, hidden_dims: list, latent_dim: int, dropout_rate: float, beta: float = 1.0):
         super(VAE, self).__init__()
         self.beta = beta  # beta value for VAE loss
+        self.input_dim = input_dim
         encoder_layers = []
         for h_dim in hidden_dims:
             encoder_layers.append(nn.Linear(input_dim, h_dim))
@@ -124,7 +127,7 @@ class VAE(nn.Module):
             decoder_layers.append(nn.Dropout(dropout_rate))
             latent_dim = h_dim
         # final layer to reconstruct input
-        decoder_layers.append(nn.Linear(latent_dim, input_dim))
+        decoder_layers.append(nn.Linear(latent_dim, self.input_dim))
         # create decoder as a sequential model
         self.decoder = nn.Sequential(*decoder_layers)
 
