@@ -1,0 +1,127 @@
+"""
+Preprocessing data for UK Biobank and IBDome
+"""
+
+from ibd.data import load_data
+from ibd.preprocessing import (impute_process,
+                               variance_filtering,
+                               z_score_normalization,
+                               int_normalization)
+from ibd.config import PROJECT_ROOT
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
+
+# load dataset
+dataset = 'ibdome'
+
+
+print(f"Preprocessing: {dataset}")
+print(f"Project root: {PROJECT_ROOT}")
+raw_proteomics = load_data(source = dataset, dataset='proteomics', raw =True)
+
+id = 'subject_id'
+
+figure_dir = f"{PROJECT_ROOT}/outputs/{dataset}/preprocessing_figures/"
+save_dir = f"{PROJECT_ROOT}/data/{dataset}/preprocessed/"   
+
+# ensure directories exist
+os.makedirs(figure_dir, exist_ok=True)
+os.makedirs(save_dir, exist_ok=True)
+
+print(f"Project root: {PROJECT_ROOT}")
+
+
+# run preprocessing
+print(f"Original data shape: {raw_proteomics.shape}")
+
+"""
+QC filtering: remove samples then features with >30% missing values
+"""
+qc_threshold = 0.3
+sample_missingness = raw_proteomics.isnull().mean(axis=1)
+raw_proteomics = raw_proteomics[sample_missingness <= qc_threshold]  # remove samples with >30% missing values
+
+# plot histogram of sample missingness
+plt.figure(figsize=(10, 6))
+sns.histplot(sample_missingness, bins=30, kde=True)
+plt.axvline(qc_threshold, color='red', linestyle='--', label=f'Missingness Threshold ({qc_threshold*100}%)')
+plt.xlabel("Proportion of Missing Values")
+plt.ylabel("Frequency")
+plt.title("Distribution of Sample Missingness")
+plt.savefig(f"{figure_dir}/sample_missingness.png")
+plt.close()
+
+# exclude features with >30% missing values
+feature_missingness = raw_proteomics.isnull().mean(axis=0)
+raw_proteomics = raw_proteomics.loc[:, feature_missingness <= qc_threshold]
+
+# plot histogram of feature missingness
+plt.figure(figsize=(10, 6))
+sns.histplot(feature_missingness, bins=30, kde=True)
+plt.axvline(qc_threshold, color='red', linestyle='--', label=f'Missingness Threshold ({qc_threshold*100}%)')
+plt.xlabel("Proportion of Missing Values")
+plt.ylabel("Frequency")
+plt.title("Distribution of Feature Missingness")
+plt.savefig(f"{figure_dir}/feature_missingness.png")
+plt.close()
+
+print(f"Data shape after QC filtering: {raw_proteomics.shape}")
+
+"""
+Imputation: MICE, KNN, Median
+"""
+impute_methods = ['mice', 'knn', 'median']
+imputed_features, significantly_changed = impute_process(impute_methods,
+                                                        data=raw_proteomics,
+                                                        id='subject_id',
+                                                        feature_list=raw_proteomics.columns.tolist()[1:],  # exclude id column
+                                                        fdr_method='bonferroni',
+                                                        alpha=0.01)
+
+imputed_df = raw_proteomics[['subject_id'] + list(imputed_features.keys())].copy()  # keep id column and features that passed the threshold
+for f in imputed_features.keys():
+    imputed_df[f] = imputed_features[f]
+
+final_features = list(imputed_features.keys())
+print(f"Keeping {len(final_features)} features after imputation")
+
+"""
+Variance filtering: remove features with low variance (bottom 25th percentile)
+"""
+final_features, variances, variance_threshold = variance_filtering(imputed_df,
+                                                                    final_features,
+                                                                    percentile=25)
+vf_df = imputed_df[['subject_id'] + final_features].copy()  # keep id column and features that passed the threshold
+print(f"Data shape after variance filtering: {vf_df.shape}")
+
+# plot histogram of variances
+plt.figure(figsize=(10, 6))
+sns.histplot(variances, bins=30, kde=True)
+plt.axvline(variance_threshold, color='red', linestyle='--', label=f'Variance Threshold (25th Percentile)')
+plt.xlabel("Variance")
+plt.ylabel("Frequency")
+plt.title("Distribution of Feature Variances")
+plt.savefig(f"{figure_dir}/feature_variances.png")
+plt.close()
+
+vf_df.to_csv(save_dir + 'not_standardised.csv', index=False)
+
+"""
+Standardization: Two separate methods: Z-score normalization and Inverse Normal Transformation
+"""
+print(f"Standardizing data...")
+
+# z-score normalization
+z_scaled_df = z_score_normalization(vf_df, final_features)
+z_scaled_df.insert(0, 'subject_id', vf_df['subject_id'])  # add id column back to the scaled dataframe
+print(f"Data shape after z-score normalisation: {z_scaled_df.shape}")
+z_scaled_df.to_csv(save_dir + 'z_score_normalised.csv', index=False)
+
+# inverse normal transformation
+int_scaled_df = int_normalization(vf_df, final_features)
+print(f"Data shape after inverse normal transformation: {int_scaled_df.shape}")
+int_scaled_df.to_csv(save_dir + 'inverse_normal_transformed.csv', index=False)
+
+print(f"Preprocessing completed. Processed data saved to {save_dir}")
