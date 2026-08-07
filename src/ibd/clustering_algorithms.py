@@ -1,4 +1,4 @@
-from sklearn.cluster import KMeans
+from sklearn.cluster import KMeans, AgglomerativeClustering
 
 import hdbscan as hdb
 from hdbscan import HDBSCAN
@@ -172,6 +172,25 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
     # print(f"Returning best labels (including noise), soft labels, best composite score, best params, and info grid.")
     return best_labels, soft_labels, best_composite_score, best_params, info_grid
 
+def ward_tuning(latent_space: np.array, show_info: bool = True):
+    best_k = None
+    best_silhouette_score = -1
+    best_labels = None
+    for k in range(2, 6):
+        ward = AgglomerativeClustering(n_clusters=k, linkage='ward')
+        labels = ward.fit_predict(latent_space)
+
+        metrics = intrinsic_metrics(latent_space, labels)
+        silhouette_score = metrics['silhouette_score']
+
+        if show_info:
+            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['calinski_harabasz_score']:.2f}, DBI = {metrics['davies_bouldin_score']:.2f}")
+
+        if silhouette_score > best_silhouette_score:
+            best_silhouette_score = silhouette_score
+            best_k = k
+            best_labels = labels
+    return best_k, best_labels
 
 def rank_models(latent_spaces: dict, labels: dict):
     """
@@ -183,6 +202,16 @@ def rank_models(latent_spaces: dict, labels: dict):
 
     Weight is insensitive to abs silhouette score, instead is based on relative ranking
     """
+
+    # remove any models with a single cluster before ranking
+    for model_name in list(latent_spaces.keys()):
+        z = latent_spaces[model_name]
+        model_labels = labels[model_name]
+        n_clusters = len(set(model_labels)) - (1 if -1 in model_labels else 0)
+        if n_clusters < 2:
+            print(f"Model {model_name} has less than 2 clusters, removing from ranking.")
+            latent_spaces.pop(model_name)
+            labels.pop(model_name)
 
     scores = {}
     for model_name in latent_spaces:
