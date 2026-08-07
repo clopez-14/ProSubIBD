@@ -1,1 +1,8 @@
 -ibd-proteomic-subtyping-main/
+.Rproj.user
+debugging/
+debug.py
+outputs/model_results/ae_models_debug/
+.vscode/
+.Rhistory
+.RData
