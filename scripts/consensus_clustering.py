@@ -1,7 +1,7 @@
 from ibd.config import set_seed, SEED, get_device, PROJECT_ROOT
 from ibd.models import to_pyg_data
 from ibd.hyperparameter_tuning import get_cv_edge_splits
-from ibd.data import extract_subset
+from ibd.data import extract_subset, load_data
 from ibd.utils import create_graph, intrinsic_metrics
 from ibd.modelling import run_arvga, run_daegc, run_vgae, run_hdbscan, run_kmeans, run_ward, form_consensus
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
@@ -11,6 +11,7 @@ from ibd.ae_hyperparameter_tuning import tune_hyperparameters
 
 import torch
 from torch_geometric.transforms import RandomLinkSplit
+from torch.utils.data import TensorDataset, DataLoader, random_split
 
 import numpy as np
 import pandas as pd
@@ -39,6 +40,7 @@ def parse_args():
 
 def full_ae_pipeline(
         subset_features: np.ndarray,
+        batch_labels: np.ndarray,
         batch_size: int,
         labels_df: pd.DataFrame,
         results_dir: str
@@ -50,6 +52,8 @@ def full_ae_pipeline(
     ----------
         subset_features (np.ndarray):
             Feature matrix for the subset of data.
+        batch_labels (np.ndarray):
+            Array containing batch labels for the subset of data.
         labels_df (pd.DataFrame):
             DataFrame containing subject IDs 
     Returns
@@ -59,6 +63,14 @@ def full_ae_pipeline(
     """
     print(f"Running full AE pipeline")
     device = get_device()
+
+    if batch_labels is not None:
+        n_batches = len(np.unique(batch_labels))
+        B_t = torch.tensor(np.eye(n_batches)[batch_labels], dtype=torch.float32).to(device)
+    else:
+        n_batches = None
+        B_t = None
+
 
     X_t = torch.tensor(subset_features, dtype=torch.float32).to(device)
     n_samples = X_t.shape[0]
@@ -73,20 +85,20 @@ def full_ae_pipeline(
     print(f"Total samples: {n_samples}")
     print(f"n_train = {n_train} | n_val = {n_val} | n_test = {n_test}")
 
-    train_dataset, val_dataset, test_dataset = torch.utils.data.random_split(X_t, [n_train, n_val, n_test],
+    train_dataset, val_dataset, test_dataset = random_split(TensorDataset(X_t, B_t), [n_train, n_val, n_test],
                                                                             generator=torch.Generator().manual_seed(SEED))
 
-    train_dl = torch.utils.data.DataLoader(train_dataset, 
-                                           batch_size=batch_size, 
-                                           shuffle=True, drop_last=True)
+    train_dl = DataLoader(train_dataset, 
+                          batch_size=batch_size, 
+                          shuffle=True, drop_last=True)
 
-    val_dl = torch.utils.data.DataLoader(val_dataset,
-                                         batch_size=batch_size,
-                                         shuffle=False, drop_last=False)
+    val_dl = DataLoader(val_dataset,
+                        batch_size=batch_size,
+                        shuffle=False, drop_last=False)
 
-    test_dl = torch.utils.data.DataLoader(test_dataset,
-                                          batch_size=batch_size,
-                                          shuffle=False, drop_last=False)
+    test_dl = DataLoader(test_dataset,
+                         batch_size=batch_size,
+                         shuffle=False, drop_last=False)
 
     in_dim = X_t.shape[1]
 
@@ -95,20 +107,18 @@ def full_ae_pipeline(
         'hidden_dims': [[32, 16], [16, 8], [32], [16], [8]],
         'dropout': [0, 0.2],
         'lr': [0.001],
-        'beta': [0.1, 1, 10, 20],
+        'beta': [0.001, 0.01, 0.1, 1, 10, 20],
         'noise_factor': [0.1, 0.2, 0.3, 0.4, 0.5]  # Only used for DAE
     }
 
-    combinations = list(itertools.product(*parm_grid.values()))
 
-    model_types = ['AE', 'DAE', 'VAE', 'BetaVAE']
-
-    for model in ['AE', 'DAE', 'VAE', 'BetaVAE']:
+    for model in ['AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE']:
         print(f"Training {model} model...")
         best_model = tune_hyperparameters(
             model_type=model,
             train_dl=train_dl,
             val_dl=val_dl,
+            n_batches=n_batches,
             input_dim=in_dim,
             param_grid=parm_grid,
             epochs=100,
@@ -120,24 +130,28 @@ def full_ae_pipeline(
         best_model.eval()
         test_loss = 0.0
         with torch.no_grad():
-            for batch in test_dl:
-                batch = batch.to(device)
-                if model in ['VAE', 'BetaVAE']:
-                    x_reconstructed, mu, logvar, z = best_model(batch)
-                    loss = best_model.loss(batch, x_reconstructed, mu, logvar)
+            for (xb, bb) in test_dl:
+                xb = xb.to(device)
+                bb = bb.to(device)
+                if model == 'BatchVAE':
+                    x_reconstructed, mu, logvar, z = best_model(xb, bb)
+                    loss = best_model.loss(xb, x_reconstructed, mu, logvar)
+                elif model in ['VAE', 'BetaVAE']:
+                    x_reconstructed, mu, logvar, z = best_model(xb)
+                    loss = best_model.loss(xb, x_reconstructed, mu, logvar)
                 elif model == 'DAE':
-                    x_reconstructed, z = best_model(batch, training=False)
-                    loss = best_model.loss(batch, x_reconstructed)
+                    x_reconstructed, z = best_model(xb, training=False)
+                    loss = best_model.loss(xb, x_reconstructed)
                 else:
-                    x_reconstructed, z = best_model(batch)
-                    loss = best_model.loss(batch, x_reconstructed)
+                    x_reconstructed, z = best_model(xb)
+                    loss = best_model.loss(xb, x_reconstructed)
 
                 test_loss += loss.item()
 
         test_loss /= len(test_dl.dataset)
         print(f"Best {model} model test loss: {test_loss:.4f}")
 
-        z_np = get_latent_space(best_model, X_t)
+        z_np = get_latent_space(best_model, X_t, B_t)
 
         # Save latent representations to file
         latent_dir = str(results_dir) + f'/{model.lower()}_z.npy'
@@ -190,7 +204,7 @@ def main():
         "dropout": [0.0, 0.2],
         "pretrain_lr": [0.001],
         "finetune_lr": [0.0001],
-        "beta": [1, 5.0, 10.0]
+        "beta": [0.001, 0.01, 0.1, 1, 10, 20],
     }
 
     arvga_param_grid = {
@@ -225,19 +239,36 @@ def main():
         os.makedirs(results_dir, exist_ok=True)
         
         # extract subset 
-        subset = extract_subset(dataset=dataset, disease=disease, format='pandas', features_only=False)
-        
+        subset_df = extract_subset(dataset=dataset, disease=disease, format='pandas', features_only=False)
+
 
         # save ids for saving labels to df later
-        ids = subset[[id_col]].copy()
+        ids = subset_df[[id_col]].copy()
+
+        metadata = load_data(source=dataset, dataset='metadata', raw=True)
+        merged_df = subset_df.merge(metadata[[id_col, 'dataset']], on=id_col, how='inner')
+        batches = merged_df[[id_col, 'dataset']].copy()
+
+        if dataset == 'ibdome':
+            batch_mapping = {
+                'ibdome_berlin': 0,
+                'ibdome_erlangen': 1,
+            }
+        else:
+            batch_mapping = None
+
+        batches = batches.replace({'dataset': batch_mapping})
+        batch_labels = batches['dataset'].values
+        batch_labels = batch_labels.astype(int)
 
         # extract features only
-        subset_features = subset.drop(columns=[id_col, disease_col])
+        subset_features = subset_df.drop(columns=[id_col, disease_col])
         subset_features = subset_features.values # np 
         print(f"Subset shape: {subset_features.shape}")
 
         labels_df = full_ae_pipeline(
             subset_features=subset_features,
+            batch_labels=batch_labels,
             batch_size=32,
             labels_df=ids,
             results_dir=results_dir)
@@ -453,6 +484,7 @@ def main():
         dae_z = np.load(results_dir + "dae_z.npy")
         vae_z = np.load(results_dir + "vae_z.npy")
         betavae_z = np.load(results_dir + "betavae_z.npy")
+        batchvae_z = np.load(results_dir + "batchvae_z.npy")
 
         # Compute consensus labels
         latent_spaces = {
@@ -471,6 +503,10 @@ def main():
             'betavae_kmeans': betavae_z,
             'betavae_hdbscan': betavae_z,
             'betavae_ward': betavae_z,
+
+            'batchvae_kmeans': batchvae_z,
+            'batchvae_hdbscan': batchvae_z,
+            'batchvae_ward': batchvae_z,
 
             'vgae_kmeans': vgae_z_np,
             'vgae_hdbscan': vgae_z_np,
@@ -497,6 +533,10 @@ def main():
             'betavae_kmeans': labels_df['betavae_kmeans'].values,
             'betavae_hdbscan': labels_df['betavae_hdbscan'].values, 
             'betavae_ward': labels_df['betavae_ward'].values,
+
+            'batchvae_kmeans': labels_df['batchvae_kmeans'].values,
+            'batchvae_hdbscan': labels_df['batchvae_hdbscan'].values,
+            'batchvae_ward': labels_df['batchvae_ward'].values,
 
             'vgae_kmeans': vgae_kmeans_labels,
             'vgae_hdbscan': vgae_hdbscan_labels,
