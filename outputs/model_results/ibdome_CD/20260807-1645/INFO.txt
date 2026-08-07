@@ -1,0 +1,68 @@
+====================================================================================================
+Running daegc.py on 2026-08-07 16:46:35
+Tuning only daegc model, not knn graph construction
+5-NN graph constructed using cosine metric, normalise=False, self_loops=False
+Dataset: ibdome | Disease: CD
+====================================================================================================
+Number of samples: 201 | Number of features: 58
+Train edges: 628 | Test edges: 157
+Device: cpu
+====================================================================================================
+------- ProtVGAE -------
+Time taken for hyperparameter tuning: 7 mins 9 secs
+
+
+BEST PARAMS:
+hidden_dims: [16]
+latent_dim: 8
+heads: 4
+dropout: 0.2
+concat: True
+variational: False
+beta: 0.1
+lr: 0.001
+BEST CV Scores
+AUC: 0.8415 +/- 0.0306
+AP: 0.8959 +/- 0.0253
+
+
+
+------- DAEGC -------
+
+Time taken for hyperparameter tuning: 10 mins 31 secs
+
+
+BEST Hyperparameters:
+hidden_dim: 32
+latent_dim: 8
+n_clusters: 2
+heads: 1
+dropout: 0.2
+pretrain_lr: 0.001
+finetune_lr: 0.0001
+beta: 20
+BEST CV Scores
+AUC: 0.8457 +/- 0.0469
+AP: 0.8890 +/- 0.0367
+
+
+
+--------- ARVGA ---------
+
+Time taken for hyperparameter tuning: 1 minutes and 34 seconds
+
+
+Best hyperparameters:
+hidden_dim: 32
+latent_dim: 8
+variational: False
+heads: 1
+discriminator_hidden_dim: 32
+dropout: 0.2
+lr_encoder: 0.001
+lr_discriminator: 0.001
+
+
+Best CV Scores:
+AUC: 0.7881 ± 0.0165
+AP: 0.8676 ± 0.0138

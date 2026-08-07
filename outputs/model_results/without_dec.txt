@@ -1,0 +1,579 @@
+(hds) carlos@Carloss-MacBook-Pro-3 ProSubIBD % /Users/carlos/anaconda3/envs/hds/bin/python /Users/carlos/Documents/UoB/ProSubIBD/scripts/consensus_clustering.py
+Running consensus clustering script on 2026-08-07 16:45:49
+Running consensus clustering on IBDOME dataset
+Modelling and Computing Consensus for -- IBDOME | CD
+Loading dataset: CD | ibdome
+Extracting subset for disease: CD from dataset: ibdome
+Loading -- proteomics -- ibdome -- preprocessed
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/preprocessed/inverse_normal_transformed.csv
+Loading -- metadata -- ibdome -- raw
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/raw/subject_level_metadata.csv
+Features extracted ibdome | CD
+
+Loading -- metadata -- ibdome -- raw
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/raw/subject_level_metadata.csv
+Subset shape: (201, 58)
+Running full AE pipeline
+Total samples: 201
+n_train = 129 | n_val = 32 | n_test = 40
+Training AE model...
+Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 1, 'noise_factor': 0.3}
+Best AE model validation loss: 0.0169
+Best AE model test loss: 0.0280
+Latent space shape: torch.Size([201, 8])
+SC: 0.3063
+CHI: 122.5059
+DBI: 1.2086
+Raw metrics:
+HDBSCAN did not find any clusters. Setting all labels to -1.
+SC: 0.3009
+CHI: 118.7647
+DBI: 1.2241
+Training DAE model...
+Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [16], 'dropout': 0, 'lr': 0.001, 'beta': 1, 'noise_factor': 0.3}
+Best DAE model validation loss: 0.0257
+Best DAE model test loss: 0.0418
+Latent space shape: torch.Size([201, 4])
+SC: 0.4906
+CHI: 136.647
+DBI: 0.9511
+Raw metrics:
+HDBSCAN did not find any clusters. Setting all labels to -1.
+SC: 0.4842
+CHI: 130.9168
+DBI: 0.9828
+Training VAE model...
+Best VAE model parameters: {'latent_dim': 4, 'hidden_dims': [32, 16], 'dropout': 0, 'lr': 0.001, 'beta': 1, 'noise_factor': 0.3}
+Best VAE model validation loss: 42.8646
+Best VAE model test loss: 40.2213
+Latent space shape: torch.Size([201, 4])
+SC: 0.3566
+CHI: 130.8251
+DBI: 0.9747
+Raw metrics:
+SC: 0.1648
+CHI: 15.3538
+DBI: 2.8765
+Excluding noise:
+SC: 0.3414
+CHI: 30.9683
+DBI: 0.6893
+Soft labels:
+SC: 0.2878
+CHI: 45.8019
+DBI: 0.8862
+SC: 0.3469
+CHI: 116.7615
+DBI: 1.1263
+Training BetaVAE model...
+Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 0.001, 'noise_factor': 0.3}
+Best BetaVAE model validation loss: 32.8912
+Best BetaVAE model test loss: 30.1428
+Latent space shape: torch.Size([201, 8])
+SC: 0.2899
+CHI: 108.5648
+DBI: 1.2674
+Raw metrics:
+SC: 0.0631
+CHI: 10.0387
+DBI: 2.9212
+Excluding noise:
+SC: 0.2815
+CHI: 11.158
+DBI: 1.0033
+Soft labels:
+SC: 0.2133
+CHI: 30.8873
+DBI: 1.6948
+SC: 0.2688
+CHI: 95.4083
+DBI: 1.2976
+Training BatchVAE model...
+Best BatchVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 0.01, 'noise_factor': 0.3}
+Best BatchVAE model validation loss: 32.3121
+Best BatchVAE model test loss: 30.6832
+Latent space shape: torch.Size([201, 8])
+SC: 0.2858
+CHI: 102.9382
+DBI: 1.2756
+Raw metrics:
+SC: 0.0011
+CHI: 6.0547
+DBI: 4.1713
+Excluding noise:
+SC: 0.1917
+CHI: 10.13
+DBI: 0.97
+Soft labels:
+SC: 0.2173
+CHI: 48.4658
+DBI: 1.2888
+SC: 0.2346
+CHI: 74.311
+DBI: 1.472
+Creating graph with k=5, metric=cosine, normalise=False, self_loops=False...
+Adjacency metric shape (201, 201)
+PyG data shape: <bound method BaseData.size of Data(x=[201, 58], edge_index=[2, 1570], edge_index_M=[2, 8231], num_nodes=201, num_features=58)>
+Total edges in full dataset: 785
+Train: <bound method BaseData.keys of Data(x=[201, 58], edge_index=[2, 1256], edge_index_M=[2, 8231], num_nodes=201, num_features=58, pos_edge_label=[628], pos_edge_label_index=[2, 628])>
+Number of training (+val) edges: 628
+Test: <bound method BaseData.keys of Data(x=[201, 58], edge_index=[2, 1256], edge_index_M=[2, 8231], num_nodes=201, num_features=58, pos_edge_label=[157], pos_edge_label_index=[2, 157], neg_edge_label=[157], neg_edge_label_index=[2, 157])>
+Number of positive test edges: 157
+Number of negative test edges: 157
+Running VGAE...
+Total hyperparameter combinations to evaluate: 432
+0.00% completed...
+10.00% completed...
+20.00% completed...
+30.00% completed...
+40.00% completed...
+50.00% completed...
+60.00% completed...
+70.00% completed...
+80.00% completed...
+90.00% completed...
+100.00% completed...
+Completed, saving results...
+Time taken for hyperparameter tuning: 7 minutes and 9 seconds
+Saving to directory: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260807-1645/
+Testing best model on test set...
+Test AUC: 0.8694 | Test AP: 0.8261
+VGAE latent space dimensions: (201, 8)
+VGAE latent space saved...
+Clustering VGAE z with K means...
+SC: 0.3842
+CHI: 165.0137
+DBI: 0.8696
+Clustering VGAE z with HDBSCAN...
+Raw metrics:
+SC: 0.2378
+CHI: 80.3315
+DBI: 1.7094
+Excluding noise:
+SC: 0.4649
+CHI: 157.2392
+DBI: 0.9149
+Soft labels:
+SC: 0.359
+CHI: 124.9756
+DBI: 1.189
+VGAE + Clustering Complete...
+
+
+Running DAEGC...
+Total hyperparameter combinations to evaluate: 648
+0.00% completed...
+10.00% completed...
+20.00% completed...
+30.00% completed...
+40.00% completed...
+50.00% completed...
+60.00% completed...
+70.00% completed...
+80.00% completed...
+90.00% completed...
+100.00% completed...
+Completed tuning DAEGC GAT...
+Time taken for hyperparameter tuning: 10 minutes and 31 seconds
+Saving to directory: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260807-1645/
+Test AUC: 0.7588 | Test AP: 0.7098
+DAEGC Latent space shape: (201, 8)
+Final cluster assignments shape: (201,)
+Assignment confidence
+Mean: 0.9377
+Low confidence (<0.5) assignments: 0 patients
+High confidence (>0.9) assignments: 174 patients
+DAEGC latent space, labels and q saved...
+Intrinsic metrics for DAEGC clustering:
+silhouette_score: 0.8042
+calinski_harabasz_score: 1982.2015
+davies_bouldin_score: 0.269
+DAEGC completed successfully.
+
+
+Running ARVGA...
+Starting ARVGA hyperparameter tuning at 2026-08-07 17:04:18
+Total hyperparameter combinations to evaluate: 96
+1% complete
+10% complete
+21% complete
+30% complete
+41% complete
+50% complete
+60% complete
+71% complete
+80% complete
+91% complete
+100% complete
+Time taken: 1 minutes and 34 seconds
+Best hyperparameters: {'hidden_dim': 32, 'latent_dim': 8, 'variational': False, 'heads': 1, 'discriminator_hidden_dim': 32, 'dropout': 0.2, 'lr_encoder': 0.001, 'lr_discriminator': 0.001}
+AUC: 0.7881 ± 0.0165 | AP: 0.8676 ± 0.0138
+
+Best model and results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260807-1645/
+Test AUC: 0.7824 | Test AP: 0.7235
+ARVGA latent space shape: (201, 8)
+Clustering ARVGA z with K means...
+SC: 0.5634
+CHI: 428.8552
+DBI: 0.6295
+Clustering ARVGA z with HDBSCAN...
+Raw metrics:
+SC: 0.3997
+CHI: 251.4443
+DBI: 1.1258
+Excluding noise:
+SC: 0.6387
+CHI: 552.8766
+DBI: 0.5241
+Soft labels:
+SC: 0.5483
+CHI: 407.7655
+DBI: 0.6589
+Finished running ARVGA for CD.
+
+
+Model ae_hdbscan has less than 2 clusters, removing from ranking.
+Model dae_hdbscan has less than 2 clusters, removing from ranking.
+Rank-based Weights:
+daegc: sc=0.8042 rank=18 weight=0.1053 (10.5%)
+arvga_hdbscan: sc=0.6387 rank=17 weight=0.0994 (9.9%)
+arvga_kmeans: sc=0.5634 rank=16 weight=0.0936 (9.4%)
+dae_kmeans: sc=0.4906 rank=15 weight=0.0877 (8.8%)
+dae_ward: sc=0.4842 rank=14 weight=0.0819 (8.2%)
+vgae_hdbscan: sc=0.4649 rank=13 weight=0.0760 (7.6%)
+vgae_kmeans: sc=0.3842 rank=12 weight=0.0702 (7.0%)
+vae_kmeans: sc=0.3566 rank=11 weight=0.0643 (6.4%)
+vae_ward: sc=0.3469 rank=10 weight=0.0585 (5.8%)
+vae_hdbscan: sc=0.3414 rank=9 weight=0.0526 (5.3%)
+ae_kmeans: sc=0.3063 rank=8 weight=0.0468 (4.7%)
+ae_ward: sc=0.3009 rank=7 weight=0.0409 (4.1%)
+betavae_kmeans: sc=0.2899 rank=6 weight=0.0351 (3.5%)
+batchvae_kmeans: sc=0.2858 rank=5 weight=0.0292 (2.9%)
+betavae_hdbscan: sc=0.2815 rank=4 weight=0.0234 (2.3%)
+betavae_ward: sc=0.2688 rank=3 weight=0.0175 (1.8%)
+batchvae_ward: sc=0.2346 rank=2 weight=0.0117 (1.2%)
+batchvae_hdbscan: sc=0.1917 rank=1 weight=0.0058 (0.6%)
+Shape of coassociation matrix (201, 201)
+Metrics for distance_matrix and consensus labels: 
+{'silhouette_score': 0.7087, 'calinski_harabasz_score': 890.5295, 'davies_bouldin_score': 0.4257}
+Metrics for models and consensus labels:
+ae_kmeans: {'silhouette_score': 0.2844, 'calinski_harabasz_score': 108.4635, 'davies_bouldin_score': 1.247}
+
+ae_ward: {'silhouette_score': 0.2844, 'calinski_harabasz_score': 108.4635, 'davies_bouldin_score': 1.247}
+
+dae_kmeans: {'silhouette_score': 0.3423, 'calinski_harabasz_score': 88.0273, 'davies_bouldin_score': 1.3323}
+
+dae_ward: {'silhouette_score': 0.3423, 'calinski_harabasz_score': 88.0273, 'davies_bouldin_score': 1.3323}
+
+vae_kmeans: {'silhouette_score': 0.2954, 'calinski_harabasz_score': 93.3796, 'davies_bouldin_score': 1.2787}
+
+vae_hdbscan: {'silhouette_score': 0.2954, 'calinski_harabasz_score': 93.3796, 'davies_bouldin_score': 1.2787}
+
+vae_ward: {'silhouette_score': 0.2954, 'calinski_harabasz_score': 93.3796, 'davies_bouldin_score': 1.2787}
+
+betavae_kmeans: {'silhouette_score': 0.2518, 'calinski_harabasz_score': 86.5456, 'davies_bouldin_score': 1.3855}
+
+betavae_hdbscan: {'silhouette_score': 0.2518, 'calinski_harabasz_score': 86.5456, 'davies_bouldin_score': 1.3855}
+
+betavae_ward: {'silhouette_score': 0.2518, 'calinski_harabasz_score': 86.5456, 'davies_bouldin_score': 1.3855}
+
+batchvae_kmeans: {'silhouette_score': 0.2461, 'calinski_harabasz_score': 83.4159, 'davies_bouldin_score': 1.4275}
+
+batchvae_hdbscan: {'silhouette_score': 0.2461, 'calinski_harabasz_score': 83.4159, 'davies_bouldin_score': 1.4275}
+
+batchvae_ward: {'silhouette_score': 0.2461, 'calinski_harabasz_score': 83.4159, 'davies_bouldin_score': 1.4275}
+
+vgae_kmeans: {'silhouette_score': 0.3405, 'calinski_harabasz_score': 113.5573, 'davies_bouldin_score': 1.2044}
+
+vgae_hdbscan: {'silhouette_score': 0.3405, 'calinski_harabasz_score': 113.5573, 'davies_bouldin_score': 1.2044}
+
+daegc: {'silhouette_score': 0.5904, 'calinski_harabasz_score': 407.0841, 'davies_bouldin_score': 0.4655}
+
+arvga_kmeans: {'silhouette_score': 0.5417, 'calinski_harabasz_score': 378.991, 'davies_bouldin_score': 0.6487}
+
+arvga_hdbscan: {'silhouette_score': 0.5417, 'calinski_harabasz_score': 378.991, 'davies_bouldin_score': 0.6487}
+
+Consensus clustering completed
+ibdome | CD results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260807-1645/
+Modelling and Computing Consensus for -- IBDOME | UC
+Loading dataset: UC | ibdome
+Extracting subset for disease: UC from dataset: ibdome
+Loading -- proteomics -- ibdome -- preprocessed
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/preprocessed/inverse_normal_transformed.csv
+Loading -- metadata -- ibdome -- raw
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/raw/subject_level_metadata.csv
+Features extracted ibdome | UC
+
+Loading -- metadata -- ibdome -- raw
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/raw/subject_level_metadata.csv
+Subset shape: (132, 58)
+Running full AE pipeline
+Total samples: 132
+n_train = 85 | n_val = 21 | n_test = 26
+Training AE model...
+Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 1, 'noise_factor': 0.3}
+Best AE model validation loss: 0.0305
+Best AE model test loss: 0.0206
+Latent space shape: torch.Size([132, 8])
+SC: 0.2848
+CHI: 66.099
+DBI: 1.2969
+Raw metrics:
+HDBSCAN did not find any clusters. Setting all labels to -1.
+SC: 0.2637
+CHI: 59.2775
+DBI: 1.3659
+Training DAE model...
+Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 1, 'noise_factor': 0.3}
+Best DAE model validation loss: 0.0401
+Best DAE model test loss: 0.0272
+Latent space shape: torch.Size([132, 8])
+SC: 0.4677
+CHI: 111.5413
+DBI: 0.9675
+Raw metrics:
+SC: 0.2168
+CHI: 42.0103
+DBI: 2.8414
+Excluding noise:
+SC: 0.3967
+CHI: 19.6555
+DBI: 0.8712
+Soft labels:
+SC: 0.4144
+CHI: 101.9622
+DBI: 1.035
+SC: 0.4656
+CHI: 98.457
+DBI: 0.9941
+Training VAE model...
+Best VAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 1, 'noise_factor': 0.3}
+Best VAE model validation loss: 46.4954
+Best VAE model test loss: 40.1257
+Latent space shape: torch.Size([132, 4])
+SC: 0.336
+CHI: 82.5571
+DBI: 1.1397
+Raw metrics:
+SC: 0.134
+CHI: 5.9303
+DBI: 4.6591
+Excluding noise:
+SC: 0.3249
+CHI: 14.955
+DBI: 0.7708
+Soft labels:
+SC: 0.2712
+CHI: 31.0418
+DBI: 1.2322
+SC: 0.3265
+CHI: 77.4402
+DBI: 1.1698
+Training BetaVAE model...
+Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 0.001, 'noise_factor': 0.3}
+Best BetaVAE model validation loss: 37.7866
+Best BetaVAE model test loss: 32.2524
+Latent space shape: torch.Size([132, 8])
+SC: 0.3661
+CHI: 106.6947
+DBI: 1.017
+Raw metrics:
+HDBSCAN did not find any clusters. Setting all labels to -1.
+SC: 0.3539
+CHI: 99.3178
+DBI: 1.053
+Training BatchVAE model...
+Best BatchVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0, 'lr': 0.001, 'beta': 0.01, 'noise_factor': 0.3}
+Best BatchVAE model validation loss: 39.1718
+Best BatchVAE model test loss: 31.6638
+Latent space shape: torch.Size([132, 8])
+SC: 0.3545
+CHI: 97.8246
+DBI: 1.0683
+Raw metrics:
+HDBSCAN did not find any clusters. Setting all labels to -1.
+SC: 0.3058
+CHI: 78.5498
+DBI: 1.1384
+Creating graph with k=5, metric=cosine, normalise=False, self_loops=False...
+Adjacency metric shape (132, 132)
+PyG data shape: <bound method BaseData.size of Data(x=[132, 58], edge_index=[2, 1040], edge_index_M=[2, 4818], num_nodes=132, num_features=58)>
+Total edges in full dataset: 520
+Train: <bound method BaseData.keys of Data(x=[132, 58], edge_index=[2, 832], edge_index_M=[2, 4818], num_nodes=132, num_features=58, pos_edge_label=[416], pos_edge_label_index=[2, 416])>
+Number of training (+val) edges: 416
+Test: <bound method BaseData.keys of Data(x=[132, 58], edge_index=[2, 832], edge_index_M=[2, 4818], num_nodes=132, num_features=58, pos_edge_label=[104], pos_edge_label_index=[2, 104], neg_edge_label=[104], neg_edge_label_index=[2, 104])>
+Number of positive test edges: 104
+Number of negative test edges: 104
+Running VGAE...
+Total hyperparameter combinations to evaluate: 432
+0.00% completed...
+10.00% completed...
+20.00% completed...
+30.00% completed...
+40.00% completed...
+50.00% completed...
+60.00% completed...
+70.00% completed...
+80.00% completed...
+90.00% completed...
+100.00% completed...
+Completed, saving results...
+Time taken for hyperparameter tuning: 4 minutes and 52 seconds
+Saving to directory: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260807-1705/
+Testing best model on test set...
+Test AUC: 0.8539 | Test AP: 0.8269
+VGAE latent space dimensions: (132, 8)
+VGAE latent space saved...
+Clustering VGAE z with K means...
+SC: 0.5457
+CHI: 221.9878
+DBI: 0.7068
+Clustering VGAE z with HDBSCAN...
+Raw metrics:
+SC: 0.4226
+CHI: 134.7674
+DBI: 1.4393
+Excluding noise:
+SC: 0.634
+CHI: 329.0178
+DBI: 0.5583
+Soft labels:
+SC: 0.5441
+CHI: 219.2559
+DBI: 0.697
+VGAE + Clustering Complete...
+
+
+Running DAEGC...
+Total hyperparameter combinations to evaluate: 648
+0.00% completed...
+10.00% completed...
+20.00% completed...
+30.00% completed...
+40.00% completed...
+50.00% completed...
+60.00% completed...
+70.00% completed...
+80.00% completed...
+90.00% completed...
+100.00% completed...
+Completed tuning DAEGC GAT...
+Time taken for hyperparameter tuning: 6 minutes and 8 seconds
+Saving to directory: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260807-1705/
+Test AUC: 0.7786 | Test AP: 0.7079
+DAEGC Latent space shape: (132, 4)
+Final cluster assignments shape: (132,)
+Assignment confidence
+Mean: 0.9420
+Low confidence (<0.5) assignments: 0 patients
+High confidence (>0.9) assignments: 117 patients
+DAEGC latent space, labels and q saved...
+Intrinsic metrics for DAEGC clustering:
+silhouette_score: 0.8385
+calinski_harabasz_score: 1829.3362
+davies_bouldin_score: 0.2153
+DAEGC completed successfully.
+
+
+Running ARVGA...
+Starting ARVGA hyperparameter tuning at 2026-08-07 17:17:20
+Total hyperparameter combinations to evaluate: 96
+1% complete
+10% complete
+21% complete
+30% complete
+41% complete
+50% complete
+60% complete
+71% complete
+80% complete
+91% complete
+100% complete
+Time taken: 1 minutes and 18 seconds
+Best hyperparameters: {'hidden_dim': 32, 'latent_dim': 8, 'variational': False, 'heads': 2, 'discriminator_hidden_dim': 32, 'dropout': 0.0, 'lr_encoder': 0.001, 'lr_discriminator': 0.001}
+AUC: 0.8129 ± 0.0340 | AP: 0.8823 ± 0.0241
+
+Best model and results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260807-1705/
+Test AUC: 0.7464 | Test AP: 0.6470
+ARVGA latent space shape: (132, 8)
+Clustering ARVGA z with K means...
+SC: 0.7571
+CHI: 894.7346
+DBI: 0.3187
+Clustering ARVGA z with HDBSCAN...
+Raw metrics:
+SC: 0.6562
+CHI: 830.9287
+DBI: 0.4485
+Excluding noise:
+SC: 0.8308
+CHI: 1647.4399
+DBI: 0.2362
+Soft labels:
+SC: 0.7571
+CHI: 894.7346
+DBI: 0.3187
+Finished running ARVGA for UC.
+
+
+Model ae_hdbscan has less than 2 clusters, removing from ranking.
+Model betavae_hdbscan has less than 2 clusters, removing from ranking.
+Model batchvae_hdbscan has less than 2 clusters, removing from ranking.
+Rank-based Weights:
+daegc: sc=0.8385 rank=17 weight=0.1111 (11.1%)
+arvga_hdbscan: sc=0.8308 rank=16 weight=0.1046 (10.5%)
+arvga_kmeans: sc=0.7571 rank=15 weight=0.0980 (9.8%)
+vgae_hdbscan: sc=0.634 rank=14 weight=0.0915 (9.2%)
+vgae_kmeans: sc=0.5457 rank=13 weight=0.0850 (8.5%)
+dae_kmeans: sc=0.4677 rank=12 weight=0.0784 (7.8%)
+dae_ward: sc=0.4656 rank=11 weight=0.0719 (7.2%)
+dae_hdbscan: sc=0.3967 rank=10 weight=0.0654 (6.5%)
+betavae_kmeans: sc=0.3661 rank=9 weight=0.0588 (5.9%)
+batchvae_kmeans: sc=0.3545 rank=8 weight=0.0523 (5.2%)
+betavae_ward: sc=0.3539 rank=7 weight=0.0458 (4.6%)
+vae_kmeans: sc=0.336 rank=6 weight=0.0392 (3.9%)
+vae_ward: sc=0.3265 rank=5 weight=0.0327 (3.3%)
+vae_hdbscan: sc=0.3249 rank=4 weight=0.0261 (2.6%)
+batchvae_ward: sc=0.3058 rank=3 weight=0.0196 (2.0%)
+ae_kmeans: sc=0.2848 rank=2 weight=0.0131 (1.3%)
+ae_ward: sc=0.2637 rank=1 weight=0.0065 (0.7%)
+Shape of coassociation matrix (132, 132)
+Metrics for distance_matrix and consensus labels: 
+{'silhouette_score': 0.8309, 'calinski_harabasz_score': 1399.2886, 'davies_bouldin_score': 0.2367}
+Metrics for models and consensus labels:
+ae_kmeans: {'silhouette_score': 0.2765, 'calinski_harabasz_score': 63.8091, 'davies_bouldin_score': 1.3232}
+
+ae_ward: {'silhouette_score': 0.2765, 'calinski_harabasz_score': 63.8091, 'davies_bouldin_score': 1.3232}
+
+dae_kmeans: {'silhouette_score': 0.2863, 'calinski_harabasz_score': 62.691, 'davies_bouldin_score': 1.2017}
+
+dae_hdbscan: {'silhouette_score': 0.2863, 'calinski_harabasz_score': 62.691, 'davies_bouldin_score': 1.2017}
+
+dae_ward: {'silhouette_score': 0.2863, 'calinski_harabasz_score': 62.691, 'davies_bouldin_score': 1.2017}
+
+vae_kmeans: {'silhouette_score': 0.3301, 'calinski_harabasz_score': 81.0306, 'davies_bouldin_score': 1.1491}
+
+vae_hdbscan: {'silhouette_score': 0.3301, 'calinski_harabasz_score': 81.0306, 'davies_bouldin_score': 1.1491}
+
+vae_ward: {'silhouette_score': 0.3301, 'calinski_harabasz_score': 81.0306, 'davies_bouldin_score': 1.1491}
+
+betavae_kmeans: {'silhouette_score': 0.3588, 'calinski_harabasz_score': 102.0966, 'davies_bouldin_score': 1.0374}
+
+betavae_ward: {'silhouette_score': 0.3588, 'calinski_harabasz_score': 102.0966, 'davies_bouldin_score': 1.0374}
+
+batchvae_kmeans: {'silhouette_score': 0.3502, 'calinski_harabasz_score': 95.4451, 'davies_bouldin_score': 1.0825}
+
+batchvae_ward: {'silhouette_score': 0.3502, 'calinski_harabasz_score': 95.4451, 'davies_bouldin_score': 1.0825}
+
+vgae_kmeans: {'silhouette_score': 0.5347, 'calinski_harabasz_score': 211.8567, 'davies_bouldin_score': 0.7238}
+
+vgae_hdbscan: {'silhouette_score': 0.5347, 'calinski_harabasz_score': 211.8567, 'davies_bouldin_score': 0.7238}
+
+daegc: {'silhouette_score': 0.789, 'calinski_harabasz_score': 997.5515, 'davies_bouldin_score': 0.2651}
+
+arvga_kmeans: {'silhouette_score': 0.7297, 'calinski_harabasz_score': 711.167, 'davies_bouldin_score': 0.3492}
+
+arvga_hdbscan: {'silhouette_score': 0.7297, 'calinski_harabasz_score': 711.167, 'davies_bouldin_score': 0.3492}
+
+Consensus clustering completed
+ibdome | UC results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260807-1705/
