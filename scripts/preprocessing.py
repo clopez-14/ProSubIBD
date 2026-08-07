@@ -42,7 +42,7 @@ print(f"Original data shape: {raw_proteomics.shape}")
 qc_threshold = 0.3
 sample_missingness = raw_proteomics.isnull().mean(axis=1)
 raw_proteomics = raw_proteomics[sample_missingness <= qc_threshold]  # remove samples with >30% missing values
-
+print(f"Shape after sample QC filtering: {raw_proteomics.shape}")
 # plot histogram of sample missingness
 plt.figure(figsize=(10, 6))
 sns.histplot(sample_missingness, bins=30, kde=True)
@@ -57,6 +57,8 @@ plt.close()
 feature_missingness = raw_proteomics.isnull().mean(axis=0)
 raw_proteomics = raw_proteomics.loc[:, feature_missingness <= qc_threshold]
 
+print(f"Shape after feature QC filtering: {raw_proteomics.shape}")
+
 # plot histogram of feature missingness
 plt.figure(figsize=(10, 6))
 sns.histplot(feature_missingness, bins=30, kde=True)
@@ -67,7 +69,6 @@ plt.title("Distribution of Feature Missingness")
 plt.savefig(f"{figure_dir}/feature_missingness.png")
 plt.close()
 
-print(f"Data shape after QC filtering: {raw_proteomics.shape}")
 
 """
 2. Imputation: MICE, KNN, Median
@@ -89,6 +90,8 @@ for f in imputed_features.keys():
 
 final_features = list(imputed_features.keys())
 print(f"Keeping {len(final_features)} features after imputation")
+
+print(f"Data shape after imputation: {imputed_df.shape}")
 
 """
 3. Variance filtering: remove features with low variance (bottom 25th percentile)
