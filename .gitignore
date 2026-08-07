@@ -7,3 +7,4 @@ outputs/model_results/ae_models_debug/
 .Rhistory
 .RData
 notes/
+src/ibd/__pycache__/
