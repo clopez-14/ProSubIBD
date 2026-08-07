@@ -5,7 +5,7 @@ from ibd.config import set_seed, get_device
 
 from ibd.hyperparameter_tuning import vgae_tuning, daegc_tuning, arvga_tuning
 from ibd.training import test
-from ibd.clustering_algorithms import kmeans_tuning, hdbscan_tuning, rank_models, weighted_coassociation_matrix
+from ibd.clustering_algorithms import kmeans_tuning, hdbscan_tuning, ward_tuning, rank_models, weighted_coassociation_matrix
 
 
 # External imports
@@ -335,25 +335,64 @@ def run_hdbscan(latent_space: np.ndarray,
     }
 
     print(f"Raw metrics:")
-    raw_metrics = intrinsic_metrics(latent_space, hdbscan_labels)
-    for m in raw_metrics.keys():
-        print(f"{metric_mapping[m]}: {raw_metrics[m]}")
+    if hdbscan_labels is None:
+        print("HDBSCAN did not find any clusters. Setting all labels to -1.")
+        # set -1 for all labels
+        hdbscan_labels = np.full(latent_space.shape[0], -1)
+        soft_labels = np.full(latent_space.shape[0], -1)
+    else:
+        raw_metrics = intrinsic_metrics(latent_space, hdbscan_labels)
+        for m in raw_metrics.keys():
+            print(f"{metric_mapping[m]}: {raw_metrics[m]}")
 
-    print(f"Excluding noise:")
-    mask = hdbscan_labels != -1
-    z_clean = latent_space[mask]
-    hdbscan_labels_clean = hdbscan_labels[mask]
-    no_noise_metrics = intrinsic_metrics(z_clean, hdbscan_labels_clean)
+        print(f"Excluding noise:")
+        mask = hdbscan_labels != -1
+        z_clean = latent_space[mask]
+        hdbscan_labels_clean = hdbscan_labels[mask]
+        no_noise_metrics = intrinsic_metrics(z_clean, hdbscan_labels_clean)
 
-    for m in no_noise_metrics.keys():
-        print(f"{metric_mapping[m]}: {no_noise_metrics[m]}")
+        for m in no_noise_metrics.keys():
+            print(f"{metric_mapping[m]}: {no_noise_metrics[m]}")
 
-    print(f"Soft labels:")
-    soft_metrics = intrinsic_metrics(latent_space, soft_labels)
-    for m in soft_metrics.keys():
-        print(f"{metric_mapping[m]}: {soft_metrics[m]}")
+        print(f"Soft labels:")
+        soft_metrics = intrinsic_metrics(latent_space, soft_labels)
+        for m in soft_metrics.keys():
+            print(f"{metric_mapping[m]}: {soft_metrics[m]}")
 
     return hdbscan_labels, soft_labels
+
+def run_ward(latent_space: np.ndarray,
+             show_info: bool):
+    """
+    Run Ward's hierarchical clustering on the latent space and return the best cluster assignments based on silhouette score.
+
+    Parameters
+    ----------
+        latent_space : np.ndarray
+            The latent space representations of the data points.
+        show_info : bool
+            Whether to print information about the clustering process.
+
+    Returns
+    -------
+        ward_labels : np.ndarray
+            The cluster assignments for each data point in the latent space.
+    """
+
+    k, ward_labels = ward_tuning(latent_space, show_info)
+
+    metrics = intrinsic_metrics(latent_space, ward_labels)
+
+    metric_mapping = {
+        'silhouette_score': 'SC',
+        'calinski_harabasz_score': 'CHI',
+        'davies_bouldin_score': 'DBI'
+    }
+
+    for m in metrics.keys():
+        print(f"{metric_mapping[m]}: {metrics[m]}")
+
+    return ward_labels
 
 def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     """
