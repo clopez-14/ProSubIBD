@@ -113,7 +113,7 @@ ibdome_uc_metadata$consensus_label <- factor(ibdome_uc_metadata$consensus_label,
 )
 
 # load proteomics data of these patients
-ibdome_proteomics <- read.csv("data/ibdome/preprocessed/not_normalised.csv")
+ibdome_proteomics <- read.csv("data/ibdome/preprocessed/not_standardised.csv")
 
 ibdome_cd_proteomics <- ibdome_proteomics %>%
   filter(subject_id %in% ibdome_cd_idx)
@@ -129,12 +129,12 @@ for (disease in c("CD", "UC")) {
     subset_metadata <- ibdome_uc_metadata
     subset_proteomics <- ibdome_uc_proteomics
   }
-  
-  for (lab in c("C1", "C2")){
+
+  for (lab in c("C1", "C2")) {
     cat(lab, "AGE:")
     cluster_df <- subset_metadata[subset_metadata$consensus_label == lab, ]
-    age_mean <- mean(cluster_df$age, na.rm=T)
-    age_sd <- sd(cluster_df$age, na.rm=T)
+    age_mean <- mean(cluster_df$age, na.rm = T)
+    age_sd <- sd(cluster_df$age, na.rm = T)
     cat("Mean: ", age_mean, ",   SD: ", age_sd, "\n")
   }
 
