@@ -45,7 +45,7 @@ def inertia_elbow_plot(latent_space: np.array, max_k: int = 10):
 
 def kmeans_tuning(latent_space: np.array, show_info: bool = True):
     max_k = 5
-    print("Evaluating k=2 to k=5 for KMeans clustering...") 
+    print("Evaluating k=2 to k=5 for KMeans clustering...") if show_info else None
 
     best_silhouette_score = -1
     best_k = None
@@ -75,8 +75,8 @@ def kmeans_tuning(latent_space: np.array, show_info: bool = True):
 def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     param_grid = {
-    'min_cluster_size': [5, 10, 15, 20, 25],
-    'min_samples': [5, 10, 15, 20, None],
+    'min_cluster_size': [5, 8, 10, 15, 20, 25],
+    'min_samples': [3, 5, 10, 15, 20, None],
     'cluster_selection_method': ['eom', 'leaf']
     }
 
