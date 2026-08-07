@@ -1,0 +1,524 @@
+from ibd.config import SEED, set_seed, PROJECT_ROOT
+
+import gseapy as gp
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from adjustText import adjust_text
+import os
+import networkx as nx
+
+set_seed()
+
+def format_terms(terms: pd.Series) -> pd.Series:
+    """
+    Format the terms in the GSEA or ORA results for better readability.
+
+    Parameters
+    ----------
+    terms : pd.Series
+        Series containing the terms to format.
+
+    Returns
+    -------
+    pd.Series
+        Series with formatted terms.
+    """
+    # Only take after '__'
+    formatted_terms = terms.apply(lambda x: x.split('__')[-1] if '__' in x else x)
+
+    # Remove (GO:...) or R-HSA... after the term
+    formatted_terms = formatted_terms.apply(lambda x: x.split('R-HSA')[0].strip() if 'R-HSA' in x else x)
+    formatted_terms = formatted_terms.apply(lambda x: x.split('(GO:')[0].strip() if '(GO:' in x else x)
+    
+    return formatted_terms
+
+def get_significant_proteins(limma_df, comparison, direction='up', log2fc_threshold=0.5, alpha=0.05):
+    subset = limma_df[limma_df['comparison'] == comparison].copy()
+    if direction == 'up':
+        significant_proteins = subset[(subset['adj.P.Val'] < alpha) & (subset['logFC'] > log2fc_threshold)]
+    elif direction == 'down':
+        significant_proteins = subset[(subset['adj.P.Val'] < alpha) & (subset['logFC'] < -log2fc_threshold)]
+    else:
+        raise ValueError("Direction must be either 'up' or 'down'")
+    
+    return significant_proteins[['protein', 'logFC', 'adj.P.Val']]
+
+def assign_regulation_colour(row, log2fc_threshold: float, alpha: float):
+    if row['adj.P.Val'] < alpha and row['logFC'] > log2fc_threshold:
+        return 'up'
+    elif row['adj.P.Val'] < alpha and row['logFC'] < -log2fc_threshold:
+        return 'down'
+    return 'ns'
+
+def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: float, alpha: float, save_dir: str = None):
+    """
+    Create a volcano plot for the given limma results, dataset, disease, and comparison.
+    """
+    regulation_map = {
+    'up': 'Upregulated',
+    'down': 'Downregulated',
+    'ns': 'Not Significant'
+    }
+
+    colour_map = {
+        'up': 'red',
+        'down': 'blue',
+        'ns': 'grey'
+    }
+
+    comparison_map = {
+        'C1_vs_C2': 'C1 vs C2'
+    }
+
+    dataset_map = {
+        "ukbb": "UK Biobank",
+        "ibdome": "IBDome"
+    }
+
+    subset = limma_results[limma_results['comparison'] == comparison].copy()
+    subset['regulation'] = subset.apply(lambda row: assign_regulation_colour(row, log2fc_threshold, alpha), axis=1)
+    subset['color'] = subset['regulation'].map(colour_map)
+
+    subset['log10_adj_pval'] = -np.log10(subset['adj.P.Val'].clip(lower=1e-300))  # Avoid -inf for log10(0
+
+    fig, axes = plt.subplots(figsize=(8, 6))
+
+    for group, colour in colour_map.items():
+        mask = subset['regulation'] == group
+        group_subset = subset[mask]
+
+        axes.scatter(group_subset['logFC'], group_subset['log10_adj_pval'],
+                     color=colour, label=regulation_map[group], alpha=1, s=20)
+        
+    # label top n significant up and down
+    top_n = 3
+    for direction in ['up', 'down']:
+        top_subset = (subset[subset['regulation'] == direction]
+                      .sort_values(by='adj.P.Val', ascending=True)
+                      .head(top_n))
+        if not top_subset.empty:
+            texts = []
+            for _, row in top_subset.iterrows():
+                texts.append(axes.text(row['logFC'], 
+                                      row['log10_adj_pval'], 
+                                      row['protein'], 
+                                      fontsize=10,
+                                      fontweight='bold',
+                                      bbox = dict(
+                                          boxstyle="round,pad=0.3",
+                                          facecolor="white",
+                                          edgecolor='none',
+                                          alpha=0.0,
+                                      )))
+                
+            adjust_text(texts,
+                         ax=axes, 
+                         arrowprops=dict(arrowstyle='->', color='black', lw=1),
+                         expand_points=(4, 4), # push labels away from points
+                         expand_text=(4, 4), # push labels away from each other
+                         fore_points=(0.5, 0.8), # stronger repulsion from points
+                         force_text=(1, 1) # moderate repulsion from other texts
+            )
+
+    # threshold lines
+    axes.axvline(x=log2fc_threshold, color='black', linestyle='--', lw=1)
+    axes.axvline(x=-log2fc_threshold, color='black', linestyle='--', lw=1)
+    axes.axhline(y=-np.log10(alpha), color='black', linestyle='--', lw=1)
+
+    # counts centered in the plot
+    up_count = (subset['regulation'] == 'up').sum()
+    down_count = (subset['regulation'] == 'down').sum()
+    axes.text(0, -np.log10(alpha) + 0.5, f"Up: {up_count}", fontsize=10, ha='center', color='red')
+    axes.text(0, -np.log10(alpha) + 5, f"Down: {down_count}", fontsize=10, ha='center', color='blue')
+    
+    axes.set_title(f"Volcano Plot for {dataset_map[dataset]} - {disease} {comparison_map[comparison]}", fontsize=14, fontweight='bold')
+    axes.set_xlabel("Log2 Fold Change", fontsize=12)
+    axes.set_ylabel("-Log10 Adjusted P-Value", fontsize=12)
+
+    axes.tick_params(axis='both', labelsize=10)
+
+    pathches = [mpatches.Patch(color=colour_map[group], label=regulation_map[group]) for group in colour_map]
+
+    axes.legend(handles=pathches, 
+                loc = 'best',
+                fontsize=10, title="Regulation", 
+                title_fontsize=11
+               )
+    
+    if save_dir:
+        pdfs_dir = os.path.join(save_dir, "pdfs")
+        os.makedirs(pdfs_dir, exist_ok=True)
+        plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.pdf"), 
+                    bbox_inches='tight', 
+                    facecolor='white',
+                    backend='pdf')
+        
+        pngs_dir = os.path.join(save_dir, "pngs")
+        os.makedirs(pngs_dir, exist_ok=True)
+        plt.savefig(os.path.join(pngs_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.png"), 
+                    dpi=300)
+
+
+
+def run_gsea(dataset: str,
+             disease: str,
+             databases: list,
+             comparison: str,
+             min_pathway_size: int,
+             max_pathway_size: int):
+    """
+    Run GSEA preranked analysis on the limma results for a given dataset, disease, and comparison.
+    """
+    
+    # protein mapping proteins to HGNC symbols for GSEA
+    ibdome_name_map = {
+        # R dot-format → HGNC
+        'IL.18R1':   'IL18R1',
+        'TGF.alpha': 'TGFA',
+        'IFN.gamma': 'IFNG',
+        'IL.17A':    'IL17A',
+        'IL.17C':    'IL17C',
+        'IL.10RA':   'IL10RA',
+        'IL.20RA':   'IL20RA',
+        'IL.12B':    'IL12B',
+        'FGF.21':    'FGF21',
+        'FGF.23':    'FGF23',
+        'FGF.19':    'FGF19',
+        'MMP.10':    'MMP10',
+        'MMP.1':     'MMP1',
+        'CASP.8':    'CASP8',
+        'X4E.BP1':   'EIF4EBP1',   # R adds X prefix to names starting with numbers
+
+        # Alias → HGNC
+        'IL8':       'CXCL8',      # IL-8 renamed to CXCL8
+        'Flt3L':     'FLT3LG',     # Flt3 ligand
+        'EN.RAGE':   'S100A12',    # EN-RAGE = S100A12
+        'MCP.1':     'CCL2',       # MCP-1 = CCL2
+        'MCP.2':     'CCL8',       # MCP-2 = CCL8
+        'MCP.3':     'CCL7',       # MCP-3 = CCL7
+        'MCP.4':     'CCL13',      # MCP-4 = CCL13
+        'OPG':       'TNFRSF11B',  # OPG = osteoprotegerin
+        'TRANCE':    'TNFSF11',    # TRANCE = RANKL
+        'SCF':       'KITLG',      # SCF = stem cell factor
+        'ST1A1':     'SULT1A1',    # ST1A1 = SULT1A1
+        'ADA':       'ADA',        # adenosine deaminase — already correct
+
+        # Already correct HGNC — no change needed:
+        # HGF, OSM, VEGFA, CCL3, CCL4, IL6, CXCL9, CCL23, CXCL11,
+        # TNFSF14, TNFRSF9, IL18, CXCL1, CXCL10, CCL20, SLAMF1,
+        # CDCP1, CCL19, OPG→mapped, CCL11, CCL25, CCL28, IL10,
+        # CD8A, CD6, AXIN1, STAMBP, SIRT2, TNF, IL7, IL.17A→mapped,
+        # CXCL5, CXCL6
+    }
+
+
+    ukbb_name_map = {
+        # Combined Olink assays — split to first listed gene
+        # (gseapy will only match one; use the canonical member)
+        'IL12A_IL12B':       'IL12B',      # IL-12 p40 subunit — more immunologically active
+        'AMY1A_AMY1B_AMY1C': 'AMY1A',     # salivary amylase isoforms
+        'DEFB4A_DEFB4B':     'DEFB4A',    # defensin beta 4
+        'DEFA1_DEFA1B':      'DEFA1',
+        'CKMT1A_CKMT1B':     'CKMT1A',
+        'BOLA2_BOLA2B':      'BOLA2',
+        'CTAG1A_CTAG1B':     'CTAG1A',
+        'LGALS7_LGALS7B':    'LGALS7',
+        'FUT3_FUT5':         'FUT3',
+        'MICB_MICA':         'MICA',
+        'CGB3_CGB5_CGB8':    'CGB3',
+        'GSTT2B':            'GSTT2B',     # already HGNC
+
+        # Special names
+        'NTproBNP':          'NPPB',       # NT-proBNP to gene NPPB
+
+        # Olink-specific assay names not in databases
+        'ERVV-1':            None,         # endogenous retrovirus — exclude
+        'H2AP':              None,         # exclude — not standard HGNC
+    }
+    
+    print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
+    limma_dir = str(PROJECT_ROOT) + f"/outputs/r_results/"
+    file_path = f"{dataset}_{disease}_limma.csv"
+    print(f"Loading limma results for {dataset} {disease} from {os.path.join(limma_dir, file_path)}")
+    limma_results = pd.read_csv(os.path.join(limma_dir, file_path))
+
+    subset = limma_results[limma_results['comparison'] == comparison].copy()
+
+    # map protein names to HGNC symbols for GSEA
+    if dataset == 'ibdome':
+        subset['protein'] = subset['protein'].map(ibdome_name_map).fillna(subset['protein'])
+    elif dataset == 'ukbb':
+        subset['protein'] = subset['protein'].map(ukbb_name_map).fillna(subset['protein']) 
+
+    # create ranked list
+    print(f"Creating ranked list for {comparison}")
+    subset['rank_metric'] = (
+        subset['logFC'].apply(lambda x: np.sign(x)) * (
+        subset['P.Value'].apply(lambda p: -np.log10(p + 1e-300)))
+    )
+
+    ranked = (subset[['protein', 'rank_metric']]
+        .sort_values(by='rank_metric', ascending=False)
+        .set_index('protein')["rank_metric"]
+    )
+
+    outdir = str(PROJECT_ROOT) + f"/outputs/gsea_results/{dataset}_{disease}_{comparison}/"
+    os.makedirs(outdir, exist_ok=True)
+
+    print(f"Running preranked GSEA")
+    gsea_results = gp.prerank(rnk=ranked,
+                              gene_sets=databases,
+                              min_size=min_pathway_size,
+                              max_size=max_pathway_size,
+                              permutation_num=10000, # 10,000 permutations for more robust results
+                                seed=SEED,
+                              outdir=outdir)
+
+    return gsea_results
+
+def clean_terms (terms: pd.Series) -> str:
+    """
+    Clean up pathway names: keep between __ and '(G0:' R-HSA-
+    """
+    # take after last __ 
+    formatted_terms = terms.apply(lambda x: x.split('__')[-1].split('(')[0].strip())
+
+    # take before (G0:
+    formatted_terms = formatted_terms.str.replace(r'\(G0:.*?\)', '', regex=True)
+    # take before R-HSA
+    formatted_terms = formatted_terms.str.replace(r'R-HSA-.*', '', regex=True)
+
+    return formatted_terms
+
+def gsea_dot_plot(
+        gsea_results,
+        comparison: str,
+        threshold: float = 0.05,
+        statistic: str = 'FDR q-val',
+        top_n: int = 10,
+        title: str = "GSEA Dot Plot",
+        dataset: str = None,
+        disease: str = None,
+        save_dir: str = None
+):
+    """
+    Dot plot for GSEA prerank results
+    """
+
+    if statistic not in ['FDR q-val', 'NOM p-val']:
+        raise ValueError("Statistic must be either 'FDR q-val' or 'NOM p-val'")
+
+    df = gsea_results.res2d.copy()
+
+    # keep only significant pathways
+    df = df[df[statistic] < threshold]
+
+    if df.empty:
+        print(f"No significant pathways found for {comparison} with {statistic} < {threshold}")
+        return
+    
+    print(f"Found {len(df)} significant pathways for {comparison} with {statistic} < {threshold}")
+    
+    # clean up pathway names: keep between __ and (G0:, R-HSA
+    df['Term_clean'] = clean_terms(df['Term'])
+    # add tag % and gene % to this column
+    df['Term_clean'] = df['Term_clean'] + ' (' + df['Tag %'].astype(str) + ', ' + df['Gene %'].astype(str) + ')'
+
+    # leading edge count
+    df['n_leading'] = df['Lead_genes'].apply(lambda x: len(x.split(';')) if pd.notna(x) else 0)
+
+    # select top n pathways by NES
+    df = (df.assign(abs_NES=df['NES'].abs())
+          .sort_values(by='abs_NES', ascending=False)
+            .head(top_n)
+            .sort_values(by='NES', ascending=True))  # sort for plot - lowest NES at bottom
+
+    # colour by log10(FDR q-val)
+    df['log10_statistic'] = -np.log10(df[statistic].clip(lower=1e-300))  # avoid -inf for log10(0)
+
+    # plot
+    fig, ax = plt.subplots(figsize=(8, 6))
+
+    # normalise dot size - sacle by leading edge count
+    size_min , size_max = 50, 300
+    n_leading_min, n_leading_max = df['n_leading'].min(), df['n_leading'].max()
+
+    if n_leading_max > n_leading_min:
+        sizes = size_min + (df['n_leading'] - n_leading_min) / (n_leading_max - n_leading_min) * (size_max - size_min)
+    else:
+        sizes = pd.Series([size_min] * len(df))
+
+    # colour map - sequential from blue (low) to red (high)
+    cmap = plt.get_cmap('RdYlBu_r')
+
+    scatter = ax.scatter(
+        x = df['NES'],
+        y = range(len(df)),
+        c = df['log10_statistic'],
+        s = sizes,
+        cmap = cmap,
+        vmin = 0,
+        vmax = df['log10_statistic'].max(),
+        alpha = 0.7
+    )
+
+    # vertical line at NES=0
+    ax.axvline(x=0, color='black', linestyle='--', lw=1)
+
+    # y-axis = pathway names
+    ax.set_yticks(range(len(df)))
+    ax.set_yticklabels(df['Term_clean'], fontsize=10)
+
+    # axis labels
+    ax.set_xlabel("Normalized Enrichment Score (NES)", fontsize=12)
+    ax.set_ylabel("Pathway (Tag Fraction, Gene %)", fontsize=12)
+    ax.set_title(
+        f"{title}",
+        fontsize=14, fontweight='bold'
+    )
+
+    # colourbar
+    cbar = plt.colorbar(scatter, ax=ax)
+    cbar.set_label(f"-Log10({statistic})", fontsize=12)
+    cbar.ax.tick_params(labelsize=10)
+
+    # size legend
+
+    # up/down arrows for NES
+    x_min = df['NES'].min()
+    x_max = df['NES'].max()
+    y_top = len(df) - 0.5
+
+    if save_dir:
+        pdfs_dir = os.path.join(save_dir, "pdfs")
+        os.makedirs(pdfs_dir, exist_ok=True)
+        plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.pdf"), 
+                    bbox_inches='tight', 
+                    facecolor='white',
+                    backend='pdf')
+        
+        pngs_dir = os.path.join(save_dir, "pngs")
+        os.makedirs(pngs_dir, exist_ok=True)
+        plt.savefig(os.path.join(pngs_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.png"), 
+                    dpi=300,
+                    bbox_inches='tight',
+                    facecolor='white')
+
+
+def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, title, dataset, disease, save_dir):
+    """
+    Construct a co-pathway network from enriched/exploratory pathways found using GSEA results.
+
+    Show top 20 protens by degree in the largest connected component of the network.
+
+    Top 5 proteins are hub proteins, and are labelled with their degree in the network.
+    """
+    if statistic not in ['NOM p-val', 'FDR q-val']:
+        raise ValueError("statistic must be 'NOM p-val' or 'FDR q-val'")
+    gsea_results_df = gsea_results.res2d
+
+    filtered = gsea_results_df[gsea_results_df[statistic] < threshold]
+
+    if direction == "up":
+        filtered = filtered[filtered['NES'] > 0]
+    elif direction == "down":
+        filtered = filtered[filtered['NES'] < 0]
+    else:
+        raise ValueError("direction must be 'up' or 'down'")
+    
+    filtered = filtered.sort_values(by=statistic, ascending=True).head(top_n)
+    if filtered.empty:
+        print(f"No significant pathways found for {dataset} {disease} with {statistic} < {threshold} and direction '{direction}'")
+        return
+
+    print(f"Top {top_n} pathways for {dataset} {disease} with {statistic} < {threshold} and direction '{direction}':")
+    print(filtered)
+
+    # build graph 
+    nodes, edges = set(), set()
+    for pathway in filtered.index:
+        proteins = filtered.loc[pathway, 'Lead_genes'].split(';')
+        nodes.update(proteins)
+        for i, p1 in enumerate(proteins):
+            for p2 in proteins[i+1:]: # avoid self-loop and duplicate edges
+                edges.add((p1, p2))
+    
+    G = nx.Graph()
+    G.add_nodes_from(nodes)
+    G.add_edges_from(edges)
+
+    # print min and max degree
+    degrees = dict(G.degree())
+    min_degree = min(degrees.values())
+    max_degree = max(degrees.values())
+    print(f"Network: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges, min degree: {min_degree}, max degree: {max_degree}")
+    
+    connected_components = list(nx.connected_components(G))
+    print(f"\nNumber of connected components: {len(connected_components)}")
+
+    # take the largest connected component
+    largest_cc = max(connected_components, key=len)
+    G = G.subgraph(largest_cc).copy()
+    print(f"Network: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
+    degrees = dict(G.degree())
+    sorted_degree = sorted(degrees.items(), key=lambda x: x[1], reverse=True)
+    top_20_hub_proteins = [node for node, degree in sorted_degree[:20]]
+
+    H = G.subgraph(top_20_hub_proteins).copy() # for plotting only the top 20 hub proteins
+
+    # layout
+    pos = nx.spring_layout(H, seed=SEED, k=2.5, iterations=150)
+
+    # degree-scaled node sizes
+    degrees = dict(H.degree())
+
+    deg_min = min(degrees.values())
+    deg_max = max(degrees.values())
+
+    def normalize_degree(d, min_size=1000, max_size=2500):
+        if deg_max == deg_min:
+            return (min_size + max_size) / 2
+        return min_size + (d - deg_min) / (deg_max - deg_min) * (max_size - min_size)
+
+    node_sizes = [normalize_degree(degrees[node]) for node in H.nodes()]
+
+    # top n hub proteins by degree from original graph
+    degrees = dict(G.degree())
+    sorted_degree = sorted(degrees.items(), key=lambda x: x[1], reverse=True)
+    hub_proteins = [node for node, degree in sorted_degree[:top_n]]
+    hub_protein_degrees = {node: degrees[node] for node in hub_proteins}
+
+
+    # node color map: hub proteins in orange, others in skyblue
+    node_colors = ['orange' if node in hub_proteins else 'skyblue' for node in H.nodes()]
+
+    # labes - include degree for hub proteins
+    labels = {node: f"{node}\n({degrees[node]})" if node in hub_proteins else node for node in H.nodes()}
+
+    fig, ax = plt.subplots(figsize=(12, 12))
+    nx.draw_networkx_edges(H, pos, ax=ax, 
+                           edge_color='gray', alpha=0.6)
+
+    nx.draw_networkx_nodes(H, pos, ax=ax, 
+                           node_size=node_sizes, node_color=node_colors)
+
+    nx.draw_networkx_labels(H, pos, ax=ax, labels=labels, font_size=12, font_weight='bold')
+
+    ax.set_title(title, fontsize=20, fontweight='bold')
+    ax.axis('off')
+    plt.tight_layout()
+
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{direction}_hub_proteins.png"), bbox_inches='tight', dpi=300)
+
+    plt.show()
+
+    # print proteins in order of degree
+    print(f"Top 20 hub proteins:")
+    for node, degree in sorted_degree[:20]:
+        print(f"Hub protein: {node}, Degree: {degree}")
+
+    # return proteins from largest connected component in order of degree
+    return [protein for protein, degree in sorted_degree if protein in largest_cc]
