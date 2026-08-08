@@ -8,4 +8,5 @@ outputs/model_results/ae_models_debug/
 .RData
 notes/
 .DS_Store
-src/ibd/__pycache__/
+src/ibd/__pycache__/.ipynb_checkpoints/
+scripts/.ipynb_checkpoints/
