@@ -123,15 +123,17 @@ class VAE(nn.Module):
         return x_reconstructed, mu, logvar, z
 
     def recon_loss(self, x, x_reconstructed):
-        return F.mse_loss(x_reconstructed, x, reduction='sum')
+        # mean over batch and feature dimensions
+        return F.mse_loss(x_reconstructed, x, reduction='mean')
 
     def kl_loss(self, mu, logvar):
+        # mean over batch and latent dimensions
         return -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp())
 
     def loss(self, x, x_reconstructed, mu, logvar):
         recon_loss = self.recon_loss(x, x_reconstructed)
         kl_loss = self.kl_loss(mu, logvar)
-        return recon_loss +  kl_loss
+        return recon_loss +  kl_loss, recon_loss, kl_loss
 
 class BetaVAE(VAE):
     """
@@ -144,7 +146,7 @@ class BetaVAE(VAE):
     def loss(self, x, x_reconstructed, mu, logvar):
         recon_loss = self.recon_loss(x, x_reconstructed)
         kl_loss = self.kl_loss(mu, logvar)
-        return recon_loss + self.beta * kl_loss
+        return recon_loss + self.beta * kl_loss, recon_loss, kl_loss
 
 
 class BatchVAE(BetaVAE):
