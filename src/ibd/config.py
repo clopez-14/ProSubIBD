@@ -23,6 +23,8 @@ IBDOME_PROCESSED_FTS_DATA_CSV = IBDOME_PROCESSED_DIR / "fts_scaled_and_imputed.c
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 SAVED_MODELS_DIR = OUTPUTS_DIR / "saved_models"
 
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 # central seed function, import for all 
 def set_seed(seed: int= SEED):
     os.environ["PYTHONHASHSEED"] = str(seed)
