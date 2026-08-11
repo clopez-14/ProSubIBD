@@ -1,4 +1,4 @@
-from ibd.config import set_seed, SEED, get_device, PROJECT_ROOT
+from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
 from ibd.models import to_pyg_data
 from ibd.hyperparameter_tuning import get_cv_edge_splits
 from ibd.data import extract_subset, load_data
@@ -11,7 +11,9 @@ from ibd.ae_hyperparameter_tuning import tune_hyperparameters
 
 import torch
 from torch_geometric.transforms import RandomLinkSplit
-from torch.utils.data import TensorDataset, DataLoader, random_split
+from torch.utils.data import TensorDataset, DataLoader
+
+from sklearn.model_selection import StratifiedKFold, train_test_split
 
 import numpy as np
 import pandas as pd
@@ -20,7 +22,6 @@ import argparse
 from datetime import datetime
 import os
 import json
-import itertools
 
 set_seed()
 
@@ -62,43 +63,58 @@ def full_ae_pipeline(
             DataFrame containing subject IDs and clustering labels from different models.
     """
     print(f"Running full AE pipeline")
-    device = get_device()
 
     if batch_labels is not None:
         n_batches = len(np.unique(batch_labels))
-        B_t = torch.tensor(np.eye(n_batches)[batch_labels], dtype=torch.float32).to(device)
+        B_t = torch.tensor(np.eye(n_batches)[batch_labels], dtype=torch.float32).to(DEVICE)
     else:
         n_batches = None
         B_t = None
 
 
-    X_t = torch.tensor(subset_features, dtype=torch.float32).to(device)
+    X_t = torch.tensor(subset_features, dtype=torch.float32).to(DEVICE)
     n_samples = X_t.shape[0]
 
     # 20% for testing
-    n_test = int(0.2 * n_samples)
+    indices = np.arange(n_samples)
+    train_idx, test_index = train_test_split(indices, 
+                                             test_size=0.2, 
+                                             random_state=SEED, 
+                                             stratify=batch_labels)
 
-    n_train = n_samples - n_test # 80%
-    n_val = int(0.2 * n_train) # 20% of training
-    n_train = n_train - n_val # remaining for training
+    X_test, B_test = X_t[test_index], B_t[test_index] if B_t is not None else None
 
-    print(f"Total samples: {n_samples}")
-    print(f"n_train = {n_train} | n_val = {n_val} | n_test = {n_test}")
+    test_ds = TensorDataset(X_test, B_test) if B_test is not None else TensorDataset(X_test)
+    test_dl = DataLoader(test_ds, 
+                         batch_size=batch_size, 
+                         shuffle=False,
+                         drop_last=False)
 
-    train_dataset, val_dataset, test_dataset = random_split(TensorDataset(X_t, B_t), [n_train, n_val, n_test],
-                                                                            generator=torch.Generator().manual_seed(SEED))
+    print(f"Test set size: {len(test_ds)} samples")
 
-    train_dl = DataLoader(train_dataset, 
-                          batch_size=batch_size, 
-                          shuffle=True, drop_last=True)
+    # 5 fold CV on training and validation
+    X_trainval, B_trainval = X_t[train_idx], B_t[train_idx] if B_t is not None else None
+    strat_key_trainval = batch_labels[train_idx] if batch_labels is not None else None
+    print(f"Training and validation set size: {len(X_trainval)} samples")
+    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
 
-    val_dl = DataLoader(val_dataset,
-                        batch_size=batch_size,
-                        shuffle=False, drop_last=False)
+    fold_loaders = []
+    for fold, (train_idx, val_idx) in enumerate(skf.split(X_trainval, strat_key_trainval)):
+        train_ds = TensorDataset(X_trainval[train_idx], B_trainval[train_idx]) if B_trainval is not None else TensorDataset(X_trainval[train_idx])
+        val_ds = TensorDataset(X_trainval[val_idx], B_trainval[val_idx]) if B_trainval is not None else TensorDataset(X_trainval[val_idx])
 
-    test_dl = DataLoader(test_dataset,
-                         batch_size=batch_size,
-                         shuffle=False, drop_last=False)
+        train_dl = DataLoader(train_ds, 
+                              batch_size=batch_size, 
+                              shuffle=True,
+                              drop_last=False)
+        
+        val_dl = DataLoader(val_ds, 
+                            batch_size=batch_size, 
+                            shuffle=False,
+                            drop_last=False)
+
+        fold_loaders.append((train_dl, val_dl))
+        print(f"Fold {fold + 1}: Train size: {len(train_ds)}, Val size: {len(val_ds)}")
 
     in_dim = X_t.shape[1]
 
@@ -107,7 +123,7 @@ def full_ae_pipeline(
         'hidden_dims': [[32, 16], [16, 8], [32], [16], [8]],
         'dropout': [0, 0.2],
         'lr': [0.001],
-        'beta': [0.001, 0.01, 0.1, 1, 10, 20],
+        'beta': [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10],
         'noise_factor': [0.1, 0.2, 0.3, 0.4, 0.5]  # Only used for DAE
     }
 
@@ -116,8 +132,7 @@ def full_ae_pipeline(
         print(f"Training {model} model...")
         best_model = tune_hyperparameters(
             model_type=model,
-            train_dl=train_dl,
-            val_dl=val_dl,
+            fold_loaders=fold_loaders,
             n_batches=n_batches,
             input_dim=in_dim,
             param_grid=parm_grid,
@@ -129,16 +144,21 @@ def full_ae_pipeline(
         # Evaluate on test set
         best_model.eval()
         test_loss = 0.0
+        n_test = 0
+
+        recon_loss_total = 0.0
+        kl_loss_total = 0.0
+
         with torch.no_grad():
             for (xb, bb) in test_dl:
-                xb = xb.to(device)
-                bb = bb.to(device)
+                xb = xb.to(DEVICE)
+                bb = bb.to(DEVICE)
                 if model == 'BatchVAE':
                     x_reconstructed, mu, logvar, z = best_model(xb, bb)
-                    loss = best_model.loss(xb, x_reconstructed, mu, logvar)
+                    loss, recon_loss, kl_loss = best_model.loss(xb, x_reconstructed, mu, logvar)
                 elif model in ['VAE', 'BetaVAE']:
                     x_reconstructed, mu, logvar, z = best_model(xb)
-                    loss = best_model.loss(xb, x_reconstructed, mu, logvar)
+                    loss, recon_loss, kl_loss = best_model.loss(xb, x_reconstructed, mu, logvar)
                 elif model == 'DAE':
                     x_reconstructed, z = best_model(xb, training=False)
                     loss = best_model.loss(xb, x_reconstructed)
@@ -147,28 +167,40 @@ def full_ae_pipeline(
                     loss = best_model.loss(xb, x_reconstructed)
 
                 test_loss += loss.item()
+                n_test += xb.size(0)
+
+                recon_loss_total += recon_loss.item() if model in ['VAE', 'BetaVAE', 'BatchVAE'] else 0.0
+                kl_loss_total += kl_loss.item() if model in ['VAE', 'BetaVAE', 'BatchVAE'] else 0.0
 
         test_loss /= len(test_dl.dataset)
-        print(f"Best {model} model test loss: {test_loss:.4f}")
+        mean_recon_loss = recon_loss_total / len(test_dl.dataset) if model in ['VAE', 'BetaVAE', 'BatchVAE'] else None
+        mean_kl_loss = kl_loss_total / len(test_dl.dataset) if model in ['VAE', 'BetaVAE', 'BatchVAE'] else None
+
+        if mean_recon_loss is not None and mean_kl_loss is not None:
+            print(f"Best {model} model (MEAN) test loss = {test_loss:.4f} | Recon Loss = {mean_recon_loss:.4f} | KL Loss: {mean_kl_loss:.4f}")
+        else:
+            print(f"Best {model} model (MEAN) test loss = {test_loss:.4f} | Recon Loss = N/A | KL Loss: N/A")
+
+        model_name = model.lower()
 
         z_np = get_latent_space(best_model, X_t, B_t)
 
         # Save latent representations to file
-        latent_dir = str(results_dir) + f'/{model.lower()}_z.npy'
+        latent_dir = str(results_dir) + f'/{model_name}_z.npy'
         np.save(latent_dir, z_np)
 
         # Perform clustering on the latent representations
         # KMeans
         kmeans_labels = run_kmeans(z_np, show_info=False)
-        labels_df[f'{model.lower()}_kmeans'] = kmeans_labels
+        labels_df[f'{model_name}_kmeans'] = kmeans_labels
 
         # HDBSCAN
         hdbscan_labels, hdbscan_soft_labels = run_hdbscan(z_np, show_info=False)
-        labels_df[f'{model.lower()}_hdbscan'] = hdbscan_labels
-        labels_df[f'{model.lower()}_hdbscan_soft'] = hdbscan_soft_labels
+        labels_df[f'{model_name}_hdbscan'] = hdbscan_labels
+        labels_df[f'{model_name}_hdbscan_soft'] = hdbscan_soft_labels
         # Ward's Hierarchical Clustering
         ward_labels = run_ward(z_np, show_info=False)
-        labels_df[f'{model.lower()}_ward'] = ward_labels
+        labels_df[f'{model_name}_ward'] = ward_labels
 
     return labels_df
 
@@ -223,7 +255,6 @@ def main():
     normalise = False
     self_loops = False
 
-    device = get_device()
 
     id_col = 'subject_id' if dataset == 'ibdome' else None
     disease_col = 'disease' if dataset == 'ibdome' else None
@@ -287,7 +318,7 @@ def main():
                             compute_M=True # for daegc
                             )
 
-        pyg_data = pyg_data.to(device)
+        pyg_data = pyg_data.to(DEVICE)
         
         print(f"PyG data shape: {pyg_data.size}")
 
@@ -320,11 +351,11 @@ def main():
             f.write(f"{'='*100}\n")
             f.write(f"Number of samples: {subset_features.shape[0]} | Number of features: {subset_features.shape[1]}\n")
             f.write(f"Train edges: {train_data.pos_edge_label_index.size(1)} | Test edges: {test_data.pos_edge_label_index.size(1)}\n")
-            f.write(f"Device: {device}\n")
+            f.write(f"Device: {DEVICE}\n")
             f.write(f"{'='*100}\n")
 
         # Compute fold splits so all models train on the same splits
-        train_fold_splits = get_cv_edge_splits(train_data, device=device,
+        train_fold_splits = get_cv_edge_splits(train_data, device=DEVICE,
                                             n_folds=5,
                                             random_state=SEED,
                                             show_info=False)
@@ -336,7 +367,7 @@ def main():
                 test_data = test_data,
                 param_grid=vgae_param_grid,
                 results_dir=results_dir,
-                device=device)
+                device=DEVICE)
         
         # save hyperparameters to JSON file
         # vgae_params_path = save_hyperparameters(param_grid=vgae_params,
@@ -345,7 +376,7 @@ def main():
         #                     disease=disease)
 
         # Get latent space from training on full dataset
-        vgae_model = vgae_model.to(device)
+        vgae_model = vgae_model.to(DEVICE)
         vgae_model.eval()
         with torch.no_grad():
             vgae_z, full_attn_weights = vgae_model.encode(pyg_data.x, pyg_data.edge_index)
@@ -375,19 +406,19 @@ def main():
                                             test_data = test_data,
                 param_grid=daegc_param_grid,
                 results_dir = results_dir,
-                device=device)
+                device=DEVICE)
         
         # daegc_params_path = save_hyperparameters(param_grid=daegc_params,
         #                     model_name="daegc",
         #                     dataset=dataset,
         #                     disease=disease)
 
-        daegc_model = daegc_model.to(device)
+        daegc_model = daegc_model.to(DEVICE)
         # initalise labels and fine tune model again on full dataset
         daegc_initial = initialize_centroids(daegc_model,
                                             data=pyg_data,
                                             n_clusters = daegc_params['n_clusters'],
-                                            device = device)
+                                            device = DEVICE)
         daegc_model = finetune(
             model = daegc_model,
             data = pyg_data,
@@ -398,7 +429,7 @@ def main():
             update_interval = 10,
             convergence_delta = 0.001,
             patience = 20,
-            device = device
+            device = DEVICE
         )
         
         daegc_labels, daegc_z_np, daegc_q_np = get_clusters(
@@ -438,7 +469,7 @@ def main():
                 test_data = test_data,
                 param_grid=arvga_param_grid,
                 results_dir=results_dir,
-                device=device)
+                device=DEVICE)
         
         # save hyperparameters to JSON file
         # arvga_params_path = save_hyperparameters(param_grid=arvga_params,
@@ -447,7 +478,7 @@ def main():
         #                     disease=disease)
 
         # Compute full set
-        arvga_model = arvga_model.to(device)
+        arvga_model = arvga_model.to(DEVICE)
         arvga_model.eval()
         with torch.no_grad():
             arvga_z = arvga_model.encode(pyg_data.x, pyg_data.edge_index)
@@ -578,9 +609,8 @@ def save_hyperparameters(param_grid: dict,
         "best_params": param_grid
     }
 
-    device = get_device()
-    device = "cpu" if device.type == "cpu" else "gpu"
-    file_path = str(PROJECT_ROOT) + f"/outputs/model_results/{device}_{model_name}_{dataset}_{disease}_hyperparameters.json"
+
+    file_path = str(PROJECT_ROOT) + f"/outputs/model_results/{DEVICE}_{model_name}_{dataset}_{disease}_hyperparameters.json"
 
 
     with open(file_path, "w") as f:
