@@ -1,4 +1,4 @@
-from ibd.config import SEED, set_seed, PROJECT_ROOT, get_device
+from ibd.config import SEED, set_seed, PROJECT_ROOT, DEVICE
 from ibd.ae_models import AE, DAE, VAE, BetaVAE, BatchVAE, DEC
 
 import torch
@@ -8,7 +8,6 @@ from sklearn.model_selection import cross_val_score
 
 import numpy as np
 set_seed()
-device = get_device()
 
 def get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=1.0, noise_factor=0.3, n_batches=None):
     """
@@ -38,15 +37,15 @@ def get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=1.0,
     """
 
     if model_type == 'AE':
-        model = AE(input_dim, hidden_dims, latent_dim, dropout).to(device)
+        model = AE(input_dim, hidden_dims, latent_dim, dropout).to(DEVICE)
     elif model_type == 'DAE':
-        model = DAE(input_dim, hidden_dims, latent_dim, dropout, noise_factor=noise_factor).to(device)
+        model = DAE(input_dim, hidden_dims, latent_dim, dropout, noise_factor=noise_factor).to(DEVICE)
     elif model_type == 'VAE':
-        model = VAE(input_dim, hidden_dims, latent_dim, dropout).to(device)
+        model = VAE(input_dim, hidden_dims, latent_dim, dropout).to(DEVICE)
     elif model_type == 'BetaVAE':
-        model = BetaVAE(input_dim, hidden_dims, latent_dim, dropout, beta=beta).to(device)
+        model = BetaVAE(input_dim, hidden_dims, latent_dim, dropout, beta=beta).to(DEVICE)
     elif model_type == 'BatchVAE':
-        model = BatchVAE(input_dim, hidden_dims, latent_dim, n_batches, dropout, beta=beta).to(device)
+        model = BatchVAE(input_dim, hidden_dims, latent_dim, n_batches, dropout, beta=beta).to(DEVICE)
     else:
         raise ValueError(f"Invalid model_type: {model_type}. Choose from 'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'.")
 
@@ -80,8 +79,8 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
     context = torch.enable_grad() if is_training else torch.no_grad()
     with context:
         for xb, bb in data_loader:
-            xb = xb.to(device)
-            bb = bb.to(device)
+            xb = xb.to(DEVICE)
+            bb = bb.to(DEVICE) if bb is not None else None
 
             if is_training:
                 optimizer.zero_grad()
@@ -185,6 +184,7 @@ def train_model(
             if val_loss < best_val_loss_fold:
                 best_val_loss_fold = val_loss
                 best_model_state_fold = model.state_dict()  # Save the best model state for this fold
+                patience_counter = 0  # Reset patience counter if validation loss improves
             else:
                 patience_counter += 1
 
@@ -210,7 +210,7 @@ def train_model(
     # load the best model state from the fold with the lowest validation loss
     best_model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
     best_model.load_state_dict(fold_model_states[best_fold_idx])
-    best_model.to(device)
+    best_model.to(DEVICE)
     return best_model, mean_val_loss, std_val_loss
 
 def get_latent_space(model, X, B) -> np.ndarray:
@@ -252,3 +252,61 @@ def get_latent_space(model, X, B) -> np.ndarray:
     else:
         print(f"Latent space shape: {z.shape}")
         return z.cpu().numpy()
+
+
+def refit_final_model(
+        model_type,
+        trainval_loader,
+        input_dim,
+        hidden_dims,
+        latent_dim,
+        dropout,
+        beta,
+        noise_factor,
+        n_batches,
+        epochs=100
+):
+    """
+    Refit the final model using the best hyperparameters on the combined training and validation data.
+
+    Parameters
+    ----------
+        model_type (str):
+            Type of autoencoder model ('AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE').
+        input_dim (int):
+            Input dimension of the data.
+        hidden_dims (list):
+            List of hidden layer dimensions.
+        latent_dim (int):
+            Dimension of the latent space.
+        dropout (float):
+            Dropout rate for regularization.
+        beta (float):
+            Coefficient for KL divergence in the loss function (only for BetaVAE and BatchVAE).
+        noise_factor (float):
+            Noise factor for DAE (only for DAE).
+        n_batches (int):
+            Number of unique batches (only for BatchVAE).
+        fold_loaders (list):
+            List of DataLoader objects for each fold in cross-validation.
+        epochs (int):
+            Number of training epochs.
+        patience (int):
+            Patience for early stopping.
+    Returns
+    -------
+        best_model (torch.nn.Module):
+            The refitted model with the best hyperparameters.
+        mean_val_loss (float):
+            Mean validation loss across folds.
+        std_val_loss (float):
+            Standard deviation of validation loss across folds.
+    """
+    model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)  
+
+    model.train()
+    for epoch in range(epochs):
+        run_epoch(model, trainval_loader, optimizer, is_training=True)
+
+    return model
