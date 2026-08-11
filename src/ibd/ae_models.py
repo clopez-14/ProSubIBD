@@ -71,7 +71,6 @@ class DAE(AE):
         if training:
             noise = torch.randn_like(x) * self.noise_factor
             xn = x + noise
-            xn = torch.clamp(xn, 0., 1.)  # ensure values are in [0, 1]
         else:
             xn = x
         z = self.encoder(xn)
@@ -128,7 +127,7 @@ class VAE(nn.Module):
 
     def kl_loss(self, mu, logvar):
         # mean over batch and latent dimensions
-        return -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp())
+        return -0.5 * torch.mean(1 + logvar - mu.pow(2) - logvar.exp())
 
     def loss(self, x, x_reconstructed, mu, logvar):
         recon_loss = self.recon_loss(x, x_reconstructed)
