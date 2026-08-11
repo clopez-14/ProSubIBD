@@ -91,4 +91,4 @@ def tune_hyperparameters(
     print(f"Best {model_type} model parameters: {best_model_params}")
     print(f"Best {model_type} model validation loss: {best_val_loss:.4f}")
 
-    return best_model
+    return best_model_params, best_val_loss
