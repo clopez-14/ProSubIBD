@@ -68,14 +68,18 @@ class DAE(AE):
 
     # redefine forward method to add noise to input during training
     def forward(self, x, training=True):
+        z = self.encode(x, training)
+        x_reconstructed = self.decoder(z)
+        return x_reconstructed, z
+
+    def encode(self, x, training=True):
         if training:
             noise = torch.randn_like(x) * self.noise_factor
             xn = x + noise
         else:
             xn = x
         z = self.encoder(xn)
-        x_reconstructed = self.decoder(z)
-        return x_reconstructed, z
+        return z
 
 class VAE(nn.Module):
     """
@@ -132,7 +136,7 @@ class VAE(nn.Module):
     def loss(self, x, x_reconstructed, mu, logvar):
         recon_loss = self.recon_loss(x, x_reconstructed)
         kl_loss = self.kl_loss(mu, logvar)
-        return recon_loss +  kl_loss, recon_loss, kl_loss
+        return recon_loss + kl_loss, recon_loss, kl_loss
 
 class BetaVAE(VAE):
     """
