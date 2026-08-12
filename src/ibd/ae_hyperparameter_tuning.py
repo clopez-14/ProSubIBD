@@ -5,11 +5,9 @@ Hyperparameter tuning AE models and training pipeline for IBDome proteomics data
 from ibd.config import set_seed
 from ibd.ae_training import train_model
 
-from torch.utils.data import DataLoader
 import itertools
 
 set_seed()
-
 
 def tune_hyperparameters(
         model_type: str,
@@ -24,7 +22,6 @@ def tune_hyperparameters(
     """
     Function to tune hyperparameters for AE models.
     """
-    best_model = None
     best_model_params = None
     best_val_loss = float('inf')
 
@@ -34,9 +31,6 @@ def tune_hyperparameters(
     print(f"Total hyperparameter combinations to evaluate: {n_combinations}")
     pct_set = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}
 
-    initial_beta = param_grid.get('beta')[0]  # Default to 1 if not provided
-    inital_noise_factor = param_grid.get('noise_factor')[0]  # Default to 0 if not provided
-
     for latent_dim, hidden_dims, dropout, lr, beta, noise_factor in combinations:
         if show_info:
             pct_complete = (combinations.index((latent_dim, hidden_dims, dropout, lr, beta, noise_factor)) + 1) / n_combinations * 100
@@ -44,13 +38,6 @@ def tune_hyperparameters(
                 print(f"Evaluating combination {combinations.index((latent_dim, hidden_dims, dropout, lr, beta, noise_factor)) + 1}/{n_combinations} ({pct_complete:.2f}% complete): "
                     f"latent_dim={latent_dim}, hidden_dims={hidden_dims}, dropout={dropout}, lr={lr}, beta={beta}, noise_factor={noise_factor}")
                 pct_set.remove(int(pct_complete))
-
-        # skip invalid combinations for AE, VGAE, BetaVAE
-        if noise_factor != inital_noise_factor and model_type != 'DAE':
-            continue
-        # skip invalid combinations for AE, DAE, VAE
-        if beta != initial_beta and model_type not in ['BetaVAE', 'BatchVAE']:
-            continue
 
         # if final hidden layer is smaller than latent dim, skip
         if hidden_dims[-1] < latent_dim:
