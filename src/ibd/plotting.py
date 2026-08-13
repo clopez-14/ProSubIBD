@@ -1,10 +1,8 @@
 # internal imports
-from ibd.config import SEED, set_seed, PROJECT_ROOT
+from ibd.config import set_seed
 
 # external
-import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 
 from pathlib import Path
 
