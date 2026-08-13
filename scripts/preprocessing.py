@@ -8,10 +8,13 @@ from ibd.preprocessing import (impute_process,
                                z_score_normalization,
                                int_normalization)
 from ibd.config import PROJECT_ROOT
+from ibd.plotting import set_style, COLOR_MAIN, COLOR_THRESHOLD
 
 import matplotlib.pyplot as plt
 import seaborn as sns
 import os
+
+set_style()
 
 # load dataset
 dataset = 'ibdome'
@@ -54,8 +57,15 @@ plt.savefig(f"{figure_dir}/sample_missingness.png")
 plt.close()
 
 # exclude features with >30% missing values
+# remove id column from missingness calculation
+ids = raw_proteomics['subject_id']
+raw_proteomics = raw_proteomics.drop(columns=['subject_id'])
 feature_missingness = raw_proteomics.isnull().mean(axis=0)
-raw_proteomics = raw_proteomics.loc[:, feature_missingness <= qc_threshold]
+keep_idx = feature_missingness <= qc_threshold
+raw_proteomics = raw_proteomics.loc[:, keep_idx]
+# add id column back to the dataframe
+raw_proteomics.insert(0, 'subject_id', ids)
+
 
 print(f"Shape after feature QC filtering: {raw_proteomics.shape}")
 
@@ -131,3 +141,44 @@ print(f"Data shape after inverse normal transformation: {int_scaled_df.shape}")
 int_scaled_df.to_csv(save_dir + 'inverse_normal_transformed.csv', index=False)
 
 print(f"Preprocessing completed. Processed data saved to {save_dir}")
+
+
+def panel_hist(ax, data, threshold, xlabel, title, panel_label,
+                threshold_label, direction='above', unit='%'):
+    sns.histplot(data, bins=30, kde=True, color=COLOR_MAIN, edgecolor='white',
+                 linewidth=0.5, alpha=0.85, ax=ax)
+    ax.axvline(threshold, color=COLOR_THRESHOLD, linestyle='--', linewidth=1.5,
+               label=f'{threshold_label} = {threshold:.2f}{unit}')
+
+    n_total = len(data)
+    n_excluded = int((data > threshold).sum()) if direction == 'above' else int((data < threshold).sum())
+
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel('Count')
+    ax.set_title(title, loc='left')
+    ax.legend(loc='upper right', frameon=False)
+    ax.text(0.97, 0.80, f'({n_excluded}/{n_total} excluded)', transform=ax.transAxes,
+            ha='right', va='top', fontsize=8.5, color=COLOR_THRESHOLD, style='italic')
+    ax.text(-0.12, 1.12, panel_label, transform=ax.transAxes,
+            fontsize=14, fontweight='bold', va='top', ha='right')
+
+
+fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
+
+panel_hist(axes[0], sample_missingness.values * 100, 30.0,
+           xlabel='Missingness (%)', title='Sample missingness',
+           panel_label='A', threshold_label='QC threshold', direction='above')
+
+panel_hist(axes[1], feature_missingness.values * 100, 30.0,
+           xlabel='Missingness (%)', title='Protein missingness',
+           panel_label='B', threshold_label='QC threshold', direction='above')
+
+# convert variance dictionary to a list for plotting
+variances = [variances[f] for f in final_features]
+panel_hist(axes[2], variances, variance_threshold,
+           xlabel='Variance (after imputation)', title='Protein variance',
+           panel_label='C', threshold_label='25th percentile', direction='below', unit='')
+
+fig.tight_layout()
+fig.savefig(f"{figure_dir}/qc_summary_panel.pdf")   # vector, for the manuscript/submission
+fig.savefig(f"{figure_dir}/qc_summary_panel.png")   # 300dpi raster, for quick previews/slides
