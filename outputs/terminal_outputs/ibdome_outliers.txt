@@ -1,0 +1,39 @@
+(hds) carlos@Carloss-MacBook-Pro-3 ProSubIBD % /Users/carlos/anaconda3/envs/hds/bin/python /Users/carlos/Documents/UoB/ProSubIBD/scripts/outlier_detection.py
+Running outlier detection for ibdome dataset
+Loading -- metadata -- ibdome -- raw
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/raw/subject_level_metadata.csv
+Loading -- proteomics -- ibdome -- raw
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/raw/raw_fts_proteomics.csv
+Raw scaled shape: (333, 67)
+Total outliers detected by robust Mahalanobis: 61/333
+Total outliers detected by Isolation Forest: 4/333
+Total outliers detected by both methods: 2/333
+Total outliers detected by both robust Mahalanobis and Isolation Forest BEFORE processing: 2/333
+Outliers detected by both robust Mahalanobis and Isolation Forest:
+Outlier IDs: ['ibdome_berlin:271818', 'ibdome_berlin:983547']
+Outliers by diagnosis:
+disease
+CD    2
+Name: count, dtype: int64 
+
+
+Loading -- proteomics -- ibdome -- preprocessed
+Loading CSV from: /Users/carlos/Documents/UoB/ProSubIBD/data/ibdome/preprocessed/inverse_normal_transformed.csv
+Total outliers detected by robust Mahalanobis: 49/333
+Total outliers detected by Isolation Forest: 4/333
+Total outliers detected by both methods: 3/333
+Outliers detected by both robust Mahalanobis and Isolation Forest AFTER processing:
+Outlier IDs: ['ibdome_berlin:271818', 'ibdome_berlin:628104', 'ibdome_erlangen:1073']
+Outliers by diagnosis:
+disease
+CD    2
+UC    1
+Name: count, dtype: int64 
+
+
+Outliers detected by both robust Mahalanobis and Isolation Forest BEFORE and AFTER processing:
+Intersected Outlier IDs: {'ibdome_berlin:271818'}
+Intersected Outliers by diagnosis:
+disease
+CD    1
+Name: count, dtype: int64 
