@@ -27,42 +27,6 @@ set_seed()
 EPS = 1e-15 # small constant to prevent numerical instability in log and division operations
 MAX_LOGSTD = 10.0 # maximum value for logstd to prevent numerical instability in exp(logstd)
 
-def to_pyg_data(adj: np.ndarray, features: pd.DataFrame, compute_M: bool = False) -> Data:
-    """
-    Convert adjacency matrix and feature dataframe to PyTorch Geometric Data object.
-    
-    Parameters:
-    adj (np.ndarray): Adjacency matrix of the graph.
-    features (pd.DataFrame): Feature dataframe (samples x features).
-    
-    Returns:
-    Data: PyTorch Geometric Data object containing edge_index and x.
-
-    Edge weights are not used in this implementation, but can be added as needed.
-    """
-    # Convert adjacency matrix to edge_index format
-    # shape of edge_index is [2, num_edges]
-    edge_index = torch.tensor(np.array(np.nonzero(adj)), dtype=torch.long)
-    
-    # Convert features to tensor
-    x = torch.tensor(features, dtype=torch.float) 
-    num_nodes = adj.shape[0]
-    num_features = features.shape[1]
-    if compute_M:
-        # Compute 2-hop adjacency matrix M
-        sparse_adj = to_scipy_sparse_matrix(edge_index, num_nodes=num_nodes)
-
-        sparse_adj2 = sparse_adj @ sparse_adj  # A^2
-        coo_A2 = sparse_adj2.tocoo()  # Convert to COO 
-
-        # Convert back to edge_index 
-        edge_index_M = torch.tensor(np.vstack((coo_A2.row, coo_A2.col)), dtype=torch.long)
-        edge_index_M = to_undirected(edge_index_M)  # Ensure undirected edges
-
-        return Data(x=x, edge_index=edge_index, edge_index_M=edge_index_M, num_nodes = num_nodes, num_features = num_features)  # Return both edge_index and edge_index_M
-    
-    else:
-        return Data(x=x, edge_index=edge_index, num_nodes = num_nodes, num_features = num_features)  # Return only edge_index
 
 def get_model(vgae: bool, layer_type: str = 'GCN', in_dim: int = 100, hidden_dim: int = 32, latent_dim: int = 16, heads: int = 1):
 

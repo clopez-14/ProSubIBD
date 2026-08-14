@@ -1,10 +1,14 @@
+from ibd.config import SEED, set_seed
+
+import torch
+from torch_geometric.data import Data
+from torch_geometric.utils import to_undirected, to_scipy_sparse_matrix
+
 import pandas as pd
 import numpy as np
 # metrics for intrinsic evaluation
 from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score
 from sklearn.metrics.pairwise import cosine_similarity
-
-from ibd.config import SEED, set_seed
 
 set_seed()
 
@@ -102,3 +106,40 @@ def intrinsic_metrics(data: pd.DataFrame, cluster_labels: list) -> dict:
     metrics['davies_bouldin_score'] = round(davies_bouldin_score(data, cluster_labels), 4)
 
     return metrics
+
+def to_pyg_data(adj: np.ndarray, features: pd.DataFrame, compute_M: bool = False) -> Data:
+    """
+    Convert adjacency matrix and feature dataframe to PyTorch Geometric Data object.
+    
+    Parameters:
+    adj (np.ndarray): Adjacency matrix of the graph.
+    features (pd.DataFrame): Feature dataframe (samples x features).
+    
+    Returns:
+    Data: PyTorch Geometric Data object containing edge_index and x.
+
+    Edge weights are not used in this implementation, but can be added as needed.
+    """
+    # Convert adjacency matrix to edge_index format
+    # shape of edge_index is [2, num_edges]
+    edge_index = torch.tensor(np.array(np.nonzero(adj)), dtype=torch.long)
+    
+    # Convert features to tensor
+    x = torch.tensor(features, dtype=torch.float) 
+    num_nodes = adj.shape[0]
+    num_features = features.shape[1]
+
+    # compute M for 2-hop adjacency matrix - used by DAEGC
+
+    # Compute 2-hop adjacency matrix M
+    sparse_adj = to_scipy_sparse_matrix(edge_index, num_nodes=num_nodes)
+
+    sparse_adj2 = sparse_adj @ sparse_adj  # A^2
+    coo_A2 = sparse_adj2.tocoo()  # Convert to COO 
+
+    # Convert back to edge_index 
+    edge_index_M = torch.tensor(np.vstack((coo_A2.row, coo_A2.col)), dtype=torch.long)
+    edge_index_M = to_undirected(edge_index_M)  # Ensure undirected edges
+
+    return Data(x=x, edge_index=edge_index, edge_index_M=edge_index_M, num_nodes = num_nodes, num_features = num_features)  # Return both edge_index and edge_index_M
+    
