@@ -98,8 +98,8 @@ imputed_df = raw_proteomics[['subject_id'] + list(imputed_features.keys())].copy
 for f in imputed_features.keys():
     imputed_df[f] = imputed_features[f]
 
-final_features = list(imputed_features.keys())
-print(f"Keeping {len(final_features)} features after imputation")
+features_after_impute = list(imputed_features.keys())
+print(f"Keeping {len(features_after_impute)} features after imputation")
 
 print(f"Data shape after imputation: {imputed_df.shape}")
 
@@ -107,7 +107,7 @@ print(f"Data shape after imputation: {imputed_df.shape}")
 3. Variance filtering: remove features with low variance (bottom 25th percentile)
 """
 final_features, variances, variance_threshold = variance_filtering(imputed_df,
-                                                                    final_features,
+                                                                    features_after_impute,
                                                                     percentile=25)
 vf_df = imputed_df[['subject_id'] + final_features].copy()  # keep id column and features that passed the threshold
 print(f"Data shape after variance filtering: {vf_df.shape}")
@@ -145,7 +145,7 @@ print(f"Preprocessing completed. Processed data saved to {save_dir}")
 
 def panel_hist(ax, data, threshold, xlabel, title, panel_label,
                 threshold_label, direction='above', unit='%'):
-    sns.histplot(data, bins=30, kde=True, color=COLOR_MAIN, edgecolor='white',
+    sns.histplot(data, bins=50, kde=True, color=COLOR_MAIN, edgecolor='white',
                  linewidth=0.5, alpha=0.85, ax=ax)
     ax.axvline(threshold, color=COLOR_THRESHOLD, linestyle='--', linewidth=1.5,
                label=f'{threshold_label} = {threshold:.2f}{unit}')
@@ -158,26 +158,27 @@ def panel_hist(ax, data, threshold, xlabel, title, panel_label,
     ax.set_title(title, loc='left')
     ax.legend(loc='upper right', frameon=False)
     ax.text(0.97, 0.80, f'({n_excluded}/{n_total} excluded)', transform=ax.transAxes,
-            ha='right', va='top', fontsize=8.5, color=COLOR_THRESHOLD, style='italic')
+            ha='right', va='top', fontsize=14, color=COLOR_THRESHOLD, style='italic')
     ax.text(-0.12, 1.12, panel_label, transform=ax.transAxes,
-            fontsize=14, fontweight='bold', va='top', ha='right')
+            fontsize=16, fontweight='bold', va='top', ha='right')
 
 
 fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
 
 panel_hist(axes[0], sample_missingness.values * 100, 30.0,
            xlabel='Missingness (%)', title='Sample missingness',
-           panel_label='A', threshold_label='QC threshold', direction='above')
+           panel_label='A', threshold_label='QC Threshold\n', direction='above')
 
 panel_hist(axes[1], feature_missingness.values * 100, 30.0,
            xlabel='Missingness (%)', title='Protein missingness',
-           panel_label='B', threshold_label='QC threshold', direction='above')
+           panel_label='B', threshold_label='QC Threshold\n', direction='above')
 
 # convert variance dictionary to a list for plotting
-variances = [variances[f] for f in final_features]
+variances = [variances[f] for f in features_after_impute]
+
 panel_hist(axes[2], variances, variance_threshold,
            xlabel='Variance (after imputation)', title='Protein variance',
-           panel_label='C', threshold_label='25th percentile', direction='below', unit='')
+           panel_label='C', threshold_label='25th percentile\n', direction='below', unit='')
 
 fig.tight_layout()
 fig.savefig(f"{figure_dir}/qc_summary_panel.pdf")   # vector, for the manuscript/submission
