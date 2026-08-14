@@ -1,6 +1,7 @@
 README.md
 pyproject.toml
 src/ibd/__init__.py
+src/ibd/ae_hyperparameter_tuning.py
 src/ibd/ae_models.py
 src/ibd/ae_training.py
 src/ibd/biological_analysis.py

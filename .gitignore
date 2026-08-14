@@ -11,5 +11,5 @@ notes/
 src/ibd/__pycache__/
 .ipynb_checkpoints/
 scripts/.ipynb_checkpoints/
-outputs/model_results/ae_batch_corrected/
+outputs/model_results/debug/
 ae_debug.py
