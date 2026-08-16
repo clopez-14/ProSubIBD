@@ -87,12 +87,13 @@ def extract_subset(dataset: str, disease: str, format: str, features_only: bool)
 
     id_col = 'subject_id'
     disease_col = 'disease'
+    batch_col = 'dataset'
 
-    merged = proteomics.merge(metadata[[id_col, disease_col]], on=id_col, how="inner")
+    merged = proteomics.merge(metadata[[id_col, disease_col, batch_col]], on=id_col, how="inner")
 
     subset = merged[merged[disease_col] == disease].copy()
 
     if features_only:
-        subset = subset.drop(columns=[id_col, disease_col]) # drop non-feature columns
+        subset = subset.drop(columns=[id_col, disease_col, batch_col]) # drop non-feature columns
     print(f"Features extracted {dataset} | {disease}\n")
     return subset.values if format == 'np' else subset
