@@ -7,7 +7,7 @@ import torch.nn.functional as F
 from torch.nn import Parameter
 
 # torch geometric imports
-from torch_geometric.nn import VGAE, GAE, InnerProductDecoder
+from torch_geometric.nn import VGAE, GAE, InnerProductDecoder, Sequential
 from torch_geometric.nn import GCNConv, GATConv
 from torch_geometric.data import Data
 
@@ -46,7 +46,7 @@ def get_model(vgae: bool, layer_type: str = 'GCN', in_dim: int = 100, hidden_dim
 # https://github.com/tkipf/gae (TF implementation) 
 # https://github.com/DaehanKim/vgae_pytorch/blob/master (Pytorch implementation)
 
-# GCNEncoder for VGAE
+# GCNEncoder for GAE/VGAE
 class GCNEncoder(nn.Module):
     """
     Two-layer GCN encoder for GAE/VGAE
@@ -54,62 +54,89 @@ class GCNEncoder(nn.Module):
     Note: No need to normalize adjacency matrix as GCNConv in PyG does it internally
     """
 
-    def __init__(self, vgae: bool, in_dim: int, hidden_dim: int, latent_dim: int, dropout: float = 0.0):
+    def __init__(self, in_dim: int, hidden_dims: list, latent_dim: int, dropout: float = 0.0, variational: bool = True):
         super(GCNEncoder, self).__init__()
-        self.conv1 = GCNConv(in_dim, hidden_dim)
 
-        if vgae:
-            self.conv_mu = GCNConv(hidden_dim, latent_dim)
-            self.conv_logvar = GCNConv(hidden_dim, latent_dim)
+        self.in_dim = in_dim
+        self.variational = variational
+
+        modules = []
+        prev_dim = in_dim
+
+        for i, h_dim in enumerate(hidden_dims):
+            x_in = 'x' if i == 0 else f'x{i}'
+            x_out = f'x{i+1}'
+
+            modules.append((GCNConv(prev_dim, h_dim), f'{x_in}, edge_index, edge_weight=None -> {x_out}'))
+            modules.append((nn.ReLU(), f'{x_out} -> {x_out}'))
+            modules.append((nn.Dropout(p=dropout), f'{x_out} -> {x_out}'))
+            prev_dim = h_dim
+
+        self.encoder = Sequential('x, edge_index, edge_weight=None', modules)
+
+        # final layer to latent space
+        if self.variational:
+            self.conv_mu = GCNConv(prev_dim, latent_dim)
+            self.conv_logvar = GCNConv(prev_dim, latent_dim)
         else:
-            self.conv2 = GCNConv(hidden_dim, latent_dim)
+            self.final_conv = GCNConv(prev_dim, latent_dim)
 
-        self.dropout = dropout
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None) -> torch.Tensor:
-        x1 = F.relu(self.conv1(x, edge_index, edge_weight))
-        x2 = F.dropout(x1, p=self.dropout, training=self.training)
-
         # for GAE, return z directly; for VGAE, return mu and logvar for reparameterization and sampling in VGAE
-        if hasattr(self, 'conv2'):
-            z = self.conv2(x2, edge_index, edge_weight)
-            return z
-        else:
-            mu = self.conv_mu(x2, edge_index, edge_weight)
-            logvar = self.conv_logvar(x2, edge_index, edge_weight)
-            return mu, logvar # VGAE will handle reparameterization and sampling from the latent space
+        h = self.encoder(x, edge_index, edge_weight)
 
-# GATEncoder for GAE
+        if self.variational:
+            mu = self.conv_mu(h, edge_index, edge_weight)
+            logvar = self.conv_logvar(h, edge_index, edge_weight)
+            return mu, logvar
+        else:
+            z = self.final_conv(h, edge_index, edge_weight)
+            return z
+    
+# GATEncoder for GAE/VGAE
 class GATEncoder(nn.Module):
     """
     Two-layer GAT encoder
     """
 
-    def __init__(self, vgae: bool, in_dim: int, hidden_dim: int, latent_dim: int, dropout: float = 0.0, heads: int = 1):
+    def __init__(self, in_dim: int, hidden_dims: list, latent_dim: int, dropout: float = 0.0, variational: bool = True, heads: int = 1):
         super(GATEncoder, self).__init__()
-        self.conv1 = GATConv(in_dim, hidden_dim, heads=heads)
 
-        if vgae:
-            self.conv_mu = GATConv(hidden_dim * heads, latent_dim, heads=1)  # output layer has 1 head
-            self.conv_logvar = GATConv(hidden_dim * heads, latent_dim, heads=1)  # output layer has 1 head
+        self.in_dim = in_dim
+        self.variational = variational
+
+        modules = []
+        prev_dim = in_dim
+
+        for i, h_dim in enumerate(hidden_dims):
+            x_in = 'x' if i == 0 else f'x{i}'
+            x_out = f'x{i+1}'
+            modules.append((GATConv(prev_dim, h_dim, heads=heads, dropout=dropout, concat=True), 
+                            f'{x_in}, edge_index, edge_weight=None -> {x_out}'))
+            modules.append((nn.ReLU(), f'{x_out} -> {x_out}'))
+            modules.append((nn.Dropout(p=dropout), f'{x_out} -> {x_out}'))
+            prev_dim = h_dim * heads  # output dimension is hidden_dim * heads if concat=True
+
+        self.encoder = Sequential('x, edge_index, edge_weight=None', modules)
+
+        # final layer to latent space
+        if self.variational:
+            self.conv_mu = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
+            self.conv_logvar = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
         else:
-            self.conv2 = GATConv(hidden_dim * heads, latent_dim, heads=1)  # output layer has 1 head
-        self.dropout = dropout
+            self.final_conv = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
 
-    def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None):
-        x1 = self.conv1(x, edge_index, edge_weight)
-        x1 = F.relu(x1) #
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None) -> torch.Tensor:
+        h = self.encoder(x, edge_index, edge_weight)
 
-        x2 = F.dropout(x1, p=self.dropout, training=self.training)
-
-        if hasattr(self, 'conv2'):
-            z = self.conv2(x2, edge_index, edge_weight)
-            return z 
-
+        if self.variational:
+            mu = self.conv_mu(h, edge_index, edge_weight)
+            logvar = self.conv_logvar(h, edge_index, edge_weight)
+            return mu, logvar
         else:
-            mu = self.conv_mu(x2, edge_index, edge_weight)
-            logvar = self.conv_logvar(x2, edge_index, edge_weight)
-            return mu, logvar # VGAE will handle reparameterization and sampling from the latent space
+            z = self.final_conv(h, edge_index, edge_weight)
+            return z
 
 # Similar to CellVGAE implementation
 # Implement VGAE version of using GAT encoder where attention weights are returned for interpretability 
