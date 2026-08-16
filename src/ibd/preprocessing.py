@@ -174,7 +174,12 @@ def int_normalization(data: pd.DataFrame, features: list) -> pd.DataFrame:
     return int_data
 
 def z_score_normalization(data: pd.DataFrame, features: list) -> pd.DataFrame:
+    id_col = data.columns[0] # first column is id
     scaler = StandardScaler()
     scaled_data = scaler.fit_transform(data[features])
     scaled_df = pd.DataFrame(scaled_data, columns=features, index=data.index)
+
+    # insert the id column back into the scaled dataframe
+    scaled_df.insert(0, id_col, data[id_col])
+    
     return scaled_df
