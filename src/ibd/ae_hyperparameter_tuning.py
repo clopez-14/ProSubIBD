@@ -4,7 +4,7 @@ Hyperparameter tuning AE models and training pipeline for IBDome proteomics data
 
 from ibd.config import set_seed
 from ibd.ae_training import train_model
-
+import numpy as np
 import itertools
 
 set_seed()
@@ -23,7 +23,8 @@ def tune_hyperparameters(
     Function to tune hyperparameters for AE models.
     """
     best_model_params = None
-    best_val_loss = float('inf')
+    best_score = float('inf') # mean val loss (+ leaky penalty for BatchVAE)
+    best_score_dict = {}
 
     combinations = list(itertools.product(*param_grid.values()))
 
@@ -47,7 +48,7 @@ def tune_hyperparameters(
         if hidden_dims[0] > input_dim:
             continue
 
-        post_training_model, mean_val_loss, std_val_loss = train_model(
+        post_training_model, mean_val_loss, std_val_loss, batch_auc = train_model(
             model_type=model_type,
             fold_loaders=fold_loaders,
             input_dim=input_dim,
@@ -63,8 +64,15 @@ def tune_hyperparameters(
             show_info=show_info
         )
 
-        if mean_val_loss < best_val_loss:
-            best_val_loss = mean_val_loss
+        if batch_auc is not None and model_type in ['BatchVAE']:
+            leaky_penalty = max(0.0, batch_auc - 0.5) * 2
+            score = mean_val_loss + 0.5 * leaky_penalty
+        else:
+            score = mean_val_loss
+
+        # 'score' instead of mean_val_loss to account for leaky penalty in BatchVAE
+        if score < best_score:
+            best_score = score
             best_model_params = {
                 'latent_dim': latent_dim,
                 'hidden_dims': hidden_dims,
@@ -73,9 +81,17 @@ def tune_hyperparameters(
                 'beta': beta,
                 'noise_factor': noise_factor
             }
-            best_model = post_training_model
+            best_score_dict = {
+                'mean_val_loss': np.round(mean_val_loss, 4), # 4dp float
+                'std_val_loss': np.round(std_val_loss, 4),
+                'batch_auc': np.round(batch_auc, 4) if batch_auc is not None else None,
+                'leaky_penalty': np.round(leaky_penalty, 4) if model_type in ['BatchVAE'] else None
+            }
 
     print(f"Best {model_type} model parameters: {best_model_params}")
-    print(f"Best {model_type} model validation loss: {best_val_loss:.4f}")
+    print(f"Best {model_type} model score: {best_score:.4f}")
+    print(f"Best {model_type} model score details:")
+    for key, value in best_score_dict.items():
+        print(f"  {key}: {value}")
 
-    return best_model_params, best_val_loss
+    return best_model_params, best_score

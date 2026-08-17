@@ -156,15 +156,10 @@ def train_model(
             Trained autoencoder model.
     """
 
-    
-
-
-    best_model_state = None # from best model across folds
-    best_val_loss = float('inf') # from best model across folds
-    total_val_loss = 0.0 # 
-
     fold_val_losses = []  # Store validation losses for each fold
     fold_model_states = []  # Store 'best' model states for each fold
+
+    pooled_mu, pooled_batch = [], []  # for batch-AUC diagnostic
 
     for fold_idx, (train_loader, val_loader) in enumerate(fold_loaders):
         model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
@@ -200,6 +195,20 @@ def train_model(
         if show_info:
             print(f"Fold {fold_idx + 1} - Best Validation Loss: {best_val_loss_fold:.4f}")
 
+        if model_type in ['BatchVAE']:
+            # store this fold's val-set latent representations for batch-AUC diagnostic
+            model.load_state_dict(best_model_state_fold)  # Load the best model state for this fold
+            model.eval()
+            with torch.no_grad():
+                for xb, bb in val_loader:
+                    xb = xb.to(DEVICE)
+                    bb = bb.to(DEVICE) if bb is not None else None
+
+                    z = get_latent_space(model, xb, bb)
+
+                    pooled_mu.append(z)
+                    pooled_batch.append(bb.argmax(dim=1).cpu().numpy())  # Store batch info for AUC calculation
+                    
     mean_val_loss = np.mean(fold_val_losses)
     std_val_loss = np.std(fold_val_losses)
     best_fold_idx = np.argmin(fold_val_losses)
@@ -211,7 +220,21 @@ def train_model(
     best_model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
     best_model.load_state_dict(fold_model_states[best_fold_idx])
     best_model.to(DEVICE)
-    return best_model, mean_val_loss, std_val_loss
+
+    # pooled batch-AUC 
+    batch_auc = None
+    if pooled_mu:
+        X_pooled = np.vstack(pooled_mu)
+        y_pooled = np.hstack(pooled_batch)
+        if len(np.unique(y_pooled)) > 1:  # Ensure there are at least two classes for AUC calculation
+            clf = LogisticRegression(max_iter=1000)
+            auc_scores = cross_val_score(clf, X_pooled, y_pooled, cv=5, scoring='roc_auc')
+            batch_auc = np.mean(auc_scores)
+
+    if show_info:
+        print(f"Batch-AUC across folds: {batch_auc:.4f}" if batch_auc is not None else "N/A - only for BatchVAE")
+
+    return best_model, mean_val_loss, std_val_loss, batch_auc
 
 def get_latent_space(model, X, B) -> np.ndarray:
     """
@@ -236,22 +259,19 @@ def get_latent_space(model, X, B) -> np.ndarray:
         if isinstance(model, BatchVAE):
             if B is None:
                 raise ValueError("Batch information must be provided for BatchVAE.")
-            x_reconstructed, mu, logvar, z = model(X, B)
+            mu, _ = model.encode(X, B)
+            return mu.cpu().numpy()  # Return the mean of the latent distribution
         elif isinstance(model, VAE):
-            x_reconstructed, mu, logvar, z = model(X)
-        elif isinstance(model, DAE):
-            x_reconstructed, z = model(X, training=False)
+            h = model.encoder(X)
+            return model.fc_mu(h).cpu().numpy()  # Return the mean of the latent distribution
+        elif isinstance(model, DAE):    
+            z = model.encode(X, training=False)
+            return z.cpu().numpy()
         elif isinstance(model, AE):
-            x_reconstructed, z = model(X)
+            z = model.encoder(X)
+            return z.cpu().numpy()
         else:
             raise ValueError("Unsupported model type for latent space extraction.")
-        
-    if mu is not None: # returns encoder's deterministic output for VAE and variations
-        print(f"Latent space shape: {mu.shape}")
-        return mu.cpu().numpy()
-    else:
-        print(f"Latent space shape: {z.shape}")
-        return z.cpu().numpy()
 
 
 def refit_final_model(
