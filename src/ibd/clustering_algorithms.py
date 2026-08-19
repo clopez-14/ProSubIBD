@@ -59,10 +59,10 @@ def kmeans_tuning(latent_space: np.array, show_info: bool = True):
         labels = kmeans.fit_predict(latent_space)
 
         metrics = intrinsic_metrics(latent_space, labels)
-        silhouette_score = metrics['silhouette_score']
+        silhouette_score = metrics['sc']
 
         if show_info:
-            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['calinski_harabasz_score']:.2f}, DBI = {metrics['davies_bouldin_score']:.2f}")
+            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['chi']:.2f}, DBI = {metrics['dbi']:.2f}")
 
         if silhouette_score > best_silhouette_score:
             best_silhouette_score = silhouette_score
@@ -130,7 +130,7 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
         # Composite score
         n_cluster_penalty = 0.1 * n_clusters
         noise_penalty = 0.5 * noise_fraction
-        composite_score = metrics['silhouette_score'] - n_cluster_penalty - noise_penalty
+        composite_score = metrics['sc'] - n_cluster_penalty - noise_penalty
 
         if composite_score > best_composite_score:
             best_composite_score = composite_score
@@ -139,9 +139,9 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
             info_grid['n_clusters'] = n_clusters
             info_grid['n_noise'] = n_noise
             info_grid['noise_fraction'] = round(noise_fraction, 3)
-            info_grid['silhouette_score'] = round(metrics['silhouette_score'], 3)
-            info_grid['calinski_harabasz_score'] = round(metrics['calinski_harabasz_score'], 3)
-            info_grid['davies_bouldin_score'] = round(metrics['davies_bouldin_score'], 3)
+            info_grid['silhouette_score'] = round(metrics['sc'], 3)
+            info_grid['calinski_harabasz_score'] = round(metrics['chi'], 3)
+            info_grid['davies_bouldin_score'] = round(metrics['dbi'], 3)
 
     if best_composite_score == -np.inf:
         return None, None, None, None, None
@@ -181,10 +181,10 @@ def ward_tuning(latent_space: np.array, show_info: bool = True):
         labels = ward.fit_predict(latent_space)
 
         metrics = intrinsic_metrics(latent_space, labels)
-        silhouette_score = metrics['silhouette_score']
+        silhouette_score = metrics['sc']
 
         if show_info:
-            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['calinski_harabasz_score']:.2f}, DBI = {metrics['davies_bouldin_score']:.2f}")
+            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['chi']:.2f}, DBI = {metrics['dbi']:.2f}")
 
         if silhouette_score > best_silhouette_score:
             best_silhouette_score = silhouette_score
@@ -225,7 +225,7 @@ def rank_models(latent_spaces: dict, labels: dict):
 
         metrics = intrinsic_metrics(z_clean, labels_clean)
         
-        model_sc = metrics['silhouette_score']
+        model_sc = metrics['sc']
         scores[model_name] = model_sc
 
     # rank models from worst to best
