@@ -9,6 +9,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+SAVED_MODELS_DIR = PROJECT_ROOT/ "outputs" / "saved_models"
+
 # central seed function, import for all 
 def set_seed(seed: int= SEED):
     os.environ["PYTHONHASHSEED"] = str(seed)

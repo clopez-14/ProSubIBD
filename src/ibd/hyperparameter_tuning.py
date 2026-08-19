@@ -1,6 +1,6 @@
 from ibd.training import train, test
 from ibd.models import ProtVGAE, AttEncoder, DAEGC, ARVGA, ARGA
-from ibd.config import SAVED_MODELS_DIR, SEED, set_seed, get_device
+from ibd.config import SAVED_MODELS_DIR, SEED, set_seed, DEVICE
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
 
 
@@ -197,7 +197,7 @@ def model_tuning(model: str,
                   param_grid: dict, 
                   show_info: bool = False, 
                   dir: str = SAVED_MODELS_DIR,
-                  device: torch.device = get_device()) -> tuple:
+                  device: torch.device = DEVICE) -> tuple:
     """
     Perform hyperparameter tuning for the specified model using k-fold cross-validation and return best model and params
     """
@@ -542,7 +542,7 @@ def daegc_tuning(
         data: Data,
         param_grid: dict,
         fold_splits: list,
-        device: torch.device = get_device(),
+        device: torch.device = DEVICE,
         show_info: bool = False,
         dir: str = SAVED_MODELS_DIR
 ):
@@ -737,7 +737,7 @@ def train_arvga(model: torch.nn.Module,
                 epochs: int,
                 lr_encoder: float,
                 lr_discriminator: float,
-                device: torch.device = get_device(),
+                device: torch.device = DEVICE,
                 show_info: bool = False
                 ) -> tuple:
     """
@@ -896,7 +896,7 @@ def arvga_tuning(
         param_grid: dict,
         fold_splits: list,
         dir: str,
-        device: torch.device = get_device(),
+        device: torch.device = DEVICE,
         show_info: bool = True
 ) -> tuple:
     """
