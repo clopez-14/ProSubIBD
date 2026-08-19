@@ -98,7 +98,7 @@ def identity_correction(df, features, batch_labels, disease_labels):
 
 def combat_correction(df, features, batch_labels, disease_labels):
     """
-    Apply ComBat batch correction to the data.
+    Apply ComBat batch correction to the data disease labels are used as covariates in the model.
     """
     from inmoose.pycombat import pycombat_norm
     # Prepare data for ComBat
@@ -204,6 +204,25 @@ int_scaled_df.to_csv(save_dir / 'inverse_normal_transformed.csv', index=False)
 
 print(f"Preprocessing completed. Processed data saved to {save_dir}")
 
+"""
+5. Batch Correction: ComBat
+"""
+print(f"Applying ComBat batch correction on INT data...")
+# load metadata for batch correction
+metadata = load_metadata(dataset)
+merged_df = int_scaled_df.merge(metadata[['subject_id', 'disease', 'dataset']], on='subject_id', how='inner')
+ibdome_batch_mapping = {
+    'ibdome_berlin': 0,
+    'ibdome_erlangen': 1
+}
+disease_mapping = {'CD': 0, 'UC': 1}
+
+batch_labels = merged_df['dataset'].map(ibdome_batch_mapping).values
+disease_labels = merged_df['disease'].map(disease_mapping).values
+
+combat_corrected_df = combat_correction(int_scaled_df, final_features, batch_labels, disease_labels)
+combat_corrected_df.insert(0, 'subject_id', int_scaled_df['subject_id'])  # add id column back to the corrected dataframe
+combat_corrected_df.to_csv(save_dir / 'combat_corrected.csv', index=False)
 
 def panel_hist(ax, data, threshold, xlabel, title, panel_label,
                 threshold_label, direction='above', unit='%'):
