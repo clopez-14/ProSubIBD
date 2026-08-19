@@ -64,6 +64,7 @@ def tune_hyperparameters(
             show_info=show_info
         )
 
+        leaky_penalty = None
         if batch_auc is not None and model_type in ['BatchVAE']:
             leaky_penalty = max(0.0, batch_auc - 0.5) * 2
             score = mean_val_loss + 0.5 * leaky_penalty
@@ -85,7 +86,7 @@ def tune_hyperparameters(
                 'mean_val_loss': np.round(mean_val_loss, 4), # 4dp float
                 'std_val_loss': np.round(std_val_loss, 4),
                 'batch_auc': np.round(batch_auc, 4) if batch_auc is not None else None,
-                'leaky_penalty': np.round(leaky_penalty, 4) if model_type in ['BatchVAE'] else None
+                'leaky_penalty': np.round(leaky_penalty, 4) if leaky_penalty is not None else None
             }
 
     print(f"Best {model_type} model parameters: {best_model_params}")
