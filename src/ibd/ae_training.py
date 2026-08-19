@@ -183,6 +183,11 @@ def train_model(
     pooled_mu, pooled_batch = [], []  # for batch-AUC diagnostic
 
     for fold_idx, (train_loader, val_loader) in enumerate(fold_loaders):
+
+        # local seed for each fold to ensure reproducibility
+        # different folds should have different seeds to ensure different initializations
+        torch.manual_seed(SEED + fold_idx)
+        np.random.seed(SEED + fold_idx)
         model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
         optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
@@ -305,7 +310,9 @@ def refit_final_model(
         beta,
         noise_factor,
         n_batches,
-        epochs=100
+        epochs=100,
+        lr=0.001,
+        patience=10
 ):
     """
     Refit the final model using the best hyperparameters on the combined training and validation data.
@@ -332,8 +339,8 @@ def refit_final_model(
             List of DataLoader objects for each fold in cross-validation.
         epochs (int):
             Number of training epochs.
-        patience (int):
-            Patience for early stopping.
+        lr (float):
+            Learning rate for the optimizer.
     Returns
     -------
         best_model (torch.nn.Module):
@@ -345,12 +352,22 @@ def refit_final_model(
     """
     torch.manual_seed(SEED) # needs local seed for each fold to ensure reproducibility
     np.random.seed(SEED)
-    
+
     model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)  
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)  
 
     model.train()
+
+    patience_counter = 0
+    best_loss = float('inf')
     for epoch in range(epochs):
-        run_epoch(model, trainval_loader, optimizer, is_training=True)
+        loss = run_epoch(model, trainval_loader, optimizer, is_training=True)
+
+        if loss < best_loss:
+            best_loss = loss
+            best_model_state = model.state_dict()  # Save the best model state
+            patience_counter = 0  # Reset patience counter if validation loss improves
+        else:
+            patience_counter += 1
 
     return model
