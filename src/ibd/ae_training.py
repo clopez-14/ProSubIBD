@@ -76,6 +76,8 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
     model.train() if is_training else model.eval()
     total_loss = 0.0
     n_samples = 0
+    recon_loss_total = 0.0
+    kl_loss_total = 0.0
 
     context = torch.enable_grad() if is_training else torch.no_grad()
     with context:
@@ -99,6 +101,8 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
 
                 total_loss += loss.item() * xb.size(0)
                 n_samples += xb.size(0)
+                recon_loss_total += recon_loss.item() * xb.size(0)
+                kl_loss_total += kl_loss.item() * xb.size(0) 
 
         else:
             for xb, _ in data_loader:
@@ -126,7 +130,18 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
                 total_loss += loss.item() * xb.size(0)
                 n_samples += xb.size(0)
 
-    return total_loss / n_samples if n_samples > 0 else 0 # normalised loss for training and validation
+                if isinstance(model, VAE):
+                    recon_loss_total += recon_loss.item() * xb.size(0)
+                    kl_loss_total += kl_loss.item() * xb.size(0)
+
+    mean_loss = total_loss / n_samples if n_samples > 0 else 0
+    if isinstance(model, (VAE, BetaVAE)):
+        mean_recon_loss = recon_loss_total / n_samples if n_samples > 0 else 0
+        mean_kl_loss = kl_loss_total / n_samples if n_samples > 0 else 0
+        return mean_loss, mean_recon_loss, mean_kl_loss
+
+    else:
+        return mean_loss, None, None  # For AE and DAE, return None for recon_loss and kl_loss
 
 def train_model(
         model_type: str,
@@ -199,8 +214,8 @@ def train_model(
             print(f"Training on fold {fold_idx + 1}/{len(fold_loaders)}")
 
         for epoch in range(epochs):
-            train_loss = run_epoch(model, train_loader, optimizer, is_training=True)
-            val_loss = run_epoch(model, val_loader, optimizer, is_training=False)
+            train_loss, train_recon_loss, train_kl_loss = run_epoch(model, train_loader, optimizer, is_training=True)
+            val_loss, val_recon_loss, val_kl_loss = run_epoch(model, val_loader, optimizer, is_training=False)
 
             if val_loss < best_val_loss_fold:
                 best_val_loss_fold = val_loss
@@ -361,10 +376,10 @@ def refit_final_model(
     patience_counter = 0
     best_loss = float('inf')
     for epoch in range(epochs):
-        loss = run_epoch(model, trainval_loader, optimizer, is_training=True)
+        total_loss, recon_loss, kl_loss = run_epoch(model, trainval_loader, optimizer, is_training=True)
 
-        if loss < best_loss:
-            best_loss = loss
+        if total_loss < best_loss:
+            best_loss = total_loss
             best_model_state = model.state_dict()  # Save the best model state
             patience_counter = 0  # Reset patience counter if validation loss improves
         else:
