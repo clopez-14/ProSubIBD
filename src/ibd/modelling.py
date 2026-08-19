@@ -297,13 +297,12 @@ def run_kmeans(latent_space: np.ndarray,
     metrics = intrinsic_metrics(latent_space, kmeans_labels)
 
     metric_mapping = {
-        'silhouette_score': 'SC',
-        'calinski_harabasz_score': 'CHI',
-        'davies_bouldin_score': 'DBI'
+        'sc': 'SC',
+        'chi': 'CHI',
+        'dbi': 'DBI'
     }
 
-    for m in metrics.keys():
-        print(f"{metric_mapping[m]}: {metrics[m]}")
+    print(f"SC: {metrics['sc']:.4f} | CHI: {metrics['chi']:.4f} | DBI: {metrics['dbi']:.4f}")
 
     return kmeans_labels
 
@@ -329,35 +328,31 @@ def run_hdbscan(latent_space: np.ndarray,
     hdbscan_labels, soft_labels, _, _, _ = hdbscan_tuning(latent_space, show_info)
 
     metric_mapping = {
-        'silhouette_score': 'SC',
-        'calinski_harabasz_score': 'CHI',
-        'davies_bouldin_score': 'DBI'
+        'sc': 'SC',
+        'chi': 'CHI',
+        'dbi': 'DBI'
     }
 
-    print(f"Raw metrics:")
     if hdbscan_labels is None:
         print("HDBSCAN did not find any clusters. Setting all labels to -1.")
         # set -1 for all labels
         hdbscan_labels = np.full(latent_space.shape[0], -1)
         soft_labels = np.full(latent_space.shape[0], -1)
     else:
+        print(f"Raw metrics:")
         raw_metrics = intrinsic_metrics(latent_space, hdbscan_labels)
-        for m in raw_metrics.keys():
-            print(f"{metric_mapping[m]}: {raw_metrics[m]}")
+        print(f"SC: {raw_metrics['sc']:.4f} | CHI: {raw_metrics['chi']:.4f} | DBI: {raw_metrics['dbi']:.4f}")
 
         print(f"Excluding noise:")
         mask = hdbscan_labels != -1
         z_clean = latent_space[mask]
         hdbscan_labels_clean = hdbscan_labels[mask]
         no_noise_metrics = intrinsic_metrics(z_clean, hdbscan_labels_clean)
-
-        for m in no_noise_metrics.keys():
-            print(f"{metric_mapping[m]}: {no_noise_metrics[m]}")
+        print(f"SC: {no_noise_metrics['sc']:.4f} | CHI: {no_noise_metrics['chi']:.4f} | DBI: {no_noise_metrics['dbi']:.4f}")
 
         print(f"Soft labels:")
         soft_metrics = intrinsic_metrics(latent_space, soft_labels)
-        for m in soft_metrics.keys():
-            print(f"{metric_mapping[m]}: {soft_metrics[m]}")
+        print(f"SC: {soft_metrics['sc']:.4f} | CHI: {soft_metrics['chi']:.4f} | DBI: {soft_metrics['dbi']:.4f}")
 
     return hdbscan_labels, soft_labels
 
@@ -383,14 +378,9 @@ def run_ward(latent_space: np.ndarray,
 
     metrics = intrinsic_metrics(latent_space, ward_labels)
 
-    metric_mapping = {
-        'silhouette_score': 'SC',
-        'calinski_harabasz_score': 'CHI',
-        'davies_bouldin_score': 'DBI'
-    }
 
-    for m in metrics.keys():
-        print(f"{metric_mapping[m]}: {metrics[m]}")
+
+    print(f"SC: {metrics['sc']:.4f} | CHI: {metrics['chi']:.4f} | DBI: {metrics['dbi']:.4f}")
 
     return ward_labels
 
