@@ -343,6 +343,9 @@ def refit_final_model(
         std_val_loss (float):
             Standard deviation of validation loss across folds.
     """
+    torch.manual_seed(SEED) # needs local seed for each fold to ensure reproducibility
+    np.random.seed(SEED)
+    
     model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)  
 
