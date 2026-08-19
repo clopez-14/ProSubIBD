@@ -95,15 +95,16 @@ def intrinsic_metrics(data: pd.DataFrame, cluster_labels: list) -> dict:
     cluster_labels (list): Cluster labels for each sample.
 
     Returns:
-    dict: Dictionary containing the computed metrics. Keys are 'silhouette_score', 'calinski_harabasz_score', 'davies_bouldin_score'.
+    dict: Dictionary containing the computed metrics. Keys are 'sc', 'chi', 'dbi'.
     """
     metrics = {}
 
-    # print("Calculating following intrinsic metrics: silhouette score, calinski-harabasz score, davies-bouldin score")
-
-    metrics['silhouette_score'] = round(silhouette_score(data, cluster_labels), 4)
-    metrics['calinski_harabasz_score'] = round(calinski_harabasz_score(data, cluster_labels), 4)
-    metrics['davies_bouldin_score'] = round(davies_bouldin_score(data, cluster_labels), 4)
+    # Compute silhouette score
+    metrics['sc'] = round(silhouette_score(data, cluster_labels), 4)
+    # Compute calinski-harabasz score
+    metrics['chi'] = round(calinski_harabasz_score(data, cluster_labels), 4)
+    # Compute davies-bouldin score
+    metrics['dbi'] = round(davies_bouldin_score(data, cluster_labels), 4)
 
     return metrics
 
