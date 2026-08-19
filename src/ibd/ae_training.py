@@ -7,6 +7,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import cross_val_score
 
 import numpy as np
+
 set_seed()
 
 def get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=1.0, noise_factor=0.3, n_batches=None):
@@ -78,34 +79,52 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
 
     context = torch.enable_grad() if is_training else torch.no_grad()
     with context:
-        for xb, bb in data_loader:
-            xb = xb.to(DEVICE)
-            bb = bb.to(DEVICE) if bb is not None else None
 
-            if is_training:
-                optimizer.zero_grad()
+        if isinstance(model, BatchVAE):
+            for xb, bb in data_loader:
+                xb = xb.to(DEVICE)
+                bb = bb.to(DEVICE)
 
-            # this order since BatchVAE is a subclass of VAE and DAE is a subclass of AE
-            if isinstance(model, BatchVAE):
+                if is_training:
+                    optimizer.zero_grad()
+
                 x_reconstructed, mu, logvar, z = model(xb, bb)
                 loss, recon_loss, kl_loss = model.loss(xb, x_reconstructed, mu, logvar)
-            elif isinstance(model, VAE): # VAE and BetaVAE
-                x_reconstructed, mu, logvar, z = model(xb)
-                loss, recon_loss, kl_loss = model.loss(xb, x_reconstructed, mu, logvar)
 
-            elif isinstance(model, DAE):
-                x_reconstructed, z = model(xb, training=is_training)
-                loss = model.loss(xb, x_reconstructed)
-            else:  # AE 
-                x_reconstructed, z = model(xb)
-                loss = model.loss(xb, x_reconstructed)
+                # add penalty if latent space predicts batch
 
-            if is_training:
-                loss.backward()
-                optimizer.step()
+                if is_training:
+                    loss.backward()
+                    optimizer.step()
 
-            total_loss += loss.item() * xb.size(0)
-            n_samples += xb.size(0)
+                total_loss += loss.item() * xb.size(0)
+                n_samples += xb.size(0)
+
+        else:
+            for xb, _ in data_loader:
+                xb = xb.to(DEVICE)
+
+                if is_training:
+                    optimizer.zero_grad()
+
+                if isinstance(model, VAE): # VAE and BetaVAE
+                    x_reconstructed, mu, logvar, z = model(xb)
+                    loss, recon_loss, kl_loss = model.loss(xb, x_reconstructed, mu, logvar)
+
+                elif isinstance(model, DAE):
+                    x_reconstructed, z = model(xb, training=is_training)
+                    loss = model.loss(xb, x_reconstructed)
+                    
+                else:  # AE 
+                    x_reconstructed, z = model(xb)
+                    loss = model.loss(xb, x_reconstructed)
+
+                if is_training:
+                    loss.backward()
+                    optimizer.step()
+
+                total_loss += loss.item() * xb.size(0)
+                n_samples += xb.size(0)
 
     return total_loss / n_samples if n_samples > 0 else 0 # normalised loss for training and validation
 
@@ -155,6 +174,8 @@ def train_model(
         model (torch.nn.Module):
             Trained autoencoder model.
     """
+    torch.manual_seed(SEED) # needs local seed for each fold to ensure reproducibility
+    np.random.seed(SEED)
 
     fold_val_losses = []  # Store validation losses for each fold
     fold_model_states = []  # Store 'best' model states for each fold
