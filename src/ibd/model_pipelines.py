@@ -189,6 +189,7 @@ def ae_pipeline(
     batch_corrected_features: np.ndarray,
     uncorrected_features: np.ndarray,
     batch_labels: np.ndarray,
+    protein_names: list,
     batch_size: int,
     labels_df: pd.DataFrame,
     results_dir: str
@@ -334,18 +335,16 @@ def ae_pipeline(
         print(f"Computing feature importance for {model} model using Integrative Gradients...")
 
         # for protein names
-        df = pd.read_csv(PROJECT_ROOT / "data" / "ibdome" / "preprocessed" / "inverse_normal_transformed.csv")
-        proteins = df.columns[1:].tolist() # exclude subject_id column
-        attr_df = compute_ig_contributions(best_model, model, X_t, B_t, protein_names=proteins)
+        attr_df = compute_ig_contributions(best_model, model, X_t, B_t, protein_names=protein_names)
 
-        importance_df = aggregate_protein_importance(attr_df, model)
+        importance_df = aggregate_protein_importance(attr_df, method='l2') # already sorted by importance
 
         attr_dir = str(results_dir) + f'/{model_lower}_latent_attributions.csv'
         attr_df.to_csv(attr_dir, index=False)
-        importance_dir = str(results_dir) + f'/{model_lower}_protein_importance.csv'
-        importance_df.sort_values(ascending=False).to_csv(importance_dir, index=False)
+        importance_dir = str(results_dir) + f'/{model_lower}_protein_importance.csv' 
+        importance_df.to_csv(importance_dir, index=False)
 
-        print(f"Top 10 important proteins for {model} model: {importance_df.sort_values(ascending=False).head(10).index.tolist()}")
+        print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
 
         # perform clustering on the latent representations
 

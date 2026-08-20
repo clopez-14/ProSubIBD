@@ -16,8 +16,8 @@ def get_latent_fn(model, model_type):
 
     elif model_type in ['VAE', 'BetaVAE']:
         def fn(x):
-            h = model.encode(x)
-            return model.fc_mu(h)
+            mu, _ = model.encode(x)
+            return mu
         return fn, False
 
     else:
@@ -80,9 +80,14 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
     if max_delta > 0.05:
         print(f"Warning: High convergence delta ({max_delta:.4f}) for latent dimension {dim}. Consider increasing n_steps.")
 
-    names = protein_names or [f"Protein_{i}" for i in range(X_t.shape[1])]
+    names = protein_names or [f"p_{i}" for i in range(X_t.shape[1])]
 
-    return pd.DataFrame(attributions.numpy().T, index=names, columns=[f"z_{i}" for i in range(n_latent)])
+    attr_df = pd.DataFrame(attributions.numpy().T, index=names, columns=[f"z_{i}" for i in range(n_latent)])
+
+    # first column is the protein names, rest are latent dimensions
+    attr_df.insert(0, "protein", names)
+
+    return attr_df
 
 
 def aggregate_protein_importance(attr_df, method="l2"):
@@ -101,9 +106,19 @@ def aggregate_protein_importance(attr_df, method="l2"):
         pd.Series:
             Aggregated protein importance scores.
     """
+    z_cols = [col for col in attr_df.columns if col != "protein"]
+    values = attr_df[z_cols].values
+
     if method == "l2":
-        return pd.Series(np.linalg.norm(attr_df.values, axis=1), index=attr_df.index)
+        scores = np.linalg.norm(values, axis=1)
     elif method == "max":
-        return attr_df.max(axis=1)
+        scores = np.max(values, axis=1)
     else:
         raise ValueError("Invalid aggregation method. Choose 'l2' or 'max'.")
+
+    importance_df = pd.DataFrame({
+        "protein": attr_df["protein"],
+        "importance_score": scores
+    }).sort_values(by="importance_score", ascending=False).reset_index(drop=True)
+
+    return importance_df
