@@ -69,7 +69,7 @@ def get_cv_edge_splits(data: Data, n_folds: int = 5, show_info: bool = False) ->
         val_neg_edge_index = negative_sampling(
             edge_index=data.edge_index, 
             num_nodes=num_nodes, 
-            num_neg_samples=val_edges.shape[0],
+            num_neg_samples=val_pos_edge_index.shape[1],
             method='sparse' # default
         ).long()
         # val_neg_edge_index = to_undirected(torch.tensor(val_neg_edge_index, dtype=torch.long))
