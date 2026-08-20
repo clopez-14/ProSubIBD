@@ -22,6 +22,7 @@ from sklearn.cluster import AgglomerativeClustering
 
 from datetime import datetime
 import os
+import itertools
 
 set_seed()
 
@@ -92,6 +93,73 @@ def run_vgae(train_data: Data,
     print(f"Done.\n\n\n")
 
 
+def run_arvga(train_data,
+              train_fold_splits,
+               test_data,
+                 param_grid: dict,
+                 results_dir: str,
+                 device: torch.device):
+    """
+    Run ARVGA model on the specified dataset and disease subset.
+
+    Parameters
+    ----------
+        dataset : str
+            Name of the dataset to use (default is "ukbb").
+        disease : str
+            Disease subset to extract from the dataset (default is "CD").
+        k : int
+            Number of nearest neighbors for graph construction (default is 5).
+        knn_metric : str
+            Metric to use for k-NN graph construction (default is 'pearson').
+        normalise : bool
+            Whether to normalise the feature matrix before graph construction (default is False).
+
+    Returns
+    -------
+        best_model: trained ARVGA model with best performance on eval_metric across all folds and hyperparameter combinations
+        best_params: dictionary of hyperparameters for the best model
+    """
+
+
+    best_model, best_params, dir = arvga_tuning(
+        data=train_data,
+        param_grid=param_grid,
+        fold_splits=train_fold_splits,
+        dir=results_dir,
+        device=device,
+        show_info=False
+    )
+
+    # test the best model on the test set
+    best_model.eval()
+    with torch.no_grad():
+        z_test = best_model.encode(test_data.x, test_data.edge_index)
+        pos_logits = best_model.decoder(z_test, test_data.pos_edge_label_index)
+        neg_logits = best_model.decoder(z_test, test_data.neg_edge_label_index)
+
+        logits = torch.cat([pos_logits, neg_logits], dim=0)
+        labels = torch.cat([torch.ones(pos_logits.size(0)), torch.zeros(neg_logits.size(0))], dim=0).to(device)
+
+    test_auc = roc_auc_score(labels.cpu().numpy(), logits.cpu().numpy())
+    test_ap = average_precision_score(labels.cpu().numpy(), logits.cpu().numpy())
+
+    print(f"Test AUC: {test_auc:.4f} | Test AP: {test_ap:.4f}")
+
+    return best_model, best_params
+    # compute full latent space for all nodes in the graph (train + test edges)
+    print(f"Computing full latent space for all nodes in the graph...")
+    best_model.eval()
+    with torch.no_grad():
+        full_z = best_model.encode(pyg_data.x, pyg_data.edge_index)
+
+    full_z_np = full_z.cpu().detach().numpy()
+
+    print(f"Full latent space shape: {full_z_np.shape}")
+    print(f"Full latent space saved to: {result_dir}/final_z.npy")
+    np.save(result_dir / "final_z.npy", full_z_np)
+
+    print(f"Done.\n\n\n")
 
 # DAEGC
 def run_daegc(train_data, 
@@ -205,74 +273,6 @@ def run_daegc(train_data,
     print(f"Done.\n\n\n")
 
 
-def run_arvga(train_data,
-              train_fold_splits,
-               test_data,
-                 param_grid: dict,
-                 results_dir: str,
-                 device: torch.device):
-    """
-    Run ARVGA model on the specified dataset and disease subset.
-
-    Parameters
-    ----------
-        dataset : str
-            Name of the dataset to use (default is "ukbb").
-        disease : str
-            Disease subset to extract from the dataset (default is "CD").
-        k : int
-            Number of nearest neighbors for graph construction (default is 5).
-        knn_metric : str
-            Metric to use for k-NN graph construction (default is 'pearson').
-        normalise : bool
-            Whether to normalise the feature matrix before graph construction (default is False).
-
-    Returns
-    -------
-        best_model: trained ARVGA model with best performance on eval_metric across all folds and hyperparameter combinations
-        best_params: dictionary of hyperparameters for the best model
-    """
-
-
-    best_model, best_params, dir = arvga_tuning(
-        data=train_data,
-        param_grid=param_grid,
-        fold_splits=train_fold_splits,
-        dir=results_dir,
-        device=device,
-        show_info=False
-    )
-
-    # test the best model on the test set
-    best_model.eval()
-    with torch.no_grad():
-        z_test = best_model.encode(test_data.x, test_data.edge_index)
-        pos_logits = best_model.decoder(z_test, test_data.pos_edge_label_index)
-        neg_logits = best_model.decoder(z_test, test_data.neg_edge_label_index)
-
-        logits = torch.cat([pos_logits, neg_logits], dim=0)
-        labels = torch.cat([torch.ones(pos_logits.size(0)), torch.zeros(neg_logits.size(0))], dim=0).to(device)
-
-    test_auc = roc_auc_score(labels.cpu().numpy(), logits.cpu().numpy())
-    test_ap = average_precision_score(labels.cpu().numpy(), logits.cpu().numpy())
-
-    print(f"Test AUC: {test_auc:.4f} | Test AP: {test_ap:.4f}")
-
-    return best_model, best_params
-    # compute full latent space for all nodes in the graph (train + test edges)
-    print(f"Computing full latent space for all nodes in the graph...")
-    best_model.eval()
-    with torch.no_grad():
-        full_z = best_model.encode(pyg_data.x, pyg_data.edge_index)
-
-    full_z_np = full_z.cpu().detach().numpy()
-
-    print(f"Full latent space shape: {full_z_np.shape}")
-    print(f"Full latent space saved to: {result_dir}/final_z.npy")
-    np.save(result_dir / "final_z.npy", full_z_np)
-
-    print(f"Done.\n\n\n")
-
 
 def run_kmeans(latent_space: np.ndarray, 
                show_info: bool):
@@ -384,6 +384,43 @@ def run_ward(latent_space: np.ndarray,
 
     return ward_labels
 
+
+def construct_latent_space_label_dict(dir, has_daegc=True):
+    """
+    Construct dictionary of latent spaces from saved .npy files in the specified directory.
+    with keys as model names and values as latent space arrays.
+    """
+
+    latent_spaces = {}
+    for file in os.listdir(dir):
+        if file.endswith("_z.npy"):
+            model_name = file.split("_z.npy")[0]
+            latent_space = np.load(os.path.join(dir, file))
+            latent_spaces[model_name] = latent_space
+
+    model_names = list(latent_spaces.keys())
+
+    labels_df = pd.read_csv(dir + "model_labels.csv")
+
+    # label_df columns should have model_kmeans, model_hdbscan, model_ward
+    labels = {}
+    clustering_methods = ['kmeans', 'hdbscan', 'ward']
+    for model, method in itertools.product(model_names, clustering_methods):
+        col_name = f"{model}_{method}"
+        if col_name in labels_df.columns:
+            labels[col_name] = labels_df[col_name].values
+        else:
+            raise ValueError(f"Warning: {col_name} not found in labels_df columns.")
+
+    if has_daegc:
+        # add daegc labels to labels dict
+        if 'daegc' in model_names:
+            if 'daegc' in labels_df.columns:
+                labels['daegc'] = labels_df['daegc'].values
+            else:
+                raise ValueError(f"Warning: daegc not found in labels_df columns.")
+    return latent_spaces, labels
+
 def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     """
     Form a consensus clustering from multiple clustering models using a weighted co-association matrix.
@@ -406,6 +443,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
 
     coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples)
 
+    print("Forming consensus clustering using weighted co-association matrix...")
     print(f"Shape of coassociation matrix {coassociation_matrix.shape}")
 
     distance_matrix = 1 - coassociation_matrix
@@ -414,11 +452,21 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     param_grid = {
         'n_clusters': [2,3,4]
     }
+    best_score = -np.inf
 
-    agg_clustering = AgglomerativeClustering(n_clusters = 2, metric='precomputed', linkage = 'average')
+    print(f"Scanning k (2 to 4) for agglomerative clustering based on SC...")
+    for n_clusters in param_grid['n_clusters']:
+        agg_clustering = AgglomerativeClustering(n_clusters=n_clusters, metric='precomputed', linkage='average')
+        consensus_labels = agg_clustering.fit_predict(distance_matrix)
 
-    consensus_labels = agg_clustering.fit_predict(distance_matrix)
+        metrics = intrinsic_metrics(distance_matrix, consensus_labels)
 
+        if metrics['sc'] > best_score:
+            best_score = metrics['sc']
+            best_n_clusters = n_clusters
+            best_consensus_labels = consensus_labels
+
+    print(f"Best number of clusters: {best_n_clusters} with SC: {best_score:.4f}")
     print(f"Metrics for distance_matrix and consensus labels: ")
     print(intrinsic_metrics(distance_matrix, consensus_labels))
 

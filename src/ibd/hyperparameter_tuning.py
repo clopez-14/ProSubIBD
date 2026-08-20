@@ -1,5 +1,5 @@
 from ibd.training import train, test
-from ibd.models import ProtVGAE, AttEncoder, DAEGC, ARVGA, ARGA
+from ibd.models import ProtVGAE, AttEncoder, DAEGC, ARVGA, ARGA, GATEncoder, GCNEncoder
 from ibd.config import SAVED_MODELS_DIR, SEED, set_seed, DEVICE
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
 
@@ -22,6 +22,66 @@ import os
 
 
 set_seed()
+
+def get_cv_edge_splits(data: Data, device: torch.device, n_folds: int = 5, random_state: int = SEED, show_info: bool = False) -> list:
+    """
+    Generate k disjoint edge splits for cross-validation given data containing x, edge_index for train and validation
+
+    Parameters
+    ----------
+        data: PyG Data object containing x and edge_index for the full graph (train + val edges)
+        device: torch.device object indicating the device to use ('cuda' or 'cpu')
+        n_folds: number of folds for cross-validation
+        random_state: random seed for reproducibility
+
+    Returns
+    -------
+        list: list of (train_data, val_data) tuples for each fold
+    """
+
+    edge_index = data.edge_index
+
+    print(f"Total edges in data.edge_index: {edge_index.shape[1]}") if show_info else None
+
+    # work with undirected edges 
+    mask = edge_index[0] < edge_index[1]
+    edges = edge_index[:, mask].T.cpu().numpy() if device == torch.device('cuda') else edge_index[:, mask].T.numpy() # shape [num_edges, 2]
+    num_nodes = data.num_nodes
+
+    # Shuffle edges
+    kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
+    folds = []
+
+    for train_idx, val_idx in kf.split(edges):
+        train_edges = edges[train_idx]
+        val_edges = edges[val_idx]
+
+        # Convert to edge_index format (2, E) - adding both directions for undirected graph
+        train_edge_index = to_undirected(torch.tensor(train_edges.T, dtype=torch.long))
+
+        val_pos_edge_index = to_undirected(torch.tensor(val_edges.T, dtype=torch.long))
+
+        # Sample negative edges for validation set - same no. as positive edges in val set
+        # edges that do not exist in the original graph, used for evaluation of link prediction performance on validation set
+        val_neg_edge_index = negative_sampling(
+            edge_index=data.edge_index, 
+            num_nodes=num_nodes, 
+            num_neg_samples=val_edges.shape[0],
+            method='sparse' # default
+        ).long()
+        # val_neg_edge_index = to_undirected(torch.tensor(val_neg_edge_index, dtype=torch.long))
+
+        folds.append({
+            'train_edge_index': train_edge_index, 
+            'val_pos_edge_index': val_pos_edge_index,
+            'val_neg_edge_index': val_neg_edge_index})
+        
+    if show_info:
+        for i, f in enumerate(folds):
+            print(f"Fold number: {i+1}") 
+            print(f"train_edge_index shape: {f['train_edge_index'].shape}, val_pos_edge_index shape: {f['val_pos_edge_index'].shape}, val_neg_edge_index shape: {f['val_neg_edge_index'].shape}")
+            
+    return folds
 
 # hyperparameter tuning for (V)GAE
 def run_fold(data: Data, device: torch.device, fold_split: dict,
@@ -130,109 +190,7 @@ def run_fold(data: Data, device: torch.device, fold_split: dict,
         } , z_val
 
 
-def get_cv_edge_splits(data: Data, device: torch.device, n_folds: int = 5, random_state: int = SEED, show_info: bool = False) -> list:
-    """
-    Generate k disjoint edge splits for cross-validation given data containing x, edge_index for train and validation
 
-    Parameters
-    ----------
-        data: PyG Data object containing x and edge_index for the full graph (train + val edges)
-        device: torch.device object indicating the device to use ('cuda' or 'cpu')
-        n_folds: number of folds for cross-validation
-        random_state: random seed for reproducibility
-
-    Returns
-    -------
-        list: list of (train_data, val_data) tuples for each fold
-    """
-
-    edge_index = data.edge_index
-
-    print(f"Total edges in data.edge_index: {edge_index.shape[1]}") if show_info else None
-
-    # work with undirected edges 
-    mask = edge_index[0] < edge_index[1]
-    edges = edge_index[:, mask].T.cpu().numpy() if device == torch.device('cuda') else edge_index[:, mask].T.numpy() # shape [num_edges, 2]
-    num_nodes = data.num_nodes
-
-    # Shuffle edges
-    kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
-    folds = []
-
-    for train_idx, val_idx in kf.split(edges):
-        train_edges = edges[train_idx]
-        val_edges = edges[val_idx]
-
-        # Convert to edge_index format (2, E) - adding both directions for undirected graph
-        train_edge_index = to_undirected(torch.tensor(train_edges.T, dtype=torch.long))
-
-        val_pos_edge_index = to_undirected(torch.tensor(val_edges.T, dtype=torch.long))
-
-        # Sample negative edges for validation set - same no. as positive edges in val set
-        # edges that do not exist in the original graph, used for evaluation of link prediction performance on validation set
-        val_neg_edge_index = negative_sampling(
-            edge_index=data.edge_index, 
-            num_nodes=num_nodes, 
-            num_neg_samples=val_edges.shape[0],
-            method='sparse' # default
-        ).long()
-        # val_neg_edge_index = to_undirected(torch.tensor(val_neg_edge_index, dtype=torch.long))
-
-        folds.append({
-            'train_edge_index': train_edge_index, 
-            'val_pos_edge_index': val_pos_edge_index,
-            'val_neg_edge_index': val_neg_edge_index})
-        
-    if show_info:
-        for i, f in enumerate(folds):
-            print(f"Fold number: {i+1}") 
-            print(f"train_edge_index shape: {f['train_edge_index'].shape}, val_pos_edge_index shape: {f['val_pos_edge_index'].shape}, val_neg_edge_index shape: {f['val_neg_edge_index'].shape}")
-            
-    return folds
-
-
-def model_tuning(model: str, 
-                 data: Data,
-                 folds_splits: list, # CV splits
-                  param_grid: dict, 
-                  show_info: bool = False, 
-                  dir: str = SAVED_MODELS_DIR,
-                  device: torch.device = DEVICE) -> tuple:
-    """
-    Perform hyperparameter tuning for the specified model using k-fold cross-validation and return best model and params
-    """
-
-    n_folds = 5
-    patience = 20
-
-
-    if model == 'vgae':
-        return vgae_tuning(data=data, 
-                           param_grid=param_grid, 
-                           device=device, 
-                           fold_splits=folds_splits,
-                           show_info=show_info, 
-                           save_models = False,
-                           dir=dir)
-    
-    if model == 'daegc':
-        return daegc_tuning(data=data, 
-                          param_grid=param_grid, 
-                          fold_splits=folds_splits,
-                          device=device, 
-                          show_info=show_info, 
-                          dir=dir)
-    
-    if model == 'arvga':
-        return arvga_tuning(data=data, 
-                            param_grid=param_grid, 
-                            device=device, 
-                            n_folds=n_folds, 
-                            patience=patience, 
-                            show_info=show_info, 
-                            dir=dir)
-
-    raise ValueError(f"Invalid model name '{model}'. Expected one of: 'vgae', 'daegc', 'arvga'.")
 
 def vgae_tuning(data: Data,
                 param_grid: dict,
@@ -267,7 +225,7 @@ def vgae_tuning(data: Data,
     start_time = datetime.now()
 
     # check keys in param_grid
-    expected_keys = ['hidden_dims', 'latent_dim', 'heads', 'lr', 'dropout', 'concat', 'variational', 'beta']
+    expected_keys = ['hidden_dims', 'latent_dim', 'heads', 'lr', 'dropout', 'variational', 'beta']
 
     for key in expected_keys:
         if key not in param_grid:
@@ -314,19 +272,15 @@ def vgae_tuning(data: Data,
         print(f"Evaluating combination: {params}") if show_info else None
 
         # logic to skip unwanted combinations
-        h1_dims = params['hidden_dims'][0] * params['heads'] if params['concat'] else params['hidden_dims'][0]
-        if len(params['hidden_dims']) == 2:
-            h2_dims = params['hidden_dims'][1] * params['heads'] if params['concat'] else params['hidden_dims'][1]
-            if h2_dims >= h1_dims:
-                print(f"Skipping combination with hidden_dims {params['hidden_dims']} since it does not have decreasing layer dimensions.") if show_info else None
-                continue
-            if h2_dims < params['latent_dim']:
-                print(f"Skipping combination with hidden_dims {params['hidden_dims']} since hidden layer 2 dimension is smaller than latent dimension.") if show_info else None
-                continue
-        else:
-            if h1_dims < params['latent_dim']:
-                print(f"Skipping combination with hidden_dims {params['hidden_dims']} since hidden layer dimension is smaller than latent dimension.") if show_info else None
-                continue
+        # ensure input > first hidden layer > latent dim
+        if params['hidden_dims'][-1]*params['heads'] <= params['latent_dim']:
+            continue
+        
+        if params['hidden_dims'][-1] <= params['latent_dim']:
+            continue
+
+        if params['hidden_dims'][0] > data.num_features:
+            continue
 
         if params['variational'] == False and params['beta'] != param_grid['beta'][0]: 
             print(f"Skipping combination with beta {params['beta']} since beta is only relevant for variational models.") if show_info else None
@@ -338,7 +292,10 @@ def vgae_tuning(data: Data,
             print(f"Starting fold {i+1}/{len(fold_splits)} for current combination") if show_info else None
 
             # initialize new model and optimizer for each fold to ensure fair evaluation
-            encoder = AttEncoder(in_dim=data.num_features, hidden_dims=params['hidden_dims'], latent_dim=params['latent_dim'], heads=params['heads'], dropout=params['dropout'], concat=params['concat'], variational=params['variational'])
+            encoder = AttEncoder(in_dim=data.num_features, hidden_dims=params['hidden_dims'], 
+                                 latent_dim=params['latent_dim'], heads=params['heads'], 
+                                 dropout=params['dropout'],
+                                 variational=params['variational'])
             model = ProtVGAE(encoder=encoder, decoder=None, variational=params['variational'])
             model = model.to(device)
             
@@ -444,6 +401,305 @@ def save_run(model, z, attn_weights, attn_weights_val, dir) -> None:
     np.save(z_path, z.cpu().detach().numpy())
     torch.save(attn_weights, attn_weights_path)
     torch.save(attn_weights_val, val_attn_weights_path)
+
+
+
+def train_arvga(model: torch.nn.Module, 
+                data: Data,
+                fold_split: dict,
+                epochs: int,
+                lr_encoder: float,
+                lr_discriminator: float,
+                device: torch.device = DEVICE,
+                show_info: bool = False
+                ) -> tuple:
+    """
+    Train ARGA/ARVGA model
+
+    For each epoch:
+        Step 1: Discriminator update 
+        Step 2: Encoder/Decoder update via reconstruction loss
+        Step 3: Encoder update via adversarial loss
+
+    Parameters
+    ----------
+        model: ARGA/ARVGA model
+        data: PyG Data object containing x, edge_index, and edge_index_M
+        epochs: number of training epochs
+        lr_encoder: learning rate for encoder/decoder
+        lr_discriminator: learning rate for discriminator
+        val_ratio: ratio of validation set for early stopping
+
+    Returns
+    -------
+        model: train model (best val auc/ap checkpoint loaded)
+        history: dict containing training and validation losses and metrics
+    """
+    train_edge_index = fold_split['train_edge_index']
+    val_pos_edge_index = fold_split['val_pos_edge_index']
+    val_neg_edge_index = fold_split['val_neg_edge_index']
+
+    model = model.to(device)
+    data = data.to(device)
+
+    train_edge_index = train_edge_index.to(device)
+    val_pos_edge_index = val_pos_edge_index.to(device)
+    val_neg_edge_index = val_neg_edge_index.to(device)
+
+    x = data.x
+    num_nodes = data.num_nodes
+
+    # Set up optimizers for encoder/decoder and discriminator
+    optimizer_encoder = torch.optim.Adam(
+        itertools.chain(model.encoder.parameters(), model.decoder.parameters()),
+        lr=lr_encoder
+    )
+
+    optimizer_discriminator = torch.optim.Adam(
+        model.discriminator.parameters(),
+        lr=lr_discriminator
+    )
+
+    history = {
+        'recon_loss': [],
+        'discriminator_loss': [],
+        'generator_loss': [],
+        'val_auc': [],
+        'val_ap': []
+    }
+
+
+    best_composite_score = -np.inf
+    best_epoch = -1
+    patience_counter = 0
+    best_val_auc = 0.0
+    best_val_ap = 0.0
+
+    best_model_state_dict = None
+
+    for epoch in range(epochs):
+        model.train()
+
+        # Step 1: Discriminator update
+        z = model.encode(x, train_edge_index)
+
+        optimizer_discriminator.zero_grad()
+        d_loss = model.discriminator_loss(z)
+
+        d_loss.backward()
+        optimizer_discriminator.step()
+
+        # Step 2: Encoder/Decoder update via reconstruction loss
+        optimizer_encoder.zero_grad()
+        z = model.encode(x, train_edge_index)
+        recon_loss = model.recon_loss(z, train_edge_index, num_nodes)
+        recon_loss.backward()
+        optimizer_encoder.step()
+
+        # Step 3: Encoder update via adversarial loss
+        optimizer_encoder.zero_grad()
+        z = model.encode(x, train_edge_index)
+        g_loss = model.generator_loss(z)
+        g_loss.backward()
+        optimizer_encoder.step()
+
+        # Validation
+        model.eval()
+        with torch.no_grad():
+            z_val = model.encode(x, train_edge_index)
+            pos_logits = model.decoder(z_val, val_pos_edge_index)
+            neg_logits = model.decoder(z_val, val_neg_edge_index)
+
+            logits = torch.cat([pos_logits, neg_logits], dim=0).sigmoid().cpu().numpy()
+            labels = np.concatenate([np.ones(pos_logits.size(0)), 
+                                np.zeros(neg_logits.size(0))])
+
+            # if contains NaN values, skip this epoch
+            if np.isnan(logits).any():
+                print(f"Epoch {epoch+1}: NaN values in logits, skipping validation metrics calculation.") if show_info else None
+                val_auc = 0.0
+                val_ap = 0.0
+            else:
+                val_auc = roc_auc_score(labels, logits)
+                val_ap = average_precision_score(labels, logits)
+
+        print(f"Validation AUC: {val_auc:.4f} | Validation AP: {val_ap:.4f}") if show_info else None
+
+        if show_info and ((epoch + 1) % 10 == 0 or epoch == 0):
+            print(f"Epoch [{epoch + 1}/{epochs}]")
+            print(f"Recon Loss: {recon_loss.item():.4f} | D Loss: {d_loss.item():.4f} | G Loss: {g_loss.item():.4f}\n")
+            print(f"Val AUC: {val_auc:.4f} | Val AP: {val_ap:.4f}")
+
+        
+        history['recon_loss'].append(recon_loss.item())
+        history['discriminator_loss'].append(d_loss.item())
+        history['generator_loss'].append(g_loss.item())
+        history['val_auc'].append(val_auc)
+        history['val_ap'].append(val_ap)
+
+        composite_score = 0.25 * val_auc + 0.75 * val_ap
+        if composite_score > best_composite_score:
+            best_composite_score = composite_score
+            best_epoch = epoch
+            patience_counter = 0
+
+            # Save the best model state dict
+            best_model_state_dict = model.state_dict()
+        else:
+            patience_counter += 1
+
+        if patience_counter >= 20:
+            print(f"Early stopping at epoch {epoch + 1}. Best epoch: {best_epoch + 1} with Val AUC: {best_val_auc:.4f} and Val AP: {best_val_ap:.4f}") if show_info else None
+            break
+        
+
+    # Load the best model state dict before returning
+    if best_model_state_dict is not None:
+        model.load_state_dict(best_model_state_dict)
+        print(f"Best model loaded with Val AUC: {best_val_auc:.4f} and Val AP: {best_val_ap:.4f}") if show_info else None
+
+    else:
+        print("No improvement in validation AUC/AP during training.")
+
+
+    return model, history
+
+def arvga_tuning(
+        data: Data,
+        param_grid: dict,
+        fold_splits: list,
+        dir: str,
+        device: torch.device = DEVICE,
+        show_info: bool = True
+) -> tuple:
+    """
+    Hyperparameter tuning for ARGA/ARVGA model using k-fold cross-validation on edges
+    
+    Parameters
+    ----------
+        data: PyG Data object containing x and edge_index (train + val edges)
+        param_grid: dictionary of hyperparameters to search over
+        fold_splits: list of dictionaries containing train_edge_index, val_pos_edge_index, val_neg_edge_index for each fold
+        dir: directory to save the best model and its info
+        device: torch.device object indicating the device to use ('cuda' or 'cpu')
+        show_info: whether to print training information during training
+    
+    Returns
+    -------
+        best_model: trained ARGA/ARVGA model with best performance on composite score across all folds and hyperparameter combinations
+        best_params: hyperparameters corresponding to best_model
+        dir: directory where best model and info are saved
+    """
+    
+    keys = list(param_grid.keys())
+    combinations = list(itertools.product(*param_grid.values()))
+    num_combinations = len(combinations)
+
+    start_time = datetime.now()
+    print(f"Starting ARVGA hyperparameter tuning at {start_time.strftime('%Y-%m-%d %H:%M:%S')}")
+
+    print(f"Total hyperparameter combinations to evaluate: {num_combinations}")
+
+    best_model = None
+    best_params = None
+    best_composite_score = -np.inf
+    best_metrics = None
+
+
+    pct_complete = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}
+    for idx, combination in enumerate(combinations):
+        params = dict(zip(keys, combination))
+
+        percentage_complete = (idx + 1) / num_combinations * 100
+        if percentage_complete >= min(pct_complete):
+            print(f"{percentage_complete:.0f}% complete")
+            pct_complete.remove(min(pct_complete))
+
+
+        model_results = [] # results for each fold
+
+        for fold_num, fold_split in enumerate(fold_splits):
+            if params['variational']:
+                model = ARVGA(
+                    in_dim=data.num_features,
+                    hidden_dims=params['hidden_dims'],
+                    latent_dim=params['latent_dim'],
+                    variational=True,
+                    heads= params['heads'],
+                    discriminator_hidden_dim=params['discriminator_hidden_dim'],
+                    dropout=params['dropout']
+                )
+            else:
+                model = ARGA(
+                    in_dim=data.num_features,
+                    hidden_dims=params['hidden_dims'],
+                    latent_dim=params['latent_dim'],
+                    variational=False,
+                    heads=params['heads'],
+                    discriminator_hidden_dim=params['discriminator_hidden_dim'],
+                    dropout=params['dropout']
+                )
+
+            # Train the model on the current fold
+            model, history = train_arvga(
+                model=model,
+                data=data,
+                fold_split=fold_split,
+                epochs=150,
+                lr_encoder=params['lr_encoder'],
+                lr_discriminator=params['lr_discriminator'],
+                device=device,
+                show_info=show_info
+            )
+
+            fold_auc = max(history['val_auc'])
+            fold_ap = max(history['val_ap'])
+            model_results.append({
+                'best_auc': fold_auc,
+                'best_ap': fold_ap
+            })
+        
+        mean_auc = np.mean([result['best_auc'] for result in model_results])
+        mean_ap = np.mean([result['best_ap'] for result in model_results])
+
+        composite_score = 0.25 * mean_auc + 0.75 * mean_ap
+
+        if composite_score > best_composite_score:
+            best_model = model
+            best_composite_score = composite_score
+            best_metrics = {
+                'mean_auc': mean_auc,
+                'std_auc': np.std([result['best_auc'] for result in model_results]),
+                'mean_ap': mean_ap,
+                'std_ap': np.std([result['best_ap'] for result in model_results])
+            }
+            best_params = params
+    
+    tuning_time = datetime.now() - start_time
+    mins, secs = divmod(tuning_time.total_seconds(), 60)
+    tuning_time = f"{int(mins)} minutes and {int(secs)} seconds"
+    print(f"Time taken: {tuning_time}")
+    # print best hyperparameters and metrics
+    print(f"Best hyperparameters: {best_params}")
+    print(f"AUC: {best_metrics['mean_auc']:.4f} ± {best_metrics['std_auc']:.4f} | AP: {best_metrics['mean_ap']:.4f} ± {best_metrics['std_ap']:.4f}\n")
+
+
+    with open(dir + "INFO.txt", "a") as f:
+        f.write("\n--------- ARVGA ---------")
+        f.write(f"\n\nTime taken for hyperparameter tuning: {tuning_time}\n")
+        f.write(f"\n\nBest hyperparameters:\n")
+        for key, value in best_params.items():
+            f.write(f"{key}: {value}\n")
+
+        f.write("\n\nBest CV Scores:\n")
+        f.write(f"AUC: {best_metrics['mean_auc']:.4f} ± {best_metrics['std_auc']:.4f}\n")
+        f.write(f"AP: {best_metrics['mean_ap']:.4f} ± {best_metrics['std_ap']:.4f}\n")
+
+
+    torch.save(best_model.state_dict(), dir + "arvga_model.pt")
+    print(f"Best model and results saved to: {dir}")
+
+    return best_model, best_params, dir
 
 
 def run_pretrain_fold(model: DAEGC, 
@@ -730,300 +986,3 @@ def daegc_tuning(
         f.write("\n\n")
 
     return best_model, best_params, score_dict, dir
-
-def train_arvga(model: torch.nn.Module, 
-                data: Data,
-                fold_split: dict,
-                epochs: int,
-                lr_encoder: float,
-                lr_discriminator: float,
-                device: torch.device = DEVICE,
-                show_info: bool = False
-                ) -> tuple:
-    """
-    Train ARGA/ARVGA model
-
-    For each epoch:
-        Step 1: Discriminator update 
-        Step 2: Encoder/Decoder update via reconstruction loss
-        Step 3: Encoder update via adversarial loss
-
-    Parameters
-    ----------
-        model: ARGA/ARVGA model
-        data: PyG Data object containing x, edge_index, and edge_index_M
-        epochs: number of training epochs
-        lr_encoder: learning rate for encoder/decoder
-        lr_discriminator: learning rate for discriminator
-        val_ratio: ratio of validation set for early stopping
-
-    Returns
-    -------
-        model: train model (best val auc/ap checkpoint loaded)
-        history: dict containing training and validation losses and metrics
-    """
-    train_edge_index = fold_split['train_edge_index']
-    val_pos_edge_index = fold_split['val_pos_edge_index']
-    val_neg_edge_index = fold_split['val_neg_edge_index']
-
-    model = model.to(device)
-    data = data.to(device)
-
-    train_edge_index = train_edge_index.to(device)
-    val_pos_edge_index = val_pos_edge_index.to(device)
-    val_neg_edge_index = val_neg_edge_index.to(device)
-
-    x = data.x
-    num_nodes = data.num_nodes
-
-    # Set up optimizers for encoder/decoder and discriminator
-    optimizer_encoder = torch.optim.Adam(
-        itertools.chain(model.encoder.parameters(), model.decoder.parameters()),
-        lr=lr_encoder
-    )
-
-    optimizer_discriminator = torch.optim.Adam(
-        model.discriminator.parameters(),
-        lr=lr_discriminator
-    )
-
-    history = {
-        'recon_loss': [],
-        'discriminator_loss': [],
-        'generator_loss': [],
-        'val_auc': [],
-        'val_ap': []
-    }
-
-
-    best_composite_score = -np.inf
-    best_epoch = -1
-    patience_counter = 0
-    best_val_auc = 0.0
-    best_val_ap = 0.0
-
-    best_model_state_dict = None
-
-    for epoch in range(epochs):
-        model.train()
-
-        # Step 1: Discriminator update
-        z = model.encode(x, train_edge_index)
-
-        optimizer_discriminator.zero_grad()
-        d_loss = model.discriminator_loss(z)
-
-        d_loss.backward()
-        optimizer_discriminator.step()
-
-        # Step 2: Encoder/Decoder update via reconstruction loss
-        optimizer_encoder.zero_grad()
-        z = model.encode(x, train_edge_index)
-        recon_loss = model.recon_loss(z, train_edge_index, num_nodes)
-        recon_loss.backward()
-        optimizer_encoder.step()
-
-        # Step 3: Encoder update via adversarial loss
-        optimizer_encoder.zero_grad()
-        z = model.encode(x, train_edge_index)
-        g_loss = model.generator_loss(z)
-        g_loss.backward()
-        optimizer_encoder.step()
-
-        # Validation
-        model.eval()
-        with torch.no_grad():
-            z_val = model.encode(x, train_edge_index)
-            pos_logits = model.decoder(z_val, val_pos_edge_index)
-            neg_logits = model.decoder(z_val, val_neg_edge_index)
-
-            logits = torch.cat([pos_logits, neg_logits], dim=0).sigmoid().cpu().numpy()
-            labels = np.concatenate([np.ones(pos_logits.size(0)), 
-                                np.zeros(neg_logits.size(0))])
-
-            # if contains NaN values, skip this epoch
-            if np.isnan(logits).any():
-                print(f"Epoch {epoch+1}: NaN values in logits, skipping validation metrics calculation.") if show_info else None
-                val_auc = 0.0
-                val_ap = 0.0
-            else:
-                val_auc = roc_auc_score(labels, logits)
-                val_ap = average_precision_score(labels, logits)
-
-        print(f"Validation AUC: {val_auc:.4f} | Validation AP: {val_ap:.4f}") if show_info else None
-
-        if show_info and ((epoch + 1) % 10 == 0 or epoch == 0):
-            print(f"Epoch [{epoch + 1}/{epochs}]")
-            print(f"Recon Loss: {recon_loss.item():.4f} | D Loss: {d_loss.item():.4f} | G Loss: {g_loss.item():.4f}\n")
-            print(f"Val AUC: {val_auc:.4f} | Val AP: {val_ap:.4f}")
-
-        
-        history['recon_loss'].append(recon_loss.item())
-        history['discriminator_loss'].append(d_loss.item())
-        history['generator_loss'].append(g_loss.item())
-        history['val_auc'].append(val_auc)
-        history['val_ap'].append(val_ap)
-
-        composite_score = 0.25 * val_auc + 0.75 * val_ap
-        if composite_score > best_composite_score:
-            best_composite_score = composite_score
-            best_epoch = epoch
-            patience_counter = 0
-
-            # Save the best model state dict
-            best_model_state_dict = model.state_dict()
-        else:
-            patience_counter += 1
-
-        if patience_counter >= 20:
-            print(f"Early stopping at epoch {epoch + 1}. Best epoch: {best_epoch + 1} with Val AUC: {best_val_auc:.4f} and Val AP: {best_val_ap:.4f}") if show_info else None
-            break
-        
-
-    # Load the best model state dict before returning
-    if best_model_state_dict is not None:
-        model.load_state_dict(best_model_state_dict)
-        print(f"Best model loaded with Val AUC: {best_val_auc:.4f} and Val AP: {best_val_ap:.4f}") if show_info else None
-
-    else:
-        print("No improvement in validation AUC/AP during training.")
-
-
-    return model, history
-
-def arvga_tuning(
-        data: Data,
-        param_grid: dict,
-        fold_splits: list,
-        dir: str,
-        device: torch.device = DEVICE,
-        show_info: bool = True
-) -> tuple:
-    """
-    Hyperparameter tuning for ARGA/ARVGA model using k-fold cross-validation on edges
-    
-    Parameters
-    ----------
-        data: PyG Data object containing x and edge_index (train + val edges)
-        param_grid: dictionary of hyperparameters to search over
-        fold_splits: list of dictionaries containing train_edge_index, val_pos_edge_index, val_neg_edge_index for each fold
-        dir: directory to save the best model and its info
-        device: torch.device object indicating the device to use ('cuda' or 'cpu')
-        show_info: whether to print training information during training
-    
-    Returns
-    -------
-        best_model: trained ARGA/ARVGA model with best performance on composite score across all folds and hyperparameter combinations
-        best_params: hyperparameters corresponding to best_model
-        dir: directory where best model and info are saved
-    """
-    
-    keys = list(param_grid.keys())
-    combinations = list(itertools.product(*param_grid.values()))
-    num_combinations = len(combinations)
-
-    start_time = datetime.now()
-    print(f"Starting ARVGA hyperparameter tuning at {start_time.strftime('%Y-%m-%d %H:%M:%S')}")
-
-    print(f"Total hyperparameter combinations to evaluate: {num_combinations}")
-
-    best_model = None
-    best_params = None
-    best_composite_score = -np.inf
-    best_metrics = None
-
-
-    pct_complete = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}
-    for idx, combination in enumerate(combinations):
-        params = dict(zip(keys, combination))
-
-        percentage_complete = (idx + 1) / num_combinations * 100
-        if percentage_complete >= min(pct_complete):
-            print(f"{percentage_complete:.0f}% complete")
-            pct_complete.remove(min(pct_complete))
-
-
-        model_results = [] # results for each fold
-
-        for fold_num, fold_split in enumerate(fold_splits):
-            if params['variational']:
-                model = ARVGA(
-                    in_dim=data.num_features,
-                    hidden_dim=params['hidden_dim'],
-                    latent_dim=params['latent_dim'],
-                    variational=True,
-                    heads= params['heads'],
-                    discriminator_hidden_dim=params['discriminator_hidden_dim'],
-                    dropout=params['dropout']
-                )
-            else:
-                model = ARGA(
-                    in_dim=data.num_features,
-                    hidden_dim=params['hidden_dim'],
-                    latent_dim=params['latent_dim'],
-                    variational=False,
-                    heads=params['heads'],
-                    discriminator_hidden_dim=params['discriminator_hidden_dim'],
-                    dropout=params['dropout']
-                )
-
-            # Train the model on the current fold
-            model, history = train_arvga(
-                model=model,
-                data=data,
-                fold_split=fold_split,
-                epochs=150,
-                lr_encoder=params['lr_encoder'],
-                lr_discriminator=params['lr_discriminator'],
-                device=device,
-                show_info=show_info
-            )
-
-            fold_auc = max(history['val_auc'])
-            fold_ap = max(history['val_ap'])
-            model_results.append({
-                'best_auc': fold_auc,
-                'best_ap': fold_ap
-            })
-        
-        mean_auc = np.mean([result['best_auc'] for result in model_results])
-        mean_ap = np.mean([result['best_ap'] for result in model_results])
-
-        composite_score = 0.25 * mean_auc + 0.75 * mean_ap
-
-        if composite_score > best_composite_score:
-            best_model = model
-            best_composite_score = composite_score
-            best_metrics = {
-                'mean_auc': mean_auc,
-                'std_auc': np.std([result['best_auc'] for result in model_results]),
-                'mean_ap': mean_ap,
-                'std_ap': np.std([result['best_ap'] for result in model_results])
-            }
-            best_params = params
-    
-    tuning_time = datetime.now() - start_time
-    mins, secs = divmod(tuning_time.total_seconds(), 60)
-    tuning_time = f"{int(mins)} minutes and {int(secs)} seconds"
-    print(f"Time taken: {tuning_time}")
-    # print best hyperparameters and metrics
-    print(f"Best hyperparameters: {best_params}")
-    print(f"AUC: {best_metrics['mean_auc']:.4f} ± {best_metrics['std_auc']:.4f} | AP: {best_metrics['mean_ap']:.4f} ± {best_metrics['std_ap']:.4f}\n")
-
-
-    with open(dir + "INFO.txt", "a") as f:
-        f.write("\n--------- ARVGA ---------")
-        f.write(f"\n\nTime taken for hyperparameter tuning: {tuning_time}\n")
-        f.write(f"\n\nBest hyperparameters:\n")
-        for key, value in best_params.items():
-            f.write(f"{key}: {value}\n")
-
-        f.write("\n\nBest CV Scores:\n")
-        f.write(f"AUC: {best_metrics['mean_auc']:.4f} ± {best_metrics['std_auc']:.4f}\n")
-        f.write(f"AP: {best_metrics['mean_ap']:.4f} ± {best_metrics['std_ap']:.4f}\n")
-
-
-    torch.save(best_model.state_dict(), dir + "arvga_model.pt")
-    print(f"Best model and results saved to: {dir}")
-
-    return best_model, best_params, dir
