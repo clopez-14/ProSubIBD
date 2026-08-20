@@ -8,7 +8,99 @@ import numpy as np
 
 from ibd.config import set_seed, PROJECT_ROOT
 set_seed()
+
+def check_alignment(corrected_df, uncorrected_df, metadata_df):
+    """
+    Check if the data and metadata are aligned based on subject_id.
+
+    Parameters
+    ----------
+        corrected_df (pd.DataFrame):
+            DataFrame containing the batch-corrected data with subject_id as one of the columns.
+        uncorrected_df (pd.DataFrame):
+            DataFrame containing the uncorrected data with subject_id as one of the columns.
+        metadata_df (pd.DataFrame):
+            DataFrame containing the metadata with subject_id as one of the columns. 
     
+    Returns
+    -------
+        bool:
+            True if the data and metadata are aligned, False otherwise.
+    """
+
+    # check if number of samples match
+    if corrected_df.shape[0] != uncorrected_df.shape[0]:
+        raise ValueError(f"Number of samples in corrected data ({corrected_df.shape[0]}) does not match uncorrected data ({uncorrected_df.shape[0]}).")
+
+    if corrected_df.shape[0] != metadata_df.shape[0]:
+        raise ValueError(f"Number of samples in corrected data ({corrected_df.shape[0]}) does not match metadata ({metadata_df.shape[0]}).")
+
+    if not (corrected_df['subject_id'].values == uncorrected_df['subject_id'].values).all():
+        raise ValueError("Subject IDs in corrected data do not match those in uncorrected data.")
+
+    if not (corrected_df['subject_id'].values == metadata_df['subject_id'].values).all():
+        raise ValueError("Subject IDs in corrected data do not match those in metadata.")
+
+    if not (uncorrected_df['subject_id'].values == metadata_df['subject_id'].values).all():
+        raise ValueError("Subject IDs in uncorrected data do not match those in metadata.")
+
+    # check features of corrected and uncorrected data match
+    corrected_features = corrected_df.drop(columns=['subject_id']).columns
+    uncorrected_features = uncorrected_df.drop(columns=['subject_id']).columns
+    if not (corrected_features == uncorrected_features).all():
+        raise ValueError("Features in corrected data do not match those in uncorrected data.")
+
+    return True
+
+def prepare_data(dataset: str, disease: str):
+    """
+    Prepare the data for the specified dataset and disease.
+
+    Parameters
+    ----------
+    dataset (str): The source of the data ('ibdome' or 'ukbb').
+    disease (str): The disease to filter by ('CD' or 'UC').
+
+    Returns
+    -------
+    tuple: A tuple containing the ComBat-corrected features, Uncorrected features, list of protein names, batch labels
+    """
+    if dataset == 'ibdome':
+        data_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed"
+
+    else:
+        raise ValueError("Invalid dataset. Choices: 'ibdome'.")
+
+    print(f"Loading ComBat-corrected and Uncorrected data for {dataset} | {disease}")
+
+    combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
+    uncorrected_df = pd.read_csv(data_dir / "inverse_normal_transformed.csv")
+
+    # check columns are the same
+    if not combat_df.columns.equals(uncorrected_df.columns):
+        raise ValueError("Columns of ComBat-corrected and Uncorrected dataframes do not match.")
+
+    metadata_df = load_metadata(dataset)
+
+    disease_metadata = metadata_df[metadata_df['disease'] == disease].copy()
+
+    combat_df = combat_df[combat_df['subject_id'].isin(disease_metadata['subject_id'])].copy()
+    uncorrected_df = uncorrected_df[uncorrected_df['subject_id'].isin(disease_metadata['subject_id'])].copy()
+
+    check_alignment(combat_df, uncorrected_df, disease_metadata)
+
+    batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1}
+    batch_labels = disease_metadata['dataset'].map(batch_mapping).values
+
+    ids = disease_metadata['subject_id'].values
+    proteins = combat_df.columns.tolist()[1:]  # exclude subject_id
+
+    combat_features = combat_df.drop(columns=['subject_id']).values
+    uncorrected_features = uncorrected_df.drop(columns=['subject_id']).values
+
+    print(f"Data extraction complete for {dataset} | {disease}")
+    return ids, combat_features, uncorrected_features, proteins, batch_labels
+
 def load_data(source: str, dataset: str, raw: bool) -> pd.DataFrame:
     """
     Load data from the specified source and dataset.
