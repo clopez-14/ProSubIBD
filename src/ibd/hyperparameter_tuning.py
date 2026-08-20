@@ -1,4 +1,4 @@
-from ibd.training import train, test
+from ibd.training import train_vgae, test_vgae
 from ibd.models import ProtVGAE, AttEncoder, DAEGC, ARVGA, ARGA, GATEncoder, GCNEncoder
 from ibd.config import SAVED_MODELS_DIR, SEED, set_seed, DEVICE
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
@@ -131,9 +131,9 @@ def run_fold(data: Data, fold_split: dict,
     for epoch in range(epochs):
         print(f"Epoch {epoch+1}/{epochs}") if show_info else None
         if isinstance(model, ProtVGAE):
-            loss, kl_loss, attn_weights = train(model=model, beta=beta, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
+            loss, kl_loss, attn_weights = train_vgae(model=model, beta=beta, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
         else:
-            loss, kl_loss = train(model=model, beta=beta, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
+            loss, kl_loss = train_vgae(model=model, beta=beta, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
             attn_weights = torch.tensor(0.0) # dummy value for non-ProtVGAE models to avoid errors when trying to save later
         print(f"Total Train Loss: {loss:.4f} | KL Loss: {kl_loss:.4f}") if show_info else None
 
@@ -144,9 +144,9 @@ def run_fold(data: Data, fold_split: dict,
 
 
         if isinstance(model, ProtVGAE):
-            val_auc, val_ap, z_val, attn_weights_val = test(model, test_data=test_data)
+            val_auc, val_ap, z_val, attn_weights_val = test_vgae(model, test_data=test_data)
         else:
-            val_auc, val_ap, z_val = test(model, test_data=test_data)
+            val_auc, val_ap, z_val = test_vgae(model, test_data=test_data)
             attn_weights_val = torch.tensor(0.0) # dummy value for non-ProtVGAE models to avoid errors when trying to save later
 
         print(f"Validation AUC: {val_auc:.4f} | Validation AP: {val_ap:.4f}") if show_info else None

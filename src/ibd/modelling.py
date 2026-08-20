@@ -1,10 +1,10 @@
 from ibd.daegc_phases import run_daegc_pipeline
 from ibd.models import DAEGC
 from ibd.utils import intrinsic_metrics
-from ibd.config import set_seed, get_device
+from ibd.config import set_seed, DEVICE
 
 from ibd.hyperparameter_tuning import vgae_tuning, daegc_tuning, arvga_tuning
-from ibd.training import test
+from ibd.training import test_vgae, train_vgae
 from ibd.clustering_algorithms import kmeans_tuning, hdbscan_tuning, ward_tuning, rank_models, weighted_coassociation_matrix
 
 
@@ -31,8 +31,7 @@ def run_vgae(train_data: Data,
              train_fold_splits: list,
              test_data: Data,
         param_grid: dict,
-        results_dir: str,
-        device: torch.device):
+        results_dir: str):
     """
     Run VGAE model on the specified dataset and disease subset.
 
@@ -60,12 +59,11 @@ def run_vgae(train_data: Data,
     best_model, best_params, _, _, _ = vgae_tuning(data=train_data,
                                                    param_grid=param_grid,
                                                    fold_splits=train_fold_splits,
-                                                    device=device, 
                                                     show_info=False, save_models=False, dir=results_dir)
 
     # test the best model on the test set
     print(f"Testing best model on test set...")
-    test_auc, test_ap, test_z, test_attn_weights = test(test_data=test_data, model=best_model, device=device)
+    test_auc, test_ap, test_z, test_attn_weights = test_vgae(test_data=test_data, model=best_model)
 
     print(f"Test AUC: {test_auc:.4f} | Test AP: {test_ap:.4f}")
 
@@ -97,8 +95,7 @@ def run_arvga(train_data,
               train_fold_splits,
                test_data,
                  param_grid: dict,
-                 results_dir: str,
-                 device: torch.device):
+                 results_dir: str):
     """
     Run ARVGA model on the specified dataset and disease subset.
 
@@ -127,7 +124,6 @@ def run_arvga(train_data,
         param_grid=param_grid,
         fold_splits=train_fold_splits,
         dir=results_dir,
-        device=device,
         show_info=False
     )
 
@@ -139,7 +135,7 @@ def run_arvga(train_data,
         neg_logits = best_model.decoder(z_test, test_data.neg_edge_label_index)
 
         logits = torch.cat([pos_logits, neg_logits], dim=0)
-        labels = torch.cat([torch.ones(pos_logits.size(0)), torch.zeros(neg_logits.size(0))], dim=0).to(device)
+        labels = torch.cat([torch.ones(pos_logits.size(0)), torch.zeros(neg_logits.size(0))], dim=0).to(DEVICE)
 
     test_auc = roc_auc_score(labels.cpu().numpy(), logits.cpu().numpy())
     test_ap = average_precision_score(labels.cpu().numpy(), logits.cpu().numpy())
@@ -166,8 +162,7 @@ def run_daegc(train_data,
               train_fold_splits, 
               test_data, 
               param_grid: dict,
-              results_dir: str,
-              device: torch.device):
+              results_dir: str):
     """
     Run DAEGC model on the specified dataset and disease subset.
 
@@ -194,7 +189,6 @@ def run_daegc(train_data,
         data=train_data,
         fold_splits=train_fold_splits,
         param_grid=param_grid,
-        device=get_device(),
         show_info=False,
         dir = results_dir)
     
@@ -206,7 +200,7 @@ def run_daegc(train_data,
         neg_logits = best_model.decoder(z_test, test_data.neg_edge_label_index)
 
         logits = torch.cat([pos_logits, neg_logits], dim=0)
-        labels = torch.cat([torch.ones(pos_logits.size(0)), torch.zeros(neg_logits.size(0))], dim=0).to(device)
+        labels = torch.cat([torch.ones(pos_logits.size(0)), torch.zeros(neg_logits.size(0))], dim=0).to(DEVICE)
 
     test_auc = roc_auc_score(labels.cpu().numpy(), logits.cpu().numpy())
     test_ap = average_precision_score(labels.cpu().numpy(), logits.cpu().numpy())
@@ -384,6 +378,37 @@ def run_ward(latent_space: np.ndarray,
 
     return ward_labels
 
+def three_clustering(latent_space: np.ndarray, show_info: bool):
+    """
+    Run k-means, HDBSCAN, and Ward's clustering on the latent space and return the cluster assignments.
+
+    Parameters
+    ----------
+        latent_space : np.ndarray
+            The latent space representations of the data points.
+        show_info : bool
+            Whether to print information about the clustering process.
+
+    Returns
+    -------
+        kmeans_labels : np.ndarray
+            The cluster assignments from k-means clustering.
+        hdbscan_labels : np.ndarray
+            The cluster assignments from HDBSCAN clustering.
+        ward_labels : np.ndarray
+            The cluster assignments from Ward's hierarchical clustering.
+    """
+    print(f"Running three clustering algorithms on the latent space...")
+
+    print(f"k-means...")
+    kmeans_labels = run_kmeans(latent_space, show_info)
+    print(f"HDBSCAN...")
+    hdbscan_labels, soft_labels = run_hdbscan(latent_space, show_info)
+    print(f"Ward...")
+    ward_labels = run_ward(latent_space, show_info)
+
+    return kmeans_labels, hdbscan_labels, ward_labels
+
 
 def construct_latent_space_label_dict(dir, has_daegc=True):
     """
@@ -400,7 +425,7 @@ def construct_latent_space_label_dict(dir, has_daegc=True):
 
     model_names = list(latent_spaces.keys())
 
-    labels_df = pd.read_csv(dir + "model_labels.csv")
+    labels_df = pd.read_csv(dir / "model_labels.csv")
 
     # label_df columns should have model_kmeans, model_hdbscan, model_ward
     labels = {}
