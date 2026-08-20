@@ -3,7 +3,7 @@ from torch_geometric.data import Data
 
 from torch_geometric.nn import VGAE
 
-from ibd.config import set_seed
+from ibd.config import set_seed, DEVICE, SEED
 
 from ibd.models import ProtVGAE
 
@@ -12,25 +12,22 @@ set_seed()
 def train(model: torch.nn.Module,
           beta: float,
           optimizer: torch.optim.Optimizer,
-          train_data: Data,
-          device: torch.device) -> tuple:
+          train_data: Data) -> tuple:
     """
     Single training step (epoch) for GAE/VGAE model.
 
     Parameters:
     model (torch.nn.Module): GAE or VGAE model to train.
-    is_vgae (bool): Whether the model is a VGAE (True) or GAE (False).
+    beta (float): Weight for KL divergence loss (0.0 for GAE).
     optimizer (torch.optim.Optimizer): Optimizer for updating model parameters.
     train_data (Data): PyTorch Geometric Data object containing training edges and node features.
-    decoder_loss (bool): Whether to compute decoder loss (reconstruction of node features) for debugging purposes.
-
 
     Returns:
     tuple: Tuple containing total training loss (recon + KL (0.0 for GAE)) and KL divergence loss (0.0 for GAE).
     """
 
-    model = model.to(device)
-    train_data = train_data.to(device)
+    model = model.to(DEVICE)
+    train_data = train_data.to(DEVICE)
 
     model.train()
     optimizer.zero_grad()
@@ -63,20 +60,19 @@ def train(model: torch.nn.Module,
         return loss.item(), kl_loss.item() 
 
 
-def test(model: torch.nn.Module, test_data: Data, device:torch.device) -> tuple:
+def test(model: torch.nn.Module, test_data: Data) -> tuple:
     """
     Evaluate the model on the test set and compute AUC and AP.
 
     Parameters:
     model (torch.nn.Module): Trained GAE or VGAE model to evaluate.
-    device (torch.device): Device to use for evaluation.
     test_data (Data): PyTorch Geometric Data object containing test edges and node features.
 
     Returns:
     tuple: Tuple containing test AUC and test AP.
     """
-    model.to(device)
-    test_data = test_data.to(device)
+    model.to(DEVICE)
+    test_data = test_data.to(DEVICE)
 
     model.eval()
     

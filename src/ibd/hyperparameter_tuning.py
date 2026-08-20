@@ -23,7 +23,7 @@ import os
 
 set_seed()
 
-def get_cv_edge_splits(data: Data, device: torch.device, n_folds: int = 5, random_state: int = SEED, show_info: bool = False) -> list:
+def get_cv_edge_splits(data: Data, n_folds: int = 5, show_info: bool = False) -> list:
     """
     Generate k disjoint edge splits for cross-validation given data containing x, edge_index for train and validation
 
@@ -45,11 +45,14 @@ def get_cv_edge_splits(data: Data, device: torch.device, n_folds: int = 5, rando
 
     # work with undirected edges 
     mask = edge_index[0] < edge_index[1]
-    edges = edge_index[:, mask].T.cpu().numpy() if device == torch.device('cuda') else edge_index[:, mask].T.numpy() # shape [num_edges, 2]
+    if DEVICE == torch.device('cuda'):
+        edges = edge_index[:, mask].T.cpu().numpy() # shape [num_edges, 2]
+    else:
+        edges = edge_index[:, mask].T.numpy() # shape [num_edges, 2]
     num_nodes = data.num_nodes
 
     # Shuffle edges
-    kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
+    kf = KFold(n_splits=n_folds, shuffle=True, random_state=SEED)
     folds = []
 
     for train_idx, val_idx in kf.split(edges):
@@ -84,7 +87,7 @@ def get_cv_edge_splits(data: Data, device: torch.device, n_folds: int = 5, rando
     return folds
 
 # hyperparameter tuning for (V)GAE
-def run_fold(data: Data, device: torch.device, fold_split: dict,
+def run_fold(data: Data, fold_split: dict,
             model: torch.nn.Module, beta: float, optimizer: torch.optim.Optimizer,
             epochs: int,
             patience: int = 20,
@@ -128,9 +131,9 @@ def run_fold(data: Data, device: torch.device, fold_split: dict,
     for epoch in range(epochs):
         print(f"Epoch {epoch+1}/{epochs}") if show_info else None
         if isinstance(model, ProtVGAE):
-            loss, kl_loss, attn_weights = train(model=model, beta=beta, device=device, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
+            loss, kl_loss, attn_weights = train(model=model, beta=beta, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
         else:
-            loss, kl_loss = train(model=model, beta=beta, device=device, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
+            loss, kl_loss = train(model=model, beta=beta, optimizer=optimizer, train_data=Data(x=x, edge_index=train_edge_index))
             attn_weights = torch.tensor(0.0) # dummy value for non-ProtVGAE models to avoid errors when trying to save later
         print(f"Total Train Loss: {loss:.4f} | KL Loss: {kl_loss:.4f}") if show_info else None
 
@@ -141,9 +144,9 @@ def run_fold(data: Data, device: torch.device, fold_split: dict,
 
 
         if isinstance(model, ProtVGAE):
-            val_auc, val_ap, z_val, attn_weights_val = test(model, device=device, test_data=test_data)
+            val_auc, val_ap, z_val, attn_weights_val = test(model, test_data=test_data)
         else:
-            val_auc, val_ap, z_val = test(model, device=device, test_data=test_data)
+            val_auc, val_ap, z_val = test(model, test_data=test_data)
             attn_weights_val = torch.tensor(0.0) # dummy value for non-ProtVGAE models to avoid errors when trying to save later
 
         print(f"Validation AUC: {val_auc:.4f} | Validation AP: {val_ap:.4f}") if show_info else None
@@ -195,7 +198,6 @@ def run_fold(data: Data, device: torch.device, fold_split: dict,
 def vgae_tuning(data: Data,
                 param_grid: dict,
                 fold_splits: list,
-                device: torch.device,
                 show_info: bool = False,
                 save_models: bool = True,
                 dir: str = SAVED_MODELS_DIR
@@ -297,12 +299,11 @@ def vgae_tuning(data: Data,
                                  dropout=params['dropout'],
                                  variational=params['variational'])
             model = ProtVGAE(encoder=encoder, decoder=None, variational=params['variational'])
-            model = model.to(device)
+            model = model.to(DEVICE)
             
             optimizer = torch.optim.Adam(model.parameters(), lr=params['lr']) 
 
             fold_metrics, z, attn_weights, attn_weights_val = run_fold(data=data,
-                                       device=device, 
                                        fold_split=fold, 
                                        model=model, 
                                        beta=params['beta'],
@@ -410,7 +411,6 @@ def train_arvga(model: torch.nn.Module,
                 epochs: int,
                 lr_encoder: float,
                 lr_discriminator: float,
-                device: torch.device = DEVICE,
                 show_info: bool = False
                 ) -> tuple:
     """
@@ -439,12 +439,12 @@ def train_arvga(model: torch.nn.Module,
     val_pos_edge_index = fold_split['val_pos_edge_index']
     val_neg_edge_index = fold_split['val_neg_edge_index']
 
-    model = model.to(device)
-    data = data.to(device)
+    model = model.to(DEVICE)
+    data = data.to(DEVICE)
 
-    train_edge_index = train_edge_index.to(device)
-    val_pos_edge_index = val_pos_edge_index.to(device)
-    val_neg_edge_index = val_neg_edge_index.to(device)
+    train_edge_index = train_edge_index.to(DEVICE)
+    val_pos_edge_index = val_pos_edge_index.to(DEVICE)
+    val_neg_edge_index = val_neg_edge_index.to(DEVICE)
 
     x = data.x
     num_nodes = data.num_nodes
@@ -569,7 +569,6 @@ def arvga_tuning(
         param_grid: dict,
         fold_splits: list,
         dir: str,
-        device: torch.device = DEVICE,
         show_info: bool = True
 ) -> tuple:
     """
@@ -648,7 +647,6 @@ def arvga_tuning(
                 epochs=150,
                 lr_encoder=params['lr_encoder'],
                 lr_discriminator=params['lr_discriminator'],
-                device=device,
                 show_info=show_info
             )
 
@@ -708,8 +706,7 @@ def run_pretrain_fold(model: DAEGC,
                        optimizer: torch.optim.Optimizer,
                        pretrain_epochs: int,
                        patience: int,
-                       show_info: bool,
-                       device: torch.device):
+                       show_info: bool):
     """
     Tune DAEGC model's GAT layer hyperparameters using pretraining with validation
 
@@ -730,14 +727,14 @@ def run_pretrain_fold(model: DAEGC,
     """
 
     # Use only features, num_nodes and edge_index_M from full data for pretraining and validation
-    x = data.x.to(device)
+    x = data.x.to(DEVICE)
     num_nodes = data.num_nodes
-    edge_index_M = data.edge_index_M.to(device)
+    edge_index_M = data.edge_index_M.to(DEVICE)
 
     # get train and validation edges from folds
-    train_edge_index = fold_split['train_edge_index'].to(device)
-    val_pos_edge_index = fold_split['val_pos_edge_index'].to(device)
-    val_neg_edge_index = fold_split['val_neg_edge_index'].to(device)
+    train_edge_index = fold_split['train_edge_index'].to(DEVICE)
+    val_pos_edge_index = fold_split['val_pos_edge_index'].to(DEVICE)
+    val_neg_edge_index = fold_split['val_neg_edge_index'].to(DEVICE)
 
     train_data = Data(x=x, edge_index=train_edge_index, num_nodes=num_nodes)
 
@@ -798,7 +795,6 @@ def daegc_tuning(
         data: Data,
         param_grid: dict,
         fold_splits: list,
-        device: torch.device = DEVICE,
         show_info: bool = False,
         dir: str = SAVED_MODELS_DIR
 ):
@@ -895,7 +891,7 @@ def daegc_tuning(
                 n_clusters=params['n_clusters'],
                 heads=params['heads'],
                 dropout=params['dropout']
-            ).to(device)
+            ).to(DEVICE)
 
             optimizer = torch.optim.Adam(model.parameters(), lr=params['pretrain_lr'])
 
@@ -906,8 +902,7 @@ def daegc_tuning(
                 optimizer=optimizer,
                 pretrain_epochs=150,
                 patience=20,
-                show_info=False,
-                device=device
+                show_info=False
             )
 
             print(f"{fold_metrics}\n") if show_info else None
@@ -925,8 +920,7 @@ def daegc_tuning(
         # Take model and run phases 2-4 to get final training silhouette score 
         initial_labels = initialize_centroids(model=model, 
                                                 data=data,
-                                                n_clusters=params['n_clusters'], 
-                                                device=device)
+                                                n_clusters=params['n_clusters'])
         
         finetune_history = finetune(
             model=model,
@@ -937,8 +931,7 @@ def daegc_tuning(
             beta=params['beta'],
             update_interval = 5,
             convergence_delta= 0.001,
-            patience=20,
-            device=device,
+            patience=20
         )
 
         labels, z_np, q_np = get_clusters(model=model, data=data)

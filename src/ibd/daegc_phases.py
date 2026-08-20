@@ -1,4 +1,4 @@
-from ibd.config import set_seed, get_device, SEED
+from ibd.config import set_seed, SEED, DEVICE
 from ibd.models import DAEGC
 
 # External imports
@@ -42,8 +42,7 @@ def target_distribution(q: torch.Tensor) -> torch.Tensor:
 def pretrain_gat(model: DAEGC, 
                  data: Data, # includes x, edge_index, edge_index_M
                  epochs: int,
-                 lr: float,
-                 device: torch.device) -> dict:
+                 lr: float) -> dict:
     """
     Pretrain the GAT encoder using reconstruction loss only.
 
@@ -71,9 +70,9 @@ def pretrain_gat(model: DAEGC,
         Dictionary containing reconstruction losses for each epoch.
     """
 
-    x = data.x.to(device)
-    edge_index = data.edge_index.to(device)
-    edge_index_M = data.edge_index_M.to(device)
+    x = data.x.to(DEVICE)
+    edge_index = data.edge_index.to(DEVICE)
+    edge_index_M = data.edge_index_M.to(DEVICE)
     num_nodes = data.num_nodes
 
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
@@ -100,8 +99,7 @@ def pretrain_gat(model: DAEGC,
 # Phase 2: Initialize cluster centroids with Kmeans and fine-tune the model with clustering loss
 def initialize_centroids(model: DAEGC,
                         data: Data,
-                        n_clusters: int,
-                        device: torch.device) -> dict:
+                        n_clusters: int) -> dict:
     """
     Initialize cluster centroids with K-means.
 
@@ -125,9 +123,9 @@ def initialize_centroids(model: DAEGC,
     """
 
 
-    x = data.x.to(device)
-    edge_index = data.edge_index.to(device)
-    edge_index_M = data.edge_index_M.to(device)
+    x = data.x.to(DEVICE)
+    edge_index = data.edge_index.to(DEVICE)
+    edge_index_M = data.edge_index_M.to(DEVICE)
 
     model.eval()
 
@@ -160,8 +158,7 @@ def finetune(model: torch.nn.Module,
                     beta: float, # weight for KL divergence loss
                     update_interval: int, # how often to update the target distribution P
                     convergence_delta: float, # threshold for convergence based on label change
-                    patience: int,
-                   device: torch.device,) -> dict:
+                    patience: int) -> dict:
     """
     Fine-tune the DAEGC model with clustering loss.
 
@@ -205,10 +202,10 @@ def finetune(model: torch.nn.Module,
     history : dict
         Dictionary containing per-epoch reconstruction loss, kl loss, silhouette and delta (label change) for each epoch.
     """
-    model.to(device)
-    x = data.x.to(device)
-    edge_index = data.edge_index.to(device)
-    edge_index_M = data.edge_index_M.to(device)
+    model.to(DEVICE)
+    x = data.x.to(DEVICE)
+    edge_index = data.edge_index.to(DEVICE)
+    edge_index_M = data.edge_index_M.to(DEVICE)
     num_nodes = data.num_nodes
 
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
@@ -346,9 +343,9 @@ def get_clusters(
     # print("="*50)
 
 
-    x = data.x.to(get_device())
-    edge_index = data.edge_index.to(get_device())
-    edge_index_M = data.edge_index_M.to(get_device())
+    x = data.x.to(DEVICE)
+    edge_index = data.edge_index.to(DEVICE)
+    edge_index_M = data.edge_index_M.to(DEVICE)
 
     model.eval()
     with torch.no_grad():
@@ -383,10 +380,7 @@ def run_daegc_pipeline(
         beta: float,
         update_interval: int,
         convergence_delta: float,
-        patience: int,
-
-        # Other
-        device: torch.device = get_device()) -> tuple:
+        patience: int) -> tuple:
     
     """
     Full pipeline for DAEGC clustering, including pretraining, fine-tuning, and extracting final cluster assignments.
@@ -440,16 +434,14 @@ def run_daegc_pipeline(
     pretrain_model = pretrain_gat(model, 
                                      data, 
                                      epochs=pretrain_epochs, 
-                                     lr=pretrain_lr, 
-                                     device=device)
+                                     lr=pretrain_lr)
 
     model = pretrain_model  # Use the pretrained model for the next phases
 
     # Phase 2: Initialize cluster centroids with K-means
     initial_labels = initialize_centroids(model=model,
                                           data=data,
-                                        n_clusters=n_clusters,
-                                        device=device)    
+                                        n_clusters=n_clusters)    
     
 
     # Phase 3: Fine-tuning
@@ -461,8 +453,7 @@ def run_daegc_pipeline(
                                       beta=beta,
                                       update_interval=update_interval,
                                       convergence_delta=convergence_delta,
-                                      patience=patience,
-                                      device=device)
+                                      patience=patience)
     
     model = finetune_model  # Use the fine-tuned model for the next phase
 
