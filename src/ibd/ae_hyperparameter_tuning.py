@@ -8,6 +8,7 @@ import numpy as np
 import itertools
 
 import optuna
+optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 set_seed()
 
@@ -184,8 +185,11 @@ def optuna_tuning(
         show_info: bool = False
 ): 
     objective = make_objective(model_type, fold_loaders, n_batches, input_dim, epochs, patience, show_info)
-    study = optuna.create_study(direction='minimize', sampler=optuna.samplers.TPESampler(seed=SEED))
-    study.optimize(objective, n_trials=n_trials)
+    study = optuna.create_study(study_name=f"{model_type}_hyperparameter_tuning",
+                                direction='minimize',
+                                sampler=optuna.samplers.TPESampler(seed=SEED))
+    
+    study.optimize(objective, n_trials=n_trials, show_progress_bar=True)
 
     best_trial = study.best_trial
     best_params = best_trial.params
