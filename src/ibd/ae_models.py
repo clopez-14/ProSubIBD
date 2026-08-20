@@ -50,9 +50,17 @@ class AE(nn.Module):
         self.decoder = nn.Sequential(*decoder_layers)
 
     def forward(self, x):
-        z = self.encoder(x)
-        x_reconstructed = self.decoder(z)
+        z = self.encode(x)
+        x_reconstructed = self.decode(z)
         return x_reconstructed, z
+
+    def encode(self, x):
+        z = self.encoder(x)
+        return z
+
+    def decode(self, z):
+        x_reconstructed = self.decoder(z)
+        return x_reconstructed
 
     def loss(self, x, x_reconstructed):
         return F.mse_loss(x_reconstructed, x, reduction='mean')
@@ -118,12 +126,20 @@ class VAE(nn.Module):
         return mu + eps * std
 
     def forward(self, x):
+        mu, logvar = self.encode(x)
+        z = self.reparameterize(mu, logvar)
+        x_reconstructed = self.decode(z)
+        return x_reconstructed, mu, logvar, z
+
+    def encode(self, x):
         h = self.encoder(x)
         mu = self.fc_mu(h)
         logvar = self.fc_logvar(h)
-        z = self.reparameterize(mu, logvar)
+        return mu, logvar
+
+    def decode(self, z):
         x_reconstructed = self.decoder(z)
-        return x_reconstructed, mu, logvar, z
+        return x_reconstructed
 
     def recon_loss(self, x, x_reconstructed):
         # mean over batch and feature dimensions
