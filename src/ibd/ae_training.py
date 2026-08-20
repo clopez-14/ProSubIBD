@@ -10,7 +10,7 @@ import numpy as np
 
 set_seed()
 
-def get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=1.0, noise_factor=0.3, n_batches=None):
+def get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=1.0, noise_factor=0.3, n_batches=None, mmd_weight=1.0):
     """
     Get the specified autoencoder model (AE, DAE, VAE, DEC).
 
@@ -46,7 +46,7 @@ def get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=1.0,
     elif model_type == 'BetaVAE':
         model = BetaVAE(input_dim, hidden_dims, latent_dim, dropout, beta=beta).to(DEVICE)
     elif model_type == 'BatchVAE':
-        model = BatchVAE(input_dim, hidden_dims, latent_dim, n_batches, dropout, beta=beta).to(DEVICE)
+        model = BatchVAE(input_dim, hidden_dims, latent_dim, n_batches, dropout, beta=beta, mmd_weight=mmd_weight).to(DEVICE)
     else:
         raise ValueError(f"Invalid model_type: {model_type}. Choose from 'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'.")
 
@@ -78,6 +78,7 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
     n_samples = 0
     recon_loss_total = 0.0
     kl_loss_total = 0.0
+    mmd_loss_total = 0.0  # For BatchVAE
 
     context = torch.enable_grad() if is_training else torch.no_grad()
     with context:
@@ -91,7 +92,8 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
                     optimizer.zero_grad()
 
                 x_reconstructed, mu, logvar, z = model(xb, bb)
-                loss, recon_loss, kl_loss = model.loss(xb, x_reconstructed, mu, logvar)
+                batch_labels = bb.argmax(dim=1).cpu().numpy()  # Convert one-hot to class labels for AUC calculation
+                loss, recon_loss, kl_loss, mmd_loss = model.loss(xb, x_reconstructed, mu, logvar, batch_labels=batch_labels)
 
                 # add penalty if latent space predicts batch
 
@@ -103,6 +105,7 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
                 n_samples += xb.size(0)
                 recon_loss_total += recon_loss.item() * xb.size(0)
                 kl_loss_total += kl_loss.item() * xb.size(0) 
+                mmd_loss_total += mmd_loss.item() * xb.size(0)
 
         else:
             for xb, _ in data_loader:
@@ -138,10 +141,14 @@ def run_epoch(model, data_loader, optimizer, is_training=True):
     if isinstance(model, (VAE, BetaVAE)):
         mean_recon_loss = recon_loss_total / n_samples if n_samples > 0 else 0
         mean_kl_loss = kl_loss_total / n_samples if n_samples > 0 else 0
-        return mean_loss, mean_recon_loss, mean_kl_loss
+        if isinstance(model, BatchVAE):
+            mean_mmd_loss = mmd_loss_total / n_samples if n_samples > 0 else 0
+            return mean_loss, mean_recon_loss, mean_kl_loss, mean_mmd_loss
+        else:
+            return mean_loss, mean_recon_loss, mean_kl_loss, None
 
     else:
-        return mean_loss, None, None  # For AE and DAE, return None for recon_loss and kl_loss
+        return mean_loss, None, None, None  # For AE and DAE, return None for recon_loss and kl_loss
 
 def train_model(
         model_type: str,
@@ -153,6 +160,7 @@ def train_model(
         lr,
         beta,
         noise_factor,
+        mmd_weight=1.0,
         n_batches=None,
         epochs = 100,
         patience = 10,
@@ -203,7 +211,7 @@ def train_model(
         # different folds should have different seeds to ensure different initializations
         torch.manual_seed(SEED + fold_idx)
         np.random.seed(SEED + fold_idx)
-        model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
+        model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches, mmd_weight=mmd_weight)
         optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
         patience_counter = 0
@@ -214,8 +222,8 @@ def train_model(
             print(f"Training on fold {fold_idx + 1}/{len(fold_loaders)}")
 
         for epoch in range(epochs):
-            train_loss, train_recon_loss, train_kl_loss = run_epoch(model, train_loader, optimizer, is_training=True)
-            val_loss, val_recon_loss, val_kl_loss = run_epoch(model, val_loader, optimizer, is_training=False)
+            train_loss, train_recon_loss, train_kl_loss, train_mmd_loss = run_epoch(model, train_loader, optimizer, is_training=True)
+            val_loss, val_recon_loss, val_kl_loss, val_mmd_loss = run_epoch(model, val_loader, optimizer, is_training=False)
 
             if val_loss < best_val_loss_fold:
                 best_val_loss_fold = val_loss
@@ -258,7 +266,7 @@ def train_model(
         print(f"5-Fold CV: Mean Validation Loss across folds: {mean_val_loss:.4f} +/- {std_val_loss:.4f}")
 
     # load the best model state from the fold with the lowest validation loss
-    best_model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
+    best_model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches, mmd_weight=mmd_weight)
     best_model.load_state_dict(fold_model_states[best_fold_idx])
     best_model.to(DEVICE)
 
@@ -325,6 +333,7 @@ def refit_final_model(
         beta,
         noise_factor,
         n_batches,
+        mmd_weight=1.0,
         epochs=100,
         lr=0.001,
         patience=10
@@ -350,6 +359,8 @@ def refit_final_model(
             Noise factor for DAE (only for DAE).
         n_batches (int):
             Number of unique batches (only for BatchVAE).
+        mmd_weight (float):
+            Weight for the MMD loss in the loss function (only for BatchVAE).
         fold_loaders (list):
             List of DataLoader objects for each fold in cross-validation.
         epochs (int):
@@ -368,7 +379,7 @@ def refit_final_model(
     torch.manual_seed(SEED) # needs local seed for each fold to ensure reproducibility
     np.random.seed(SEED)
 
-    model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches)
+    model = get_model(model_type, input_dim, hidden_dims, latent_dim, dropout, beta=beta, noise_factor=noise_factor, n_batches=n_batches, mmd_weight=mmd_weight)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)  
 
     model.train()
@@ -376,7 +387,7 @@ def refit_final_model(
     patience_counter = 0
     best_loss = float('inf')
     for epoch in range(epochs):
-        total_loss, recon_loss, kl_loss = run_epoch(model, trainval_loader, optimizer, is_training=True)
+        total_loss, recon_loss, kl_loss, mmd_loss = run_epoch(model, trainval_loader, optimizer, is_training=True)
 
         if total_loss < best_loss:
             best_loss = total_loss

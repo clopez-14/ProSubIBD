@@ -151,6 +151,20 @@ class BetaVAE(VAE):
         kl_loss = self.kl_loss(mu, logvar)
         return recon_loss + self.beta * kl_loss, recon_loss, kl_loss
 
+def gaussian_kernel_mmd(x, y, sigma=1.0):
+    """
+    Square MMD between two sets of latent points using RBF kernel.
+    """
+    def rbf_kernel(a, b, sigma):
+        dist = torch.cdist(a, b) ** 2
+        return torch.exp(-dist / (2 * sigma ** 2))
+
+    K_xx = rbf_kernel(x, x, sigma).mean()
+    K_yy = rbf_kernel(y, y, sigma).mean()
+    K_xy = rbf_kernel(x, y, sigma).mean()
+
+    mmd = K_xx + K_yy - 2 * K_xy
+    return mmd
 
 class BatchVAE(BetaVAE):
     """
@@ -158,7 +172,7 @@ class BatchVAE(BetaVAE):
     """
     def __init__(self, input_dim: int, hidden_dims: list, latent_dim: int,
                  n_batches: int,
-                dropout_rate: float, beta: float = 1.0):
+                dropout_rate: float, beta: float = 1.0, mmd_weight: float = 1.0):
         super(BatchVAE, self).__init__(input_dim, hidden_dims, latent_dim, dropout_rate, beta)
         # Initialize the base VAE components
         self.input_dim = input_dim
@@ -194,6 +208,8 @@ class BatchVAE(BetaVAE):
 
         # Encoder sees batch one-hot encoded information + input data
 
+        self.mmd_weight = mmd_weight  # weight for MMD loss in the total loss function
+
     def encode(self, x, batch_onehot):
         h = self.encoder(torch.cat([x, batch_onehot], dim=1))
         mu = self.fc_mu(h)
@@ -210,6 +226,33 @@ class BatchVAE(BetaVAE):
         z = self.reparameterize(mu, logvar)
         x_reconstructed = self.decode(z, batch_onehot)
         return x_reconstructed, mu, logvar, z
+
+    def loss(self, x, x_reconstructed, mu, logvar, batch_labels: np.ndarray):
+        recon_loss = self.recon_loss(x, x_reconstructed)
+        kl_loss = self.kl_loss(mu, logvar)
+
+        # Compute MMD loss between latent representations of different batches
+        mmd_loss = torch.tensor(0.0, device=x.device)
+        if self.mmd_weight > 0:
+            unique_batches = np.unique(batch_labels)
+            if len(unique_batches) > 1:
+                # mmd loss is computed between all pairs of batches
+                pair_mmds = []
+                for i in range(len(unique_batches)):
+                    for j in range(i + 1, len(unique_batches)):
+                        batch_i = unique_batches[i]
+                        batch_j = unique_batches[j]
+                        z_i = mu[batch_labels == batch_i]
+                        z_j = mu[batch_labels == batch_j]
+                        if len(z_i) > 0 and len(z_j) > 0:  # Ensure there are samples in both batches
+                            pair_mmds.append(gaussian_kernel_mmd(z_i, z_j))
+
+                if pair_mmds:
+                    mmd_loss = torch.mean(torch.stack(pair_mmds))
+
+        total_loss = recon_loss + self.beta * kl_loss + self.mmd_weight * mmd_loss
+        
+        return total_loss, recon_loss, kl_loss, mmd_loss
 
 class DEC(nn.Module):
     """

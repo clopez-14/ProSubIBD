@@ -32,12 +32,12 @@ def tune_hyperparameters(
     print(f"Total hyperparameter combinations to evaluate: {n_combinations}")
     pct_set = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}
 
-    for latent_dim, hidden_dims, dropout, lr, beta, noise_factor in combinations:
+    for latent_dim, hidden_dims, dropout, lr, beta, noise_factor, mmd_weight in combinations:
         if show_info:
-            pct_complete = (combinations.index((latent_dim, hidden_dims, dropout, lr, beta, noise_factor)) + 1) / n_combinations * 100
+            pct_complete = (combinations.index((latent_dim, hidden_dims, dropout, lr, beta, noise_factor, mmd_weight)) + 1) / n_combinations * 100
             if int(pct_complete) in pct_set:
-                print(f"Evaluating combination {combinations.index((latent_dim, hidden_dims, dropout, lr, beta, noise_factor)) + 1}/{n_combinations} ({pct_complete:.2f}% complete): "
-                    f"latent_dim={latent_dim}, hidden_dims={hidden_dims}, dropout={dropout}, lr={lr}, beta={beta}, noise_factor={noise_factor}")
+                print(f"Evaluating combination {combinations.index((latent_dim, hidden_dims, dropout, lr, beta, noise_factor, mmd_weight)) + 1}/{n_combinations} ({pct_complete:.2f}% complete): "
+                    f"latent_dim={latent_dim}, hidden_dims={hidden_dims}, dropout={dropout}, lr={lr}, beta={beta}, noise_factor={noise_factor}, mmd_weight={mmd_weight}")
                 pct_set.remove(int(pct_complete))
 
         # if final hidden layer is smaller than latent dim, skip
@@ -58,6 +58,7 @@ def tune_hyperparameters(
             lr=lr,
             beta=beta,
             noise_factor=noise_factor,
+            mmd_weight=mmd_weight,
             n_batches=n_batches,  # Assuming n_batches is not needed for this function
             epochs=epochs,
             patience=patience,
@@ -80,7 +81,8 @@ def tune_hyperparameters(
                 'dropout': dropout,
                 'lr': lr,
                 'beta': beta,
-                'noise_factor': noise_factor
+                'noise_factor': noise_factor,
+                'mmd_weight': mmd_weight
             }
             best_score_dict = {
                 'mean_val_loss': np.round(mean_val_loss, 4), # 4dp float
