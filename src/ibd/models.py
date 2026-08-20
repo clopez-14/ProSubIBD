@@ -76,10 +76,10 @@ class GCNEncoder(nn.Module):
 
         # final layer to latent space
         if self.variational:
-            self.conv_mu = GCNConv(prev_dim, latent_dim)
-            self.conv_logvar = GCNConv(prev_dim, latent_dim)
+            self.mu_layer = GCNConv(prev_dim, latent_dim)
+            self.logstd_layer = GCNConv(prev_dim, latent_dim)
         else:
-            self.final_conv = GCNConv(prev_dim, latent_dim)
+            self.z_layer = GCNConv(prev_dim, latent_dim)
 
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None) -> torch.Tensor:
@@ -87,11 +87,11 @@ class GCNEncoder(nn.Module):
         h = self.encoder(x, edge_index, edge_weight)
 
         if self.variational:
-            mu = self.conv_mu(h, edge_index, edge_weight)
-            logvar = self.conv_logvar(h, edge_index, edge_weight)
-            return mu, logvar
+            mu = self.mu_layer(h, edge_index, edge_weight)
+            logstd = self.logstd_layer(h, edge_index, edge_weight)
+            return mu, logstd
         else:
-            z = self.final_conv(h, edge_index, edge_weight)
+            z = self.z_layer(h, edge_index, edge_weight)
             return z
     
 # GATEncoder for GAE/VGAE
@@ -122,20 +122,20 @@ class GATEncoder(nn.Module):
 
         # final layer to latent space
         if self.variational:
-            self.conv_mu = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
-            self.conv_logvar = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
+            self.mu_layer = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
+            self.logstd_layer = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
         else:
-            self.final_conv = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
+            self.z_layer = GATConv(hidden_dims[0] * heads, latent_dim, heads=1, dropout=dropout, concat=False)
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None) -> torch.Tensor:
         h = self.encoder(x, edge_index, edge_weight)
 
         if self.variational:
-            mu = self.conv_mu(h, edge_index, edge_weight)
-            logvar = self.conv_logvar(h, edge_index, edge_weight)
-            return mu, logvar
+            mu = self.mu_layer(h, edge_index, edge_weight)
+            logstd = self.logstd_layer(h, edge_index, edge_weight)
+            return mu, logstd
         else:
-            z = self.final_conv(h, edge_index, edge_weight)
+            z = self.z_layer(h, edge_index, edge_weight)
             return z
 
 # Similar to CellVGAE implementation
@@ -144,118 +144,73 @@ class GATEncoder(nn.Module):
 class ProtVGAE(VGAE):
     """
     VGAE model with GAT encoder that returns attention weights for interpretability.
+
+    Inherits reparameterize, recon_loss, and kl_loss from VGAE class in PyG.
     """
     def __init__(self, encoder: nn.Module, decoder: nn.Module, variational: bool):
-        super(ProtVGAE, self).__init__(encoder, decoder= None) # use default inner product decoder for now
+        super().__init__(encoder, decoder=decoder) # PYG's VGAE class handles encoder and decoder
 
-        self.encoder = encoder
-        self.decoder = decoder if decoder is not None else InnerProductDecoder() # use default inner product decoder for now, can be changed to MLP later
         self.variational = variational
 
     def encode(self, x: torch.Tensor, edge_index: torch.Tensor):
+        """
+        attn_weights is a tuple of (hidden_attn_weight, mu_attn_weight, logstd_attn_weight) if variational=True
+        or (hidden_attn_weight, z_attn_weight) if variational=False
+        """
+
         if self.variational:
             self.__mu__, self.__logstd__, attn_weights = self.encoder(x, edge_index)
             z = self.reparametrize(self.__mu__, self.__logstd__)
         else:
             z, attn_weights = self.encoder(x, edge_index)
-        return z, attn_weights
-    
-    # def reparameterize(self, mu: torch.Tensor, logstd: torch.Tensor):
-    #     if self.training:
-    #         return mu + torch.randn_like(logstd) * torch.exp(logstd)
-    #     else:
-    #         return mu
-    
-    # def kl_loss(self, mu = None, logstd = None):
-    #     mu = self.__mu__ if mu is None else mu
-    #     logstd = self.__logstd__ if logstd is None else torch.clamp(logstd, max=MAX_LOGSTD) # clamp logstd to prevent numerical instability
-
-    #     kl_loss = -0.5 * torch.mean(
-    #         torch.sum(1 + 2*logstd - mu.pow(2) - logstd.exp()**2, dim=1))
-    #     return kl_loss
-    
-    # def recon_loss(self, z: torch.Tensor, pos_edge_index: torch.Tensor, neg_edge_index: torch.Tensor = None) -> tuple[torch.Tensor, torch.Tensor]:
-    #     pos_loss = -torch.log(
-    #         self.decoder(z, pos_edge_index, sigmoid=True) + EPS).mean()
-
-        
-    #     if neg_edge_index is None:
-    #         neg_edge_index = negative_sampling(pos_edge_index, z.size(0))
-
-
-    #     neg_loss = -torch.log(
-    #         1 - self.decoder(z, neg_edge_index, sigmoid=True) + EPS).mean()
-        
-    #     return pos_loss + neg_loss
+        return z, attn_weights 
 
 # encoder returning attention weights for interpretability 
 class AttEncoder(nn.Module):
-    def __init__(self, in_dim, hidden_dims, latent_dim, heads, dropout, concat, variational=True):
+    def __init__(self, in_dim, hidden_dims, latent_dim, heads, dropout, variational=True):
         super(AttEncoder, self).__init__()
-        # current implementation in model.py only has 1 hidden layer, here we allow for 1 or 2 hidden layers
-        if len(hidden_dims) not in [1, 2]:
-            raise ValueError("hidden_dims must be a list of 1 or 2 integers.")
 
         self.in_dim = in_dim
         self.num_hidden_layers = len(hidden_dims)
         self.heads = heads
         self.dropout = dropout
-        self.concat = concat
         self.variational = variational
 
-        self.hidden_layer1 = GATConv(in_dim, hidden_dims[0], heads=heads, dropout=dropout, concat=concat)
+        self.hidden_layers = nn.ModuleList()
 
-        if self.num_hidden_layers == 2:
-            self.hidden_layer2 = GATConv(hidden_dims[0] * heads if concat else hidden_dims[0], hidden_dims[1], heads=heads, dropout=dropout, concat=concat)
-            if variational:
-                self.mu_layer = GATConv(hidden_dims[1] * heads if concat else hidden_dims[1], latent_dim, heads=heads, dropout=dropout, concat=False)
-                self.logstd_layer = GATConv(hidden_dims[1] * heads if concat else hidden_dims[1], latent_dim, heads=heads, dropout=dropout, concat=False)
-            else:
-                self.z_layer = GATConv(hidden_dims[1] * heads if concat else hidden_dims[1], latent_dim, heads=heads, dropout=dropout, concat=False)
-        else:
-            # input to latent layer is from hidden_layer1
-            if variational:
-                self.mu_layer = GATConv(hidden_dims[0] * heads if concat else hidden_dims[0], latent_dim, heads=heads, dropout=dropout, concat=False)
-                self.logstd_layer = GATConv(hidden_dims[0] * heads if concat else hidden_dims[0], latent_dim, heads=heads, dropout=dropout, concat=False)
-            else:
-                self.z_layer = GATConv(hidden_dims[0] * heads if concat else hidden_dims[0], latent_dim, heads=heads, dropout=dropout, concat=False)
+        prev_dim = in_dim
+        for i, h_dim in enumerate(hidden_dims):
+            x_in = 'x' if i == 0 else f'x{i}'
+            x_out = f'x{i+1}'
+            self.hidden_layers.append(GATConv(prev_dim, h_dim, heads=heads, dropout=dropout, concat=True))
+            prev_dim = h_dim * heads # output dimension is hidden_dim * heads since concat=True
+
+        if self.variational:
+            self.mu_layer = GATConv(prev_dim, latent_dim, heads=heads, dropout=dropout, concat=False)
+            self.logstd_layer = GATConv(prev_dim, latent_dim, heads=heads, dropout=dropout, concat=False)
+        else: 
+            self.z_layer = GATConv(prev_dim, latent_dim, heads=heads, dropout=dropout, concat=False)
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor):
-        x1, attn_weights1= self.hidden_layer1(x, edge_index, return_attention_weights=True)
-        x1 = F.relu(x1)
-        x1 = F.dropout(x1, p=self.dropout, training=self.training)
+        hidden_attention_weights = []
 
-        if self.num_hidden_layers == 2:
-            x2, attn_weights2 = self.hidden_layer2(x1, edge_index, return_attention_weights=True)
-            x2 = F.relu(x2)
-            x2 = F.dropout(x2, p=self.dropout, training=self.training)
+        h = x
+        for layer in self.hidden_layers:
+            h, attn_weights = layer(h, edge_index, return_attention_weights=True)
+            hidden_attention_weights.append(attn_weights)
 
-            if self.variational:
-                mu, att_mu = self.mu_layer(x2, edge_index, return_attention_weights=True)
-                logstd, att_logstd= self.logstd_layer(x2, edge_index, return_attention_weights=True)
-            else:
-                z, att_z = self.z_layer(x2, edge_index, return_attention_weights=True)
+            h = F.relu(h)
+            h = F.dropout(h, p=self.dropout, training=self.training)
+
+        if self.variational:
+            mu, mu_attn_weights = self.mu_layer(h, edge_index, return_attention_weights=True)
+            logstd, logstd_attn_weights = self.logstd_layer(h, edge_index, return_attention_weights=True)
+
+            return mu, logstd, (hidden_attention_weights, mu_attn_weights, logstd_attn_weights)
         else:
-            if self.variational:
-                mu, att_mu = self.mu_layer(x1, edge_index, return_attention_weights=True)
-                logstd, att_logstd = self.logstd_layer(x1, edge_index, return_attention_weights=True)
-            else:
-                z, att_z = self.z_layer(x1, edge_index, return_attention_weights=True)
+            z, z_attn_weights = self.z_layer(h, edge_index, return_attention_weights=True)
+            return z, (hidden_attention_weights, z_attn_weights)
 
-
-        if self.num_hidden_layers == 2:
-            if self.variational:
-                return mu, logstd, (attn_weights1, attn_weights2, att_mu, att_logstd)
-            else:
-                return z, (attn_weights1, attn_weights2, att_z)
-        else:
-            if self.variational:
-                return mu, logstd, (attn_weights1, att_mu, att_logstd)
-            else:
-                return z, (attn_weights1, att_z) 
-    
-
-###################################################################################################
 # DAEGC model with GAT encoder and 2-hop adjacency matrix M for clustering
 class GAT(nn.Module):
     """
@@ -563,7 +518,7 @@ class ARGA(nn.Module):
     3. Adversarial loss -> updates encoder only (encoder tries to fool discriminator)
    """
 
-    def __init__(self, in_dim: int, hidden_dim: int, latent_dim: int, 
+    def __init__(self, in_dim: int, hidden_dims: list, latent_dim: int, 
                  variational: bool, 
                  heads: int,
                  discriminator_hidden_dim: int,
@@ -572,7 +527,7 @@ class ARGA(nn.Module):
 
         self.variational = variational
         self.encoder = GATEncoder(in_dim=in_dim, 
-                                  hidden_dim=hidden_dim,
+                                  hidden_dims=hidden_dims,
                                   latent_dim=latent_dim,
                                   vgae=variational,
                                   heads=heads,
