@@ -410,40 +410,35 @@ def three_clustering(latent_space: np.ndarray, show_info: bool):
     return kmeans_labels, hdbscan_labels, ward_labels
 
 
-def construct_latent_space_label_dict(dir, has_daegc=True):
+def construct_latent_space_label_dict(dir):
     """
     Construct dictionary of latent spaces from saved .npy files in the specified directory.
     with keys as model names and values as latent space arrays.
     """
 
-    latent_spaces = {}
-    for file in os.listdir(dir):
-        if file.endswith("_z.npy"):
-            model_name = file.split("_z.npy")[0]
-            latent_space = np.load(os.path.join(dir, file))
-            latent_spaces[model_name] = latent_space
-
-    model_names = list(latent_spaces.keys())
+    # dict[model_name] = (latent_space, labels)
+    results_dict = {}
 
     labels_df = pd.read_csv(dir / "model_labels.csv")
+    model_names = labels_df.columns[1:].to_list() # e.g. ae_kmeans
 
-    # label_df columns should have model_kmeans, model_hdbscan, model_ward
-    labels = {}
-    clustering_methods = ['kmeans', 'hdbscan', 'ward']
-    for model, method in itertools.product(model_names, clustering_methods):
-        col_name = f"{model}_{method}"
-        if col_name in labels_df.columns:
-            labels[col_name] = labels_df[col_name].values
-        else:
-            raise ValueError(f"Warning: {col_name} not found in labels_df columns.")
+    for model in model_names:
+        z_path = dir / f"{model.split('_')[0]}_z.npy"
+        labels = labels_df[model].values
 
-    if has_daegc:
-        # add daegc labels to labels dict
-        if 'daegc' in model_names:
-            if 'daegc' in labels_df.columns:
-                labels['daegc'] = labels_df['daegc'].values
-            else:
-                raise ValueError(f"Warning: daegc not found in labels_df columns.")
+        if not os.path.exists(z_path):
+            print(f"Latent space for {model} not found at {z_path}. Skipping.")
+            continue
+
+        z = np.load(z_path)
+        results_dict[model] = (z, labels)
+
+    latent_spaces = {model: results_dict[model][0] for model in results_dict.keys()}
+    labels = {model: results_dict[model][1] for model in results_dict.keys()}
+
+    # check keys are exactly the same
+    assert latent_spaces.keys() == labels.keys(), "Latent space and labels keys do not match."
+
     return latent_spaces, labels
 
 def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
@@ -478,6 +473,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
         'n_clusters': [2,3,4]
     }
     best_score = -np.inf
+    best_consensus_labels = None
 
     print(f"Scanning k (2 to 4) for agglomerative clustering based on SC...")
     for n_clusters in param_grid['n_clusters']:
@@ -488,16 +484,16 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
 
         if metrics['sc'] > best_score:
             best_score = metrics['sc']
-            best_n_clusters = n_clusters
             best_consensus_labels = consensus_labels
 
-    print(f"Best number of clusters: {best_n_clusters} with SC: {best_score:.4f}")
-    print(f"Metrics for distance_matrix and consensus labels: ")
-    print(intrinsic_metrics(distance_matrix, consensus_labels))
+    final_labels = best_consensus_labels
 
-    print(f"Metrics for models and consensus labels:")
+    print(f"Best number of clusters: {len(np.unique(final_labels))} with SC: {best_score:.4f}")
+    print(f"Metrics for distance_matrix and consensus labels: ")
+    print(intrinsic_metrics(distance_matrix, final_labels))
+
     for model in latent_spaces.keys():
-        metrics = intrinsic_metrics(latent_spaces[model], consensus_labels)
+        metrics = intrinsic_metrics(latent_spaces[model], final_labels)
         print(f"{model}: {metrics}\n")
 
-    return consensus_labels + 1
+    return final_labels
