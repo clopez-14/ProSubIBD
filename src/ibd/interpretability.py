@@ -1,7 +1,16 @@
+from ibd.config import SEED
+from ibd.models import ProtVGAE, ARVGA, ARGA
+
 import torch
 import numpy as np
 import pandas as pd
+
 from captum.attr import IntegratedGradients
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+import networkx as nx
+from matplotlib.lines import Line2D
 
 def get_latent_fn(model, model_type):
     """
@@ -82,13 +91,118 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
 
     names = protein_names or [f"p_{i}" for i in range(X_t.shape[1])]
 
-    attr_df = pd.DataFrame(attributions.numpy().T, index=names, columns=[f"z_{i}" for i in range(n_latent)])
+    attr_df = pd.DataFrame(attributions.numpy().T, columns=[f"z_{i}" for i in range(n_latent)])
 
     # first column is the protein names, rest are latent dimensions
     attr_df.insert(0, "protein", names)
 
     return attr_df
 
+
+def get_latent_fn_gnn(model):
+    """
+    Returns a callable function that computes the latent representation of the input data
+    for GNN models.
+
+    Parameters
+    ----------
+        model: torch.nn.Module
+            The trained GNN model.
+        variational: bool
+            Whether the model is variational (e.g., VGAE).
+
+    Returns
+    -------
+        callable:
+            A function that computes the latent representation given input features and edge information.
+    """
+    if isinstance(model, ProtVGAE):
+        def fn(x, edge_index):
+            mu, logstd, attn_weights = model.encode(x, edge_index)
+            return mu
+        return fn
+
+    elif isinstance(model, ARVGA):
+        def fn(x, edge_index):
+            mu, logstd = model.encode(x, edge_index)
+            return mu
+        return fn
+
+    elif isinstance(model, ARGA):
+        def fn(x, edge_index):
+            z = model.encode(x, edge_index)
+            return z
+        return fn
+
+    else:
+        raise ValueError(f"Invalid model type: {type(model)}. Choose from 'VGAE', 'ARVGA', 'ARGA'.")
+    
+
+def compute_ig_attributions_gnn(model, X_t, edge_index, variational=True, 
+                                n_steps=50, protein_names=None):
+    """
+    Computes the Integrated Gradients (IG) contributions for a GNN model.
+
+    Protein -> latent-dim attribution matrix
+
+    Parameters
+    ----------
+        model: torch.nn.Module
+            The trained GNN model.
+        X_t: torch.Tensor
+            Input tensor for which to compute IG contributions.
+        edge_index: torch.Tensor
+            Edge indices for the graph.
+        edge_weight: torch.Tensor, optional
+            Edge weights for the graph.
+        variational: bool
+            Whether the model is variational (e.g., VGAE).
+        n_steps: int
+            Number of steps for the IG approximation.
+        protein_names: list, optional
+            List of protein names corresponding to the input features.
+    
+    Returns
+    -------
+        pd.DataFrame:
+            DataFrame containing IG contributions with proteins as rows and latent dimensions as columns.
+    """
+    model.eval()
+    fn = get_latent_fn_gnn(model)
+    n_nodes = X_t.shape[0]
+
+    with torch.no_grad():
+        n_latent = fn(X_t, edge_index).shape[1]
+        
+    ig = IntegratedGradients(fn)
+
+    baseline = torch.zeros_like(X_t)  # baseline is a zero tensor of the same shape as input
+
+    attributions = torch.zeros((n_latent, X_t.shape[1]))  # initialize attribution matrix
+
+    for dim in range(n_latent):
+        attr = ig.attribute(
+            inputs=X_t, baselines=baseline, target=dim, n_steps=n_steps,
+            additional_forward_args=(edge_index,),
+            internal_batch_size=n_nodes  # process all nodes at once
+        )
+        attributions[dim] = attr.abs().mean(dim=0)  # average over nodes
+
+
+        # correct GNN-appropriate validation: aggregate completeness, not per-row delta
+        with torch.no_grad():
+            f_input = fn(X_t, edge_index)[:, dim].sum()
+            f_baseline = fn(baseline, edge_index)[:, dim].sum()
+        gap = (attr.sum() - (f_input - f_baseline)).abs().item()
+
+        if gap > 0.01* abs(f_input.item() - f_baseline.item() + 1e-8):  # relative gap threshold
+            print(f"Warning: High completeness gap ({gap:.4f}) for latent dimension {dim}. Consider increasing n_steps.")
+
+    names = protein_names or [f"p_{i}" for i in range(X_t.shape[1])]
+    df = pd.DataFrame(attributions.numpy().T, columns=[f"z_{i}" for i in range(n_latent)])
+    df.insert(0, "protein", names)
+
+    return df
 
 def aggregate_protein_importance(attr_df, method="l2"):
     """

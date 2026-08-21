@@ -1,8 +1,7 @@
 from ibd.config import PROJECT_ROOT, set_seed, DEVICE, SEED
 
-from ibd.ae_hyperparameter_tuning import tune_hyperparameters
+from ibd.ae_hyperparameter_tuning import tune_hyperparameters, optuna_tuning
 from ibd.ae_training import get_latent_space, refit_final_model, run_epoch
-from ibd.modelling import run_kmeans, run_hdbscan, run_ward
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
 
 from ibd.utils import intrinsic_metrics
@@ -10,7 +9,7 @@ from ibd.utils import intrinsic_metrics
 from ibd.interpretability import compute_ig_contributions, aggregate_protein_importance
 
 from ibd.hyperparameter_tuning import get_cv_edge_splits
-from ibd.modelling import run_vgae, run_arvga, run_daegc
+from ibd.modelling import run_vgae, run_arvga, run_daegc, three_clustering
 
 import torch
 from torch.utils.data import DataLoader, TensorDataset
@@ -21,11 +20,20 @@ from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, r
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 
+from ibd.interpretability import (compute_ig_attributions_gnn,
+                                  analyse_attention,
+                                  permutation_test_attention,
+                                  plot_attention_network)
+
 
 
 import numpy as np
 import pandas as pd
 import os
+
+BATCH_SIZE = 32
+EPOCHS = 100
+PATIENCE = 10
 
 set_seed()
 
@@ -190,7 +198,6 @@ def ae_pipeline(
     uncorrected_features: np.ndarray,
     batch_labels: np.ndarray,
     protein_names: list,
-    batch_size: int,
     labels_df: pd.DataFrame,
     results_dir: str
 ) -> pd.DataFrame:
@@ -207,8 +214,6 @@ def ae_pipeline(
             Uncorrected feature matrix to be used only for BatchVAE 
         batch_labels (np.ndarray):
             Batch labels.
-        batch_size (int):
-            Batch size for training.
         labels_df (pd.DataFrame):
             DataFrame containing the labels.
         results_dir (str):
@@ -219,7 +224,7 @@ def ae_pipeline(
         batch_corrected_features=batch_corrected_features,
         uncorrected_features=uncorrected_features,
         batch_labels=batch_labels,
-        batch_size=batch_size
+        batch_size=BATCH_SIZE
     )
 
     bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
@@ -239,12 +244,12 @@ def ae_pipeline(
         
         param_grid = {
         'latent_dim': [4, 8],
-        'hidden_dims': [[32, 16], [16, 8], [32], [16]],
+        'hidden_dims': [[32, 16], [16, 8], [32], [16], [8]],
         'dropout': [0, 0.2],
         'lr': [0.001],
         'beta': [0.001, 0.01, 0.1, 1, 10, 100], # Only used for BetaVAE and BatchVAE
-        'noise_factor': [0.1, 0.2, 0.3, 0.4, 0.5], # Only used for DAE
-        'mmd_weight': [0.1, 0.2, 0.3, 0.4, 0.5]  # Only used for BatchVAE
+        'noise_factor': [0.3, 0.4, 0.5], # Only used for DAE
+        'mmd_weight': [0.3, 0.5, 0.7]  # Only used for BatchVAE
         }
 
         if model not in ['BetaVAE', 'BatchVAE']:
@@ -271,14 +276,30 @@ def ae_pipeline(
 
         # tune hyperparameters
         print(f"Hyperparameter tuning for {model} model...")
-        best_model_params, best_val_loss = tune_hyperparameters(
+        # best_model_params, best_val_loss = tune_hyperparameters(
+        #     fold_loaders=fold_loaders,
+        #     n_batches=n_batches,
+        #     input_dim=in_dim,
+        #     param_grid=param_grid,
+        #     model_type=model,
+        #     epochs=100,
+        #     patience=10,
+        #     show_info=False
+        # )
+
+        if model in ['AE', 'DAE', 'VAE']:
+            n_trials = 30
+        elif model in ['BetaVAE', 'BatchVAE']:
+            n_trials = 100
+
+        best_model_params, best_score = optuna_tuning(
+            model_type=model,
             fold_loaders=fold_loaders,
             n_batches=n_batches,
             input_dim=in_dim,
-            param_grid=param_grid,
-            model_type=model,
-            epochs=100,
-            patience=10,
+            n_trials=n_trials,
+            epochs=EPOCHS,
+            patience=PATIENCE,
             show_info=False
         )
 
@@ -347,20 +368,9 @@ def ae_pipeline(
         print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
 
         # perform clustering on the latent representations
-
-        # kmeans
-        print(f"KMeans...")
-        kmeans_labels = run_kmeans(z_np, show_info=False)
+        kmeans_labels, hdbscan_labels, ward_labels = three_clustering(z_np, show_info=False)
         labels_df[f'{model_lower}_kmeans'] = kmeans_labels
-
-        # hdbscan
-        print(f"HDBSCAN...")
-        hdbscan_labels, hdbscan_soft_labels = run_hdbscan(z_np, show_info=False)
         labels_df[f'{model_lower}_hdbscan'] = hdbscan_labels
-
-        # ward
-        print(f"Ward's Hierarchical Clustering...")
-        ward_labels = run_ward(z_np, show_info=False)
         labels_df[f'{model_lower}_ward'] = ward_labels
 
         # ward and kmeans comparison
@@ -373,17 +383,16 @@ def ae_pipeline(
         # nmi = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates no mutual information. Negative values indicate less agreement than expected by chance.
         print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
 
-        # testing if BATCH can be predicted from z - is batch leaking in latent space?
-        print(f"Testing if BATCH can be predicted from {model} latent space representations...")
-        batch_leaking_test(z_np, batch_labels)
-
         print(f"Finished {model} model pipeline. Latent representations and clustering results saved to {results_dir}.")
 
     return labels_df
 
 def gnn_pipeline(
+    models: list, # models part of consensus
     pyg_data,
+    batch_labels: np.ndarray,
     labels_df: pd.DataFrame,
+    protein_names: list,
     results_dir: str
 ) -> pd.DataFrame:
     """
@@ -403,7 +412,7 @@ def gnn_pipeline(
     print(f"Number of training (+val) edges: {train_data.pos_edge_label_index.size(1)}")
     print(f"Test: {test_data.keys}")
     print(f"Number of positive test edges: {test_data.pos_edge_label_index.size(1)}")
-    print(f"Number of negative test edges: {test_data.neg_edge_label_index.size(1)}")
+    print(f"Number of negative test edges: {test_data.neg_edge_label_index.size(1)}\n")
 
     with open(os.path.join(results_dir, "INFO.txt"), "a") as f:
         f.write(f"n samples: {pyg_data.num_nodes} | n features: {pyg_data.num_features}\n")
@@ -411,20 +420,23 @@ def gnn_pipeline(
         f.write(f"Device: {DEVICE}\n")
         f.write(f"{'='*100}\n")
 
-    train_fold_splits = get_cv_edge_splits(train_data, 
-                                           device=DEVICE,
+    train_fold_splits = get_cv_edge_splits(train_data,
                                            n_folds=5,
-                                           random_state=SEED,
                                            show_info=False)
 
+    print(f"Fold sizes: "
+          f"train edges: {[f['train_edge_index'].shape[1] for f in train_fold_splits]} | "
+          f"pos val edges: {[f['val_pos_edge_index'].shape[1] for f in train_fold_splits]} | "
+          f"neg val edges: {[f['val_neg_edge_index'].shape[1] for f in train_fold_splits]}\n")
+
+
     vgae_param_grid ={
-            'hidden_dims': [[32, 8], [16, 8], [16]],
+            'hidden_dims': [[32, 16], [16, 8], [32], [16], [8]],
             'latent_dim': [8, 4], 
             'heads': [1, 2, 4], 
             'dropout': [0.0, 0.2],
-            'concat': [True, False],
-            'variational': [True, False],
-            'beta': [0.1, 1.0, 5.0], # weight on KL divergence loss for VGAE, ignored for GAE
+            'variational': [True],
+            'beta': [0.1, 1.0, 10.0], # weight on KL divergence loss for VGAE, ignored for GAE
             'lr': [0.001],
         }
     
@@ -437,11 +449,11 @@ def gnn_pipeline(
         "dropout": [0.0, 0.2],
         "pretrain_lr": [0.001],
         "finetune_lr": [0.0001],
-        "beta": [0.001, 0.01, 0.1, 1, 10, 20],
+        "beta": [0.001, 0.01, 0.1, 1, 10, 100],
     }
 
     arvga_param_grid = {
-        'hidden_dim': [32, 16, 8],
+        'hidden_dims': [[32, 16], [16, 8], [32], [16], [8]],
         'latent_dim': [8, 4],
         'variational': [True, False],
         'heads': [1, 2], # heads*hidden_dim <= in_dim
@@ -453,148 +465,191 @@ def gnn_pipeline(
 
     results_dir = str(results_dir)
 
-    # Train VGAE model
-    print(f"Running VGAE...")
-    vgae_model, vgae_params = run_vgae(train_data=train_data,
-                                       train_fold_splits=train_fold_splits,
-                                       test_data=test_data,
-                                       param_grid=vgae_param_grid,
-                                       results_dir=results_dir,
-                                       device=DEVICE)
+    latent_spaces = {}
 
-    # save hyperparameters to JSON file
-    # vgae_params_path = save_hyperparameters(param_grid=vgae_params,
-    #                     model_name="vgae",
-    #                     dataset=dataset,
-    #                     disease=disease)
+    if models == []:
+        print(f"No GNN models specified. Skipping GNN pipeline...")
+        return labels_df
 
-    # Get latent space from training on full dataset
-    vgae_model = vgae_model.to(DEVICE)
-    vgae_model.eval()
-    with torch.no_grad():
-        vgae_z, full_attn_weights = vgae_model.encode(pyg_data.x, pyg_data.edge_index)
+    if 'vgae' in models:
+        # Train VGAE model
+        print(f"Running VGAE...")
+        vgae_model, vgae_params = run_vgae(train_data=train_data,
+                                        train_fold_splits=train_fold_splits,
+                                        test_data=test_data,
+                                        param_grid=vgae_param_grid,
+                                        results_dir=results_dir)
 
-    vgae_z_np = vgae_z.cpu().detach().numpy()
+        # save hyperparameters to JSON file
+        # vgae_params_path = save_hyperparameters(param_grid=vgae_params,
+        #                     model_name="vgae",
+        #                     dataset=dataset,
+        #                     disease=disease)
 
-    print(f"VGAE latent space dimensions: {vgae_z_np.shape}")
-    # Save
-    np.save(results_dir + "vgae_z.npy", vgae_z_np)
-    torch.save(full_attn_weights, results_dir + "vgae_attn_weights.pt")
-    
-    print(f"VGAE latent space saved...")
+        # Get latent space from training on full dataset
+        vgae_model = vgae_model.to(DEVICE)
+        vgae_model.eval()
+        with torch.no_grad():
+            vgae_mu, vgae_logstd, full_attn_weights = vgae_model.encode(pyg_data.x, pyg_data.edge_index)
+            vgae_z = vgae_model.reparametrize(vgae_mu, vgae_logstd)
 
-    # Train arvga
-    print(f"\n\nRunning ARVGA...")
-    arvga_model, arvga_params = run_arvga(train_data = train_data,
-            train_fold_splits = train_fold_splits,
-            test_data = test_data,
-            param_grid=arvga_param_grid,
-            results_dir=results_dir,
-            device=DEVICE)
-    
-    # save hyperparameters to JSON file
-    # arvga_params_path = save_hyperparameters(param_grid=arvga_params,
-    #                     model_name="arvga",
-    #                     dataset=dataset,
-    #                     disease=disease)
+        vgae_z_np = vgae_z.cpu().detach().numpy()
 
-    # Compute full set
-    arvga_model = arvga_model.to(DEVICE)
-    arvga_model.eval()
-    with torch.no_grad():
-        arvga_z = arvga_model.encode(pyg_data.x, pyg_data.edge_index)
+        print(f"VGAE latent space dimensions: {vgae_z_np.shape}")
+        # Save
+        np.save(results_dir + "vgae_z.npy", vgae_z_np)
+        torch.save(full_attn_weights, results_dir + "vgae_attn_weights.pt")
+        
+        print(f"VGAE latent space saved...")
+        latent_spaces['vgae'] = vgae_z_np
 
-    arvga_z_np = arvga_z.cpu().detach().numpy()
-    print(f"ARVGA latent space shape: {arvga_z_np.shape}")
+        kmeans_lab, hdbscan_lab, ward_lab = three_clustering(vgae_z_np, show_info=False)
+        labels_df['vgae_kmeans'] = kmeans_lab
+        labels_df['vgae_hdbscan'] = hdbscan_lab
+        labels_df['vgae_ward'] = ward_lab
 
-    # Save
-    np.save(results_dir + "arvga_z.npy", arvga_z_np)
-    print(f"ARVGA latent space saved...")
+        # ig attributions
+        print(f"Computing IG attributions for VGAE...")
+        vgae_attr_df = compute_ig_attributions_gnn(model=vgae_model,
+                                                   X_t=pyg_data.x,
+                                                    edge_index=pyg_data.edge_index,
+                                                    variational=True,
+                                                    n_steps=100,
+                                                    protein_names=protein_names)
+        vgae_attr_df.to_csv(results_dir + "vgae_ig_attributions.csv", index=False)
 
-    latent_spaces = {
-        'vgae': vgae_z_np,
-        'arvga': arvga_z_np
-    }
+        vgae_importance_df = aggregate_protein_importance(vgae_attr_df, method='l2')
+        vgae_importance_df.to_csv(results_dir + "vgae_protein_importance.csv", index=False)
+        print(f"VGAE protein importance saved...")
 
-    for model_name, z_np in latent_spaces.items():
-        # compute clusters
-        print(f"Clustering {model_name.upper()} z with K means...")
-        kmeans_labels = run_kmeans(z_np, show_info=False)
+        # permutation test for attention weights
+        print(f"Running permutation test for VGAE attention weights...")
+        perm_test_results = permutation_test_attention(edge_index=pyg_data.edge_index,
+                                                       attn_weights=full_attn_weights,
+                                                       batch_labels=batch_labels,
+                                                         n_permutations=1000)
+        observed, mean_perm_score, p_value = perm_test_results
+        print(f"Observed attention score: {observed:.4f}")
+        print(f"Mean permuted attention score: {mean_perm_score:.4f}")
+        print(f"P-value: {p_value:.4f}")
 
-        print(f"Clustering {model_name.upper()} z with HDBSCAN...")
-        hdbscan_labels, soft_labels = run_hdbscan(z_np, show_info=False)
+        # for each cluster label analyse attention
+        results_dir_attention = os.path.join(results_dir, "vgae_attention_analysis")
+        os.makedirs(results_dir_attention, exist_ok=True)
+        names = ["kmeans", "hdbscan", "ward"]
+        for name, cluster_label in zip(names, [kmeans_lab, hdbscan_lab, ward_lab]):
+            path = os.path.join(results_dir_attention, f"{name}.csv")
+            print(f"Analysing attention for {name} clustering...")
+            cluster_analysis_results = analyse_attention(edge_index=pyg_data.edge_index,
+                                                         attn_weights=full_attn_weights,
+                                                         cluster_labels=cluster_label,
+                                                         batch_labels=batch_labels,
+                                                         save_path=path)
 
-        print(f"Ward's Hierarchical Clustering for {model_name.upper()} z...")
-        ward_labels = run_ward(z_np, show_info=False)
+    if 'arvga' in models:
+        # Train arvga
+        print(f"\n\nRunning ARVGA...")
+        arvga_model, arvga_params = run_arvga(train_data = train_data,
+                train_fold_splits = train_fold_splits,
+                test_data = test_data,
+                param_grid=arvga_param_grid,
+                results_dir=results_dir)
+        
+        # save hyperparameters to JSON file
+        # arvga_params_path = save_hyperparameters(param_grid=arvga_params,
+        #                     model_name="arvga",
+        #                     dataset=dataset,
+        #                     disease=disease)
 
-        labels_df[f'{model_name}_kmeans'] = kmeans_labels
-        labels_df[f'{model_name}_hdbscan'] = hdbscan_labels
-        labels_df[f'{model_name}_ward'] = ward_labels
-    
-    print(f"Finished VGAE and ARVGA pipelines...")
+        # Compute full set
+        arvga_model = arvga_model.to(DEVICE)
+        arvga_model.eval()
+        with torch.no_grad():
+            arvga_z = arvga_model.encode(pyg_data.x, pyg_data.edge_index)
 
-    # Train DAEGC model
-    print(f"\n\nRunning DAEGC...")
-    daegc_model, daegc_params = run_daegc(train_data=train_data,
-                                        train_fold_splits = train_fold_splits,
-                                        test_data = test_data,
-            param_grid=daegc_param_grid,
-            results_dir = results_dir,
-            device=DEVICE)
-    
-    # daegc_params_path = save_hyperparameters(param_grid=daegc_params,
-    #                     model_name="daegc",
-    #                     dataset=dataset,
-    #                     disease=disease)
+        arvga_z_np = arvga_z.cpu().detach().numpy()
+        print(f"ARVGA latent space shape: {arvga_z_np.shape}")
 
-    daegc_model = daegc_model.to(DEVICE)
-    # initalise labels and fine tune model again on full dataset
-    daegc_initial = initialize_centroids(daegc_model,
-                                        data=pyg_data,
-                                        n_clusters = daegc_params['n_clusters'],
-                                        device = DEVICE)
-    daegc_model = finetune(
-        model = daegc_model,
-        data = pyg_data,
-        initial_labels = daegc_initial,
-        epochs = 150,
-        lr = daegc_params['finetune_lr'],
-        beta = daegc_params['beta'],
-        update_interval = 10,
-        convergence_delta = 0.001,
-        patience = 20,
-        device = DEVICE
-    )
-    
-    daegc_labels, daegc_z_np, daegc_q_np = get_clusters(
-        model = daegc_model,
-        data = pyg_data
-    )
+        # Save
+        np.save(results_dir + "arvga_z.npy", arvga_z_np)
+        print(f"ARVGA latent space saved...")
+        latent_spaces['arvga'] = arvga_z_np
 
-    print(f"DAEGC Latent space shape: {daegc_z_np.shape}")
-    print(f"Final cluster assignments shape: {daegc_labels.shape}")
+        # ig attributions
+        print(f"Computing IG attributions for ARVGA...")
+        arvga_attr_df = compute_ig_attributions_gnn(model=arvga_model,
+                                                    X_t=pyg_data.x,
+                                                    edge_index=pyg_data.edge_index,
+                                                    variational=True,
+                                                    n_steps=100,
+                                                    protein_names=protein_names)
+        arvga_attr_df.to_csv(results_dir + "arvga_ig_attributions.csv", index=False)
 
-    # DAEGC confidence using Q
-    confidence = np.max(daegc_q_np, axis=1)
-    print(f"Assignment confidence")
-    print(f"Mean: {np.mean(confidence):.4f}")
-    print(f"Low confidence (<0.5) assignments: {(confidence < 0.5).sum()} patients")
-    print(f"High confidence (>0.9) assignments: {(confidence > 0.9).sum()} patients")
-
-    # save full latent space, final cluster assignments, and soft cluster assignments
-    np.save(results_dir + "daegc_z.npy", daegc_z_np)
-    np.save(results_dir + "daegc_labels.npy", daegc_labels)
-    np.save(results_dir + "daegc_q.npy", daegc_q_np)
-
-    print(f"DAEGC latent space, labels and q saved...")
-
-    print(f"Intrinsic metrics for DAEGC clustering:")
-    daegc_metrics = intrinsic_metrics(daegc_z_np, daegc_labels)
-    print(f"SC: {daegc_metrics['sc']:.4f} | CHI: {daegc_metrics['chi']:.4f} | DBI: {daegc_metrics['dbi']:.4f}")
+        arvga_importance_df = aggregate_protein_importance(arvga_attr_df, method='l2')
+        arvga_importance_df.to_csv(results_dir + "arvga_protein_importance.csv", index=False)
+        print(f"ARVGA protein importance saved...")
 
     
-    labels_df['daegc'] = daegc_labels
-    print(f"DAEGC completed successfully.")
+    if 'daegc' in models:
+        # Train DAEGC model
+        print(f"\n\nRunning DAEGC...")
+        daegc_model, daegc_params = run_daegc(train_data=train_data,
+                                            train_fold_splits = train_fold_splits,
+                                            test_data = test_data,
+                param_grid=daegc_param_grid,
+                results_dir = results_dir)
+        
+        # daegc_params_path = save_hyperparameters(param_grid=daegc_params,
+        #                     model_name="daegc",
+        #                     dataset=dataset,
+        #                     disease=disease)
+
+        daegc_model = daegc_model.to(DEVICE)
+        # initalise labels and fine tune model again on full dataset
+        daegc_initial = initialize_centroids(daegc_model,
+                                            data=pyg_data,
+                                            n_clusters = daegc_params['n_clusters'])
+        daegc_model = finetune(
+            model = daegc_model,
+            data = pyg_data,
+            initial_labels = daegc_initial,
+            epochs = 150,
+            lr = daegc_params['finetune_lr'],
+            beta = daegc_params['beta'],
+            update_interval = 10,
+            convergence_delta = 0.001,
+            patience = 20
+        )
+        
+        daegc_labels, daegc_z_np, daegc_q_np = get_clusters(
+            model = daegc_model,
+            data = pyg_data
+        )
+
+        print(f"DAEGC Latent space shape: {daegc_z_np.shape}")
+        print(f"Final cluster assignments shape: {daegc_labels.shape}")
+
+        # DAEGC confidence using Q
+        confidence = np.max(daegc_q_np, axis=1)
+        print(f"Assignment confidence")
+        print(f"Mean: {np.mean(confidence):.4f}")
+        print(f"Low confidence (<0.5) assignments: {(confidence < 0.5).sum()} patients")
+        print(f"High confidence (>0.9) assignments: {(confidence > 0.9).sum()} patients")
+
+        # save full latent space, final cluster assignments, and soft cluster assignments
+        np.save(results_dir + "daegc_z.npy", daegc_z_np)
+        np.save(results_dir + "daegc_labels.npy", daegc_labels)
+        np.save(results_dir + "daegc_q.npy", daegc_q_np)
+
+        print(f"DAEGC latent space, labels and q saved...")
+
+        print(f"Intrinsic metrics for DAEGC clustering:")
+        daegc_metrics = intrinsic_metrics(daegc_z_np, daegc_labels)
+        print(f"SC: {daegc_metrics['sc']:.4f} | CHI: {daegc_metrics['chi']:.4f} | DBI: {daegc_metrics['dbi']:.4f}")
+
+        
+        labels_df['daegc'] = daegc_labels
+        print(f"DAEGC completed successfully.")
     
 
     return labels_df

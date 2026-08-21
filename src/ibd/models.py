@@ -7,12 +7,13 @@ import torch.nn.functional as F
 from torch.nn import Parameter
 
 # torch geometric imports
-from torch_geometric.nn import VGAE, GAE, InnerProductDecoder, Sequential
+from torch_geometric.nn import VGAE, GAE, InnerProductDecoder, Sequential as PyGSequential
 from torch_geometric.nn import GCNConv, GATConv
 from torch_geometric.data import Data
 
-# imports for computing M (2-hop adjacency matrix) for DAEGC
-from torch_geometric.utils import to_scipy_sparse_matrix, to_undirected, negative_sampling
+from torch_geometric.nn.models.autoencoder import MAX_LOGSTD
+
+from torch_geometric.utils import negative_sampling
 
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score, roc_auc_score, average_precision_score
@@ -23,24 +24,6 @@ from typing import Optional
 from ibd.config import set_seed, SEED
 
 set_seed()
-
-EPS = 1e-15 # small constant to prevent numerical instability in log and division operations
-MAX_LOGSTD = 10.0 # maximum value for logstd to prevent numerical instability in exp(logstd)
-
-
-def get_model(vgae: bool, layer_type: str = 'GCN', in_dim: int = 100, hidden_dim: int = 32, latent_dim: int = 16, heads: int = 1):
-
-    # encoder = Encoder(vgae=vgae, layer_type=layer_type, 
-    #                   in_dim=in_dim, hidden_dim=hidden_dim, latent_dim=latent_dim, heads=heads)
-    if layer_type == 'GCN':
-        encoder = GCNEncoder(vgae=vgae, in_dim=in_dim, hidden_dim=hidden_dim, latent_dim=latent_dim)
-    elif layer_type == 'GAT':
-        encoder = GATEncoder(vgae=vgae, in_dim=in_dim, hidden_dim=hidden_dim, latent_dim=latent_dim, heads=heads)
-    else:
-        raise ValueError("Invalid layer type. Choose 'GCN' or 'GAT'.")
-
-    return VGAE(encoder) if vgae else GAE(encoder)
-
 
 # VGAE using GCNConv layers like original VGAE paper
 # https://github.com/tkipf/gae (TF implementation) 
@@ -67,12 +50,12 @@ class GCNEncoder(nn.Module):
             x_in = 'x' if i == 0 else f'x{i}'
             x_out = f'x{i+1}'
 
-            modules.append((GCNConv(prev_dim, h_dim), f'{x_in}, edge_index, edge_weight=None -> {x_out}'))
+            modules.append((GCNConv(prev_dim, h_dim), f'{x_in}, edge_index -> {x_out}'))
             modules.append((nn.ReLU(), f'{x_out} -> {x_out}'))
             modules.append((nn.Dropout(p=dropout), f'{x_out} -> {x_out}'))
             prev_dim = h_dim
 
-        self.encoder = Sequential('x, edge_index, edge_weight=None', modules)
+        self.encoder = PyGSequential('x, edge_index', modules)
 
         # final layer to latent space
         if self.variational:
@@ -82,16 +65,16 @@ class GCNEncoder(nn.Module):
             self.z_layer = GCNConv(prev_dim, latent_dim)
 
 
-    def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
         # for GAE, return z directly; for VGAE, return mu and logvar for reparameterization and sampling in VGAE
-        h = self.encoder(x, edge_index, edge_weight)
+        h = self.encoder(x, edge_index)
 
         if self.variational:
-            mu = self.mu_layer(h, edge_index, edge_weight)
-            logstd = self.logstd_layer(h, edge_index, edge_weight)
+            mu = self.mu_layer(h, edge_index)
+            logstd = self.logstd_layer(h, edge_index)
             return mu, logstd
         else:
-            z = self.z_layer(h, edge_index, edge_weight)
+            z = self.z_layer(h, edge_index)
             return z
     
 # GATEncoder for GAE/VGAE
@@ -113,12 +96,12 @@ class GATEncoder(nn.Module):
             x_in = 'x' if i == 0 else f'x{i}'
             x_out = f'x{i+1}'
             modules.append((GATConv(prev_dim, h_dim, heads=heads, dropout=dropout, concat=True), 
-                            f'{x_in}, edge_index, edge_weight=None -> {x_out}'))
+                            f'{x_in}, edge_index -> {x_out}'))
             modules.append((nn.ReLU(), f'{x_out} -> {x_out}'))
             modules.append((nn.Dropout(p=dropout), f'{x_out} -> {x_out}'))
             prev_dim = h_dim * heads  # output dimension is hidden_dim * heads if concat=True
 
-        self.encoder = Sequential('x, edge_index, edge_weight=None', modules)
+        self.encoder = PyGSequential('x, edge_index', modules)
 
         # final layer to latent space
         if self.variational:
@@ -127,15 +110,15 @@ class GATEncoder(nn.Module):
         else:
             self.z_layer = GATConv(prev_dim, latent_dim, heads=1, dropout=dropout, concat=False)
 
-    def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_weight: torch.Tensor = None) -> torch.Tensor:
-        h = self.encoder(x, edge_index, edge_weight)
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
+        h = self.encoder(x, edge_index)
 
         if self.variational:
-            mu = self.mu_layer(h, edge_index, edge_weight)
-            logstd = self.logstd_layer(h, edge_index, edge_weight)
+            mu = self.mu_layer(h, edge_index)
+            logstd = self.logstd_layer(h, edge_index)
             return mu, logstd
         else:
-            z = self.z_layer(h, edge_index, edge_weight)
+            z = self.z_layer(h, edge_index)
             return z
 
 # Similar to CellVGAE implementation
@@ -152,7 +135,7 @@ class ProtVGAE(VGAE):
 
         self.variational = variational
 
-    def encode(self, x: torch.Tensor, edge_index: torch.Tensor):
+    def encode(self, x: torch.Tensor, edge_index: torch.Tensor) -> tuple:
         """
         attn_weights is a tuple of (hidden_attn_weight, mu_attn_weight, logstd_attn_weight) if variational=True
         or (hidden_attn_weight, z_attn_weight) if variational=False
@@ -160,10 +143,36 @@ class ProtVGAE(VGAE):
 
         if self.variational:
             self.__mu__, self.__logstd__, attn_weights = self.encoder(x, edge_index)
-            z = self.reparametrize(self.__mu__, self.__logstd__)
+            self.__logstd__ = torch.clamp(self.__logstd__, max=MAX_LOGSTD)  # clamp logstd to avoid numerical instability
+            return self.__mu__, self.__logstd__, attn_weights
         else:
             z, attn_weights = self.encoder(x, edge_index)
-        return z, attn_weights 
+        return z, attn_weights
+
+    def decode(self, z: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
+        """
+        Decode latent representation into reconstructed adjacency matrix
+        """
+        return self.decoder(z, edge_index) # return reconstructed adjacency matrix
+
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> tuple:
+        """
+        Forward pass through the VGAE model.
+
+        Returns:
+            - If variational=True: (reconstructed adjacency matrix, mu, logstd, attention weights)
+            - If variational=False: (reconstructed adjacency matrix, z, attention weights)
+        """
+        if self.variational:
+            mu, logstd, attn_weights = self.encode(x, edge_index)
+            z = self.reparametrize(mu, logstd)
+            return z, mu, logstd, attn_weights
+        else:
+            z, attn_weights = self.encode(x, edge_index)
+
+            return z, attn_weights
+
+
 
 # encoder returning attention weights for interpretability 
 class AttEncoder(nn.Module):
@@ -191,7 +200,7 @@ class AttEncoder(nn.Module):
         else: 
             self.z_layer = GATConv(prev_dim, latent_dim, heads=1, dropout=dropout, concat=False)
 
-    def forward(self, x: torch.Tensor, edge_index: torch.Tensor):
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> tuple:
         hidden_attention_weights = []
 
         h = x
@@ -234,7 +243,7 @@ class Discriminator(nn.Module):
             nn.Linear(latent_dim, hidden_dim),
             nn.ReLU(),
             # nn.Linear(hidden_dim, hidden_dim // 2),
-            nn.ReLU(),
+            # nn.ReLU(),
             nn.Linear(hidden_dim, 1) # logit - real (prior) or fake (encoder)
         )
 
@@ -286,6 +295,9 @@ class ARGA(nn.Module):
         z = self.encoder(x, edge_index)
 
         return z
+
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> tuple:
+        return self.encode(x, edge_index)
     
     def decode(self, z: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
         """
@@ -300,7 +312,7 @@ class ARGA(nn.Module):
         """
        
        # postive edge logits
-        pos_edge_logits = self.decoder(z, edge_index)
+        pos_edge_logits = self.decoder(z, edge_index, sigmoid=False)
         pos_edge_labels = torch.ones(pos_edge_logits.size(0), device=z.device)
 
         # negative edge logits
@@ -308,7 +320,7 @@ class ARGA(nn.Module):
                                            num_nodes=num_nodes, 
                                            num_neg_samples=edge_index.size(1))
         
-        neg_logits = self.decoder(z, neg_edge_index)
+        neg_logits = self.decoder(z, neg_edge_index, sigmoid=False)
         neg_labels = torch.zeros(neg_logits.size(0), device=z.device)
 
         # bce
@@ -369,7 +381,7 @@ class ARGA(nn.Module):
             neg_logits = self.decoder(z, neg_edge_index)
             neg_labels = torch.zeros(neg_logits.size(0), device=z.device)
 
-            logits = torch.cat([pos_logits, neg_logits], dim=0).sigmoid().cpu().numpy()
+            logits = torch.cat([pos_logits, neg_logits], dim=0).cpu().numpy()
             labels = torch.cat([pos_labels, neg_labels], dim=0).cpu().numpy()
         else:
             logits = pos_logits.sigmoid().cpu().numpy()
@@ -384,14 +396,14 @@ class ARVGA(ARGA):
     """
     Adversarially Regularized Variational Graph Autoencoder
 
-    Inherits from ARGA, but overrides encode() to return mu, logvar instead of z
+    Inherits from ARGA, but overrides encode() to return mu, logstd instead of z
     """
-    def reparameterize(self, mu: torch.Tensor, logvar: torch.Tensor) -> torch.Tensor:
+    def reparameterize(self, mu: torch.Tensor, logstd: torch.Tensor) -> torch.Tensor:
         """
         Reparameterization trick to sample from N(mu, sigma^2) from N(0, 1)
         """
         if self.training:
-            return mu + torch.rand_like(logvar) * torch.exp(logvar)
+            return mu + torch.randn_like(logstd) * torch.exp(logstd)
         else:
             return mu
 
@@ -399,9 +411,28 @@ class ARVGA(ARGA):
         """
         Encode input features into latent representation
         """
-        mu, logvar = self.encoder(x, edge_index)
-        z = self.reparameterize(mu, logvar)
-        return z
+        self.__mu__, self.__logstd__ = self.encoder(x, edge_index)
+        self.__logstd__ = torch.clamp(self.__logstd__, max=MAX_LOGSTD)  # clamp logstd to avoid numerical instability
+        return self.__mu__, self.__logstd__
+
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> tuple:
+        """
+        Forward pass through the ARVGA model.
+
+        Returns:
+            - (z, mu, logstd)
+        """
+        mu, logstd = self.encode(x, edge_index)
+        z = self.reparameterize(mu, logstd)
+        return z, mu, logstd
+
+    def kl_loss(self, mu=None, logstd=None) -> torch.Tensor:
+        """
+        Compute KL divergence loss between latent representation and prior distribution N(0, 1)
+        """
+        mu = self.__mu__ if mu is None else mu
+        logstd = self.__logstd__ if logstd is None else logstd
+        return -0.5 * torch.mean(1 + 2 * logstd - mu.pow(2) - (2 * logstd).exp())
 
 """
 DAEGC - unified clustering framework for graph data with GAT encoder and Student's t-distribution based clustering layer
