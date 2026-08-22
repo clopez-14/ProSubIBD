@@ -2,13 +2,19 @@ from sklearn.cluster import KMeans, AgglomerativeClustering
 
 import hdbscan as hdb
 from hdbscan import HDBSCAN
+from hdbscan.validity import validity_index
 
-from ibd.utils import intrinsic_metrics
+from sklearn.decomposition import PCA
+
 import itertools
 import numpy as np
+import pandas as pd
+import os
 
 import matplotlib.pyplot as plt
+
 from ibd.config import set_seed, SEED
+from ibd.utils import intrinsic_metrics
 
 set_seed()
 
@@ -43,31 +49,101 @@ def inertia_elbow_plot(latent_space: np.array, max_k: int = 10):
     plt.grid()
     plt.show()
 
+def within_cluster_dispersion(data, labels, k_means_obj=None):
+
+    if k_means_obj:
+        return k_means_obj.inertia_
+
+    Wk = 0
+    for c in np.unique(labels):
+        cluster_points = data[labels == c]
+        if len(cluster_points) > 1:
+            centroid = np.mean(cluster_points, axis=0)
+            Wk += np.sum((cluster_points - centroid) ** 2)
+    return Wk
+
+def gap_statistic(X, cluster_fn, k_range, n_refs=20):
+    rng = np.random.RandomState(SEED)
+    pca = PCA()
+    X_pca = pca.fit_transform(X)
+
+    mins, maxs = np.min(X_pca, axis=0), np.max(X_pca, axis=0)
+
+
+    gaps, sk = [], []
+    for k in k_range:
+        labels = cluster_fn(X, k)
+        log_Wk = np.log(within_cluster_dispersion(X, labels) + 1e-10)  # Add a small constant to avoid log(0)
+
+        log_Wk_refs = []
+        for _ in range(n_refs):
+            ref_pca = rng.uniform(mins, maxs, size=X_pca.shape)
+            ref_data = pca.inverse_transform(ref_pca)
+            ref_labels = cluster_fn(ref_data, k)
+            log_Wk_refs.append(np.log(within_cluster_dispersion(ref_data, ref_labels) + 1e-10))  # Add a small constant to avoid log(0)
+
+        gaps.append(np.mean(log_Wk_refs) - log_Wk)
+        sk.append(np.std(log_Wk_refs) * np.sqrt(1 + 1 /n_refs))
+
+    return np.array(gaps), np.array(sk)
+
+def best_k_from_gap(gaps, sk, k_range):
+    for i in range(len(k_range) -1):
+        if gaps[i] >= gaps[i + 1] - sk[i + 1]:
+            return k_range[i]
+    return k_range[-1]
+
+
+def kmeans_gap_statistic(latent_space: np.array, k_range: range, n_refs: int, show_info: bool = True):
+    rng = np.random.RandomState(SEED)
+    pca = PCA()
+    X_pca = pca.fit_transform(latent_space)
+    mins, maxs = np.min(X_pca, axis=0), np.max(X_pca, axis=0)
+
+    gaps, sk = [], []
+    for k in k_range:
+        if k == 1:
+            log_Wk = np.log(((latent_space - np.mean(latent_space, axis=0)) ** 2).sum() + 1e-10)  # Add a small constant to avoid log(0)
+
+        else:
+            km = KMeans(n_clusters=k, n_init=10, init='k-means++', random_state=SEED).fit(latent_space)
+            log_Wk = np.log(km.inertia_ + 1e-10)  # Add a small constant to avoid log(0)
+
+        log_Wk_refs = []
+        for _ in range(n_refs):
+            ref_pca = rng.uniform(mins, maxs, size=X_pca.shape)
+            ref_data = pca.inverse_transform(ref_pca)
+            if k == 1:
+                log_Wk_ref = np.log(((ref_data - np.mean(ref_data, axis=0)) ** 2).sum() + 1e-10)  # Add a small constant to avoid log(0)
+            else:
+                km_ref = KMeans(n_clusters=k, n_init=10, init='k-means++', random_state=SEED).fit(ref_data)
+                log_Wk_ref = np.log(km_ref.inertia_ + 1e-10)  # Add a small constant to avoid log(0)
+            log_Wk_refs.append(log_Wk_ref)
+
+        gaps.append(np.mean(log_Wk_refs) - log_Wk)
+        sk.append(np.std(log_Wk_refs) * np.sqrt(1 + 1 /n_refs))
+
+    return np.array(gaps), np.array(sk)
+
 def kmeans_tuning(latent_space: np.array, show_info: bool = True):
-    max_k = 5
-    print("Evaluating k=2 to k=5 for KMeans clustering...") if show_info else None
+    k_range = range(1, 6)  # include 1 - test if there is real structure in the data
 
-    best_silhouette_score = -1
-    best_k = None
-    best_labels = None
+    cluster_fn = lambda data, k: KMeans(n_clusters=k, n_init=10, init='k-means++', random_state=SEED).fit_predict(data)
 
-    for k in range(2, max_k + 1):
-        kmeans = KMeans(n_clusters=k, 
-                        n_init=10,
-                        init='k-means++',
-                        random_state=SEED)
-        labels = kmeans.fit_predict(latent_space)
+    gaps, sk = kmeans_gap_statistic(latent_space, k_range, n_refs=10)
+    best_k = best_k_from_gap(gaps, sk, k_range)
 
-        metrics = intrinsic_metrics(latent_space, labels)
-        silhouette_score = metrics['sc']
+    if show_info:
+        for k, g, s in zip(k_range, gaps, sk):
+            print(f"k={k}: Gap={g:.4f} +/- {s:.4f}")
 
-        if show_info:
-            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['chi']:.2f}, DBI = {metrics['dbi']:.2f}")
+        print(f"Gap statistic suggests best k={best_k}")
 
-        if silhouette_score > best_silhouette_score:
-            best_silhouette_score = silhouette_score
-            best_k = k
-            best_labels = labels
+    if best_k == 1:
+        print("Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.")
+        return 1, np.array([-1] * latent_space.shape[0])  # Return all points as noise
+
+    best_labels = KMeans(n_clusters=best_k, n_init=10, init='k-means++', random_state=SEED).fit_predict(latent_space)
 
     return best_k, best_labels
 
@@ -88,9 +164,10 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
     combinations = list(itertools.product(*param_grid.values()))
     print(f"Total combinations to evaluate: {len(combinations)}") if show_info else None
 
-    best_composite_score = -np.inf
     best_params = None
     info_grid = {}
+
+    best_validity_index = -np.inf
 
     for index, c in enumerate(combinations):
         params = dict(zip(param_grid.keys(), c))
@@ -120,22 +197,19 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
         print(f"n_clusters: {n_clusters}, n_noise: {n_noise}, noise_fraction: {noise_fraction:.2f}") if show_info else None
 
-        # compute metrics only on non-noise points
-        mask = labels != -1
-        z_clean = latent_space[mask]
-        labels_clean = labels[mask]
+        # Validity index
+        validity_idx = validity_index(latent_space.astype(np.float64), labels)
 
-        metrics = intrinsic_metrics(z_clean, labels_clean)
+        if validity_idx > best_validity_index:
+            best_validity_index = validity_idx
 
-        # Composite score
-        n_cluster_penalty = 0.1 * n_clusters
-        noise_penalty = 0.5 * noise_fraction
-        composite_score = metrics['sc'] - n_cluster_penalty - noise_penalty
-
-        if composite_score > best_composite_score:
-            best_composite_score = composite_score
             best_params = params
 
+            mask = labels != -1
+            z_clean = latent_space[mask]
+            labels_clean = labels[mask]
+            metrics = intrinsic_metrics(z_clean, labels_clean)
+    
             info_grid['n_clusters'] = n_clusters
             info_grid['n_noise'] = n_noise
             info_grid['noise_fraction'] = round(noise_fraction, 3)
@@ -143,11 +217,13 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
             info_grid['calinski_harabasz_score'] = round(metrics['chi'], 3)
             info_grid['davies_bouldin_score'] = round(metrics['dbi'], 3)
 
-    if best_composite_score == -np.inf:
-        return None, None, None, None, None
+    print(f"Best validity index: {best_validity_index:.4f}") if show_info else None
+
+
+    if best_validity_index == -np.inf:
+        print("No valid clustering found with the given parameter grid.")
+        return np.array([-1] * latent_space.shape[0]), np.array([-1] * latent_space.shape[0]), None, None, None
     
-    print(f"Best composite score: {best_composite_score:.4f} with params: {best_params}") if show_info else None
-    # get labels for best params
     best_clusterer = HDBSCAN(min_cluster_size=best_params['min_cluster_size'], 
                              min_samples=best_params['min_samples'],
                              cluster_selection_method=best_params['cluster_selection_method'],
@@ -169,28 +245,66 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     print(f"Metrics (soft labels) for best params: {intrinsic_metrics(latent_space, soft_labels)}") if show_info else None
 
-    # print(f"Returning best labels (including noise), soft labels, best composite score, best params, and info grid.")
-    return best_labels, soft_labels, best_composite_score, best_params, info_grid
+    print(f"INFO grid for best params: {info_grid}") if show_info else None
+
+    return best_labels, soft_labels, best_validity_index, best_params, info_grid
 
 def ward_tuning(latent_space: np.array, show_info: bool = True):
-    best_k = None
-    best_silhouette_score = -1
-    best_labels = None
-    for k in range(2, 6):
-        ward = AgglomerativeClustering(n_clusters=k, linkage='ward')
-        labels = ward.fit_predict(latent_space)
 
-        metrics = intrinsic_metrics(latent_space, labels)
-        silhouette_score = metrics['sc']
+    k_range = range(1, 6)  # start from 2 since Ward requires at least 2 clusters
 
-        if show_info:
-            print(f"k={k}: SC = {silhouette_score:.2f}, CHI = {metrics['chi']:.2f}, DBI = {metrics['dbi']:.2f}")
+    def cluster_fn(data, k):
+        if k == 1:
+            return np.zeros(data.shape[0], dtype=int)  # all points in one cluster
+        else:
+            return AgglomerativeClustering(n_clusters=k, linkage='ward').fit_predict(data)
 
-        if silhouette_score > best_silhouette_score:
-            best_silhouette_score = silhouette_score
-            best_k = k
-            best_labels = labels
+    gaps, sk = gap_statistic(latent_space, cluster_fn, k_range, n_refs=10)
+    best_k = best_k_from_gap(gaps, sk, k_range)
+
+    if show_info:
+        for k, g, s in zip(k_range, gaps, sk):
+            print(f"k={k}: Gap={g:.4f} +/- {s:.4f}")
+
+        print(f"Gap statistic suggests best k={best_k}")
+
+    if best_k == 1:
+        print("Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.")
+        return 1, np.array([-1] * latent_space.shape[0])  # Return all points as noise
+
+    best_labels = AgglomerativeClustering(n_clusters=best_k, linkage='ward').fit_predict(latent_space)
     return best_k, best_labels
+
+def three_clustering(latent_space: np.ndarray, show_info: bool):
+    """
+    Run k-means, HDBSCAN, and Ward's clustering on the latent space and return the cluster assignments.
+
+    Parameters
+    ----------
+        latent_space : np.ndarray
+            The latent space representations of the data points.
+        show_info : bool
+            Whether to print information about the clustering process.
+
+    Returns
+    -------
+        kmeans_labels : np.ndarray
+            The cluster assignments from k-means clustering.
+        hdbscan_labels : np.ndarray
+            The cluster assignments from HDBSCAN clustering.
+        ward_labels : np.ndarray
+            The cluster assignments from Ward's hierarchical clustering.
+    """
+    print(f"Running three clustering algorithms on the latent space...")
+
+    print(f"k-means...")
+    kmeans_k, kmeans_labels = kmeans_tuning(latent_space, True)
+    print(f"HDBSCAN...")
+    hdbscan_labels, soft_labels, validity_index, best_params, info_grid = hdbscan_tuning(latent_space, True)
+    print(f"Ward...")
+    ward_k, ward_labels = ward_tuning(latent_space, True)
+
+    return kmeans_labels, hdbscan_labels, ward_labels
 
 def rank_models(latent_spaces: dict, labels: dict):
     """
@@ -286,3 +400,98 @@ def weighted_coassociation_matrix(all_labels: dict, weights: dict, n_samples: in
         coassociation_matrix = np.where(counts > 0, coassociation_matrix / counts, 0)
 
     return coassociation_matrix
+
+
+
+
+def construct_latent_space_label_dict(dir):
+    """
+    Construct dictionary of latent spaces from saved .npy files in the specified directory.
+    with keys as model names and values as latent space arrays.
+    """
+
+    dir = str(dir)  # ensure dir is a string
+    if not dir.endswith("/"):
+        dir += "/"
+
+    # dict[model_name] = (latent_space, labels)
+    results_dict = {}
+    
+    labels_df = pd.read_csv(dir + "model_labels.csv")
+    model_names = labels_df.columns[1:].to_list() # e.g. ae_kmeans
+
+    for model in model_names:
+        z_path = dir + f"{model.split('_')[0]}_z.npy"
+        labels = labels_df[model].values
+
+        if not os.path.exists(z_path):
+            print(f"Latent space for {model} not found at {z_path}. Skipping.")
+            continue
+
+        z = np.load(z_path)
+        results_dict[model] = (z, labels)
+
+    latent_spaces = {model: results_dict[model][0] for model in results_dict.keys()}
+    labels = {model: results_dict[model][1] for model in results_dict.keys()}
+
+    # check keys are exactly the same
+    assert latent_spaces.keys() == labels.keys(), "Latent space and labels keys do not match."
+
+    return latent_spaces, labels
+
+def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
+    """
+    Form a consensus clustering from multiple clustering models using a weighted co-association matrix.
+
+    Parameters
+    ----------
+        latent_spaces : dict
+            A dictionary where keys are model names and values are the corresponding latent space representations (np.ndarray).
+        labels : dict
+            A dictionary where keys are model names and values are the corresponding cluster assignments (np.ndarray).
+        n_samples : int
+            The number of samples in the dataset.
+
+    Returns
+    -------
+        consensus_labels : np.ndarray
+            The consensus cluster assignments for each data point in the dataset.
+    """
+    weights, scores = rank_models(latent_spaces, labels)
+
+    coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples)
+
+    print("Forming consensus clustering using weighted co-association matrix...")
+    print(f"Shape of coassociation matrix {coassociation_matrix.shape}")
+
+    distance_matrix = 1 - coassociation_matrix
+
+
+    param_grid = {
+        'n_clusters': [2,3,4,5, 6, 7, 8]
+    }
+    best_score = -np.inf
+    best_consensus_labels = None
+
+    print(f"Scanning k (2 to 8) for agglomerative clustering based on SC...")
+    for n_clusters in param_grid['n_clusters']:
+        agg_clustering = AgglomerativeClustering(n_clusters=n_clusters, metric='precomputed', linkage='average')
+        consensus_labels = agg_clustering.fit_predict(distance_matrix)
+
+        metrics = intrinsic_metrics(distance_matrix, consensus_labels)
+
+        if metrics['sc'] > best_score:
+            best_score = metrics['sc']
+            best_consensus_labels = consensus_labels
+
+    final_labels = best_consensus_labels
+
+    print(f"Best number of clusters: {len(np.unique(final_labels))} with SC: {best_score:.4f}")
+    print(f"Metrics for distance_matrix and consensus labels: ")
+    print(intrinsic_metrics(distance_matrix, final_labels))
+
+    for model in latent_spaces.keys():
+        metrics = intrinsic_metrics(latent_spaces[model], final_labels)
+        print(f"{model}: {metrics}\n")
+
+    return final_labels
