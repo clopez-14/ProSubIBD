@@ -1,5 +1,5 @@
 from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
-from ibd.data import load_metadata, prepare_data
+from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data
 from ibd.modelling import form_consensus, construct_latent_space_label_dict
 
@@ -73,7 +73,7 @@ def main():
         # extract uncorrected and batch corrected features for the specific disease
         ids, corrected_features, uncorrected_features, proteins, batch_labels = prepare_data(dataset=dataset, disease=disease)
 
-        labels_df = pd.DataFrame({"id": ids})
+        labels_df = pd.DataFrame({"subject_id": ids})
 
 
         ae_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE']
@@ -111,7 +111,7 @@ def main():
         #     results_dir=results_dir,
         # )
 
-        gnn_models = ["ProtVGAE", "ARVGA"]
+        gnn_models = ["VGAE", "ARVGA"]
 
         transform = RandomLinkSplit(num_val=0,
                                     num_test=0.2,
@@ -169,7 +169,7 @@ def main():
             print(f"Computing IG attributions for {gnn}...")
             attr_df = compute_ig_attributions_gnn(
                 final_model, pyg_data.x, pyg_data.edge_index,
-                n_steps=150)
+                n_steps=150, protein_names=proteins)
 
             attr_path = results_dir + f"{gnn.lower()}_ig_attributions.csv"
             attr_df.to_csv(attr_path, index=False)
