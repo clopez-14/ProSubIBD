@@ -206,7 +206,7 @@ def tune_hyperparameters_gnn(model_type, data, fold_splits, in_dim, n_trials=100
     study = optuna.create_study(study_name=f"{model_type}_hyperparameter_tuning",
                                 direction='minimize',
                                 sampler=optuna.samplers.TPESampler(seed=SEED))
-    study.optimize(objective, n_trials=n_trials, show_progress_bar=True)
+    study.optimize(objective, n_trials=n_trials, show_progress_bar=True, catch=(ValueError, RuntimeError))
 
     best_params = dict(study.best_trial.params)
     best_params['hidden_dims'] = HIDDEN_DIM_OPTIONS[best_params['hidden_dims']]
