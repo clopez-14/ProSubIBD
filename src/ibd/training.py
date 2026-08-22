@@ -15,7 +15,7 @@ set_seed()
 def get_gnn_model(model_type: str, in_dim: int, hidden_dims: list, latent_dim: int, 
                   heads: int, dropout: float, discriminator_hidden_dim: int) -> torch.nn.Module:
 
-    if model_type == "ProtVGAE":
+    if model_type == "VGAE":
         encoder = AttEncoder(in_dim=in_dim, hidden_dims=hidden_dims, latent_dim=latent_dim,
                             heads=heads, dropout=dropout, variational=True)
         model = ProtVGAE(encoder=encoder, decoder=None, variational = True)
@@ -172,7 +172,7 @@ def make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=100, patien
         lr = trial.suggest_float('lr', 1e-4, 1e-2, log=True)
 
 
-        beta = trial.suggest_float('beta', 1e-3, 10.0, log=True) if model_type in ['ProtVGAE', 'ARVGA'] else -1
+        beta = trial.suggest_float('beta', 1e-3, 10.0, log=True) if model_type in ['VGAE', 'ARVGA'] else -1
         discriminator_hidden_dim = trial.suggest_categorical('discriminator_hidden_dim', [16, 32, 64]) if model_type in ['ARVGA', 'ARGA'] else -1
         disc_lr = trial.suggest_float('disc_lr', 1e-4, 1e-2, log=True) if model_type in ['ARVGA', 'ARGA'] else -1
         n_disc_steps = trial.suggest_int('n_disc_steps', 1, 5) if model_type in ['ARVGA', 'ARGA'] else -1
@@ -304,7 +304,7 @@ def train_vgae(model: torch.nn.Module,
     if isinstance(model, ProtVGAE):
         z, mu, logstd, attn_weights = model(train_data.x, train_data.edge_index)
     else:
-        raise NotImplementedError("Only ProtVGAE is currently supported for training.")
+        raise NotImplementedError("Only VGAE is currently supported for training.")
 
     # below is currently only used for ProtVGAE
     recon_loss = model.recon_loss(z, train_data.edge_index)
