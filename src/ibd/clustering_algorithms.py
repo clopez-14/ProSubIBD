@@ -185,17 +185,13 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
         n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
 
         if n_clusters < 2:
-            print(f"Combination {params} resulted in less than 2 clusters, skipping metrics calculation.\n") if show_info else None
             continue
 
         n_noise = list(labels).count(-1)
         noise_fraction = n_noise / len(labels)
 
         if noise_fraction > 0.5:
-            print(f"Combination {params} resulted in more than 50% noise points, skipping metrics calculation.\n") if show_info else None
             continue
-
-        print(f"n_clusters: {n_clusters}, n_noise: {n_noise}, noise_fraction: {noise_fraction:.2f}") if show_info else None
 
         # Validity index
         validity_idx = validity_index(latent_space.astype(np.float64), labels)
