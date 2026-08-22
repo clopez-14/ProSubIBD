@@ -7,8 +7,9 @@ from ibd.model_pipelines import ae_pipeline, gnn_pipeline
 from ibd.model_pipelines import batch_leaking_test
 
 from ibd.interpretability import compute_ig_attributions_gnn, aggregate_protein_importance
-from ibd.training import tune_hyperparameters_gnn, refit_final_gnn, test_gnn, get_gnn_latent_space
-from ibd.hyperparameter_tuning import get_cv_edge_splits
+from ibd.training import refit_final_gnn, test_gnn, get_gnn_latent_space
+from ibd.hyperparameter_tuning import (get_cv_edge_splits,
+                                       tune_hyperparameters_gnn)
 
 from ibd.clustering_algorithms import three_clustering, form_consensus, construct_latent_space_label_dict
 
