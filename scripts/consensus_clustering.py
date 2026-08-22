@@ -1,16 +1,16 @@
 from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
 from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data
-from ibd.modelling import form_consensus, construct_latent_space_label_dict
 
 
 from ibd.model_pipelines import ae_pipeline, gnn_pipeline
-
 from ibd.model_pipelines import batch_leaking_test
-from ibd.modelling import three_clustering
+
 from ibd.interpretability import compute_ig_attributions_gnn, aggregate_protein_importance
-from ibd.training import tune_hyperparameters_gnn, refit_final_gnn, evaluate_test_gnn, get_gnn_latent_space
+from ibd.training import tune_hyperparameters_gnn, refit_final_gnn, test_gnn, get_gnn_latent_space
 from ibd.hyperparameter_tuning import get_cv_edge_splits
+
+from ibd.clustering_algorithms import three_clustering, form_consensus, construct_latent_space_label_dict
 
 from torch_geometric.transforms import RandomLinkSplit
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
@@ -151,7 +151,7 @@ def main():
                 patience=10)
 
             print(f"Evaluating final {gnn} model on the test set...")
-            evaluate_test_gnn(
+            test_gnn(
                 model=final_model,
                 test_data=test_data,
                 beta=best_params.get('beta', 1.0))
