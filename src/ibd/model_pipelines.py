@@ -1,15 +1,15 @@
 from ibd.config import PROJECT_ROOT, set_seed, DEVICE, SEED
 
-from ibd.ae_hyperparameter_tuning import tune_hyperparameters, optuna_tuning
-from ibd.ae_training import get_latent_space, refit_final_model, run_epoch
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
 
 from ibd.utils import intrinsic_metrics
 
+from ibd.training import get_latent_space, refit_final_model, run_epoch
 from ibd.interpretability import compute_ig_contributions, aggregate_protein_importance
+from ibd.hyperparameter_tuning import (get_cv_edge_splits, tune_hyperparameters, optuna_tuning)
+from ibd.modelling import run_vgae, run_arvga, run_daegc
 
-from ibd.hyperparameter_tuning import get_cv_edge_splits
-from ibd.modelling import run_vgae, run_arvga, run_daegc, three_clustering
+from ibd.clustering_algorithms import three_clustering
 
 import torch
 from torch.utils.data import DataLoader, TensorDataset
