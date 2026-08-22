@@ -290,12 +290,6 @@ def run_kmeans(latent_space: np.ndarray,
     k, kmeans_labels = kmeans_tuning(latent_space, show_info)
     metrics = intrinsic_metrics(latent_space, kmeans_labels)
 
-    metric_mapping = {
-        'sc': 'SC',
-        'chi': 'CHI',
-        'dbi': 'DBI'
-    }
-
     print(f"SC: {metrics['sc']:.4f} | CHI: {metrics['chi']:.4f} | DBI: {metrics['dbi']:.4f}")
 
     return kmeans_labels
@@ -321,11 +315,6 @@ def run_hdbscan(latent_space: np.ndarray,
     """
     hdbscan_labels, soft_labels, _, _, _ = hdbscan_tuning(latent_space, show_info)
 
-    metric_mapping = {
-        'sc': 'SC',
-        'chi': 'CHI',
-        'dbi': 'DBI'
-    }
 
     if hdbscan_labels is None:
         print("HDBSCAN did not find any clusters. Setting all labels to -1.")
@@ -371,8 +360,6 @@ def run_ward(latent_space: np.ndarray,
     k, ward_labels = ward_tuning(latent_space, show_info)
 
     metrics = intrinsic_metrics(latent_space, ward_labels)
-
-
 
     print(f"SC: {metrics['sc']:.4f} | CHI: {metrics['chi']:.4f} | DBI: {metrics['dbi']:.4f}")
 
@@ -472,12 +459,12 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
 
 
     param_grid = {
-        'n_clusters': [2,3,4]
+        'n_clusters': [2,3,4,5, 6, 7, 8]
     }
     best_score = -np.inf
     best_consensus_labels = None
 
-    print(f"Scanning k (2 to 4) for agglomerative clustering based on SC...")
+    print(f"Scanning k (2 to 8) for agglomerative clustering based on SC...")
     for n_clusters in param_grid['n_clusters']:
         agg_clustering = AgglomerativeClustering(n_clusters=n_clusters, metric='precomputed', linkage='average')
         consensus_labels = agg_clustering.fit_predict(distance_matrix)
