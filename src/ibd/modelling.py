@@ -416,14 +416,16 @@ def construct_latent_space_label_dict(dir):
     with keys as model names and values as latent space arrays.
     """
 
+    dir = str(dir)  # ensure dir is a string
+
     # dict[model_name] = (latent_space, labels)
     results_dict = {}
 
-    labels_df = pd.read_csv(dir / "model_labels.csv")
+    labels_df = pd.read_csv(dir + "model_labels.csv")
     model_names = labels_df.columns[1:].to_list() # e.g. ae_kmeans
 
     for model in model_names:
-        z_path = dir / f"{model.split('_')[0]}_z.npy"
+        z_path = dir + f"{model.split('_')[0]}_z.npy"
         labels = labels_df[model].values
 
         if not os.path.exists(z_path):
