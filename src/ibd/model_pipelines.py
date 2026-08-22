@@ -360,9 +360,9 @@ def ae_pipeline(
 
         importance_df = aggregate_protein_importance(attr_df, method='l2') # already sorted by importance
 
-        attr_dir = str(results_dir) + f'/{model_lower}_latent_attributions.csv'
+        attr_dir = str(results_dir) + f'/{model_lower}_ig_attributions.csv'
         attr_df.to_csv(attr_dir, index=False)
-        importance_dir = str(results_dir) + f'/{model_lower}_protein_importance.csv' 
+        importance_dir = str(results_dir) + f'/{model_lower}_aggregated_importance.csv' 
         importance_df.to_csv(importance_dir, index=False)
 
         print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
