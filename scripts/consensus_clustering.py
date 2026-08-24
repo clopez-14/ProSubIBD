@@ -25,6 +25,7 @@ import argparse
 from datetime import datetime
 import os
 import json
+import subprocess # to run dea.R 
 
 set_seed()
 
@@ -233,7 +234,15 @@ def main():
 
         print(f"Saved model labels and consensus labels to {results_dir + 'model_labels.csv'}")
 
-        print(f"{dataset} | {disease} results saved to: {results_dir}")
+        print(f"Consensus Clustering for {dataset} | {disease} results saved to: {results_dir}")
+
+        print(f"Running dea.R for {dataset} | {disease}...")
+
+        path = str(PROJECT_ROOT) + "/scripts/dea.R"
+        result=subprocess.run(["Rscript", path], check=True)
+        print(result.stdout)
+        print(f"dea.R completed for {dataset} | {disease}")
+
 
 def save_hyperparameters(param_grid: dict,
                          model_name: str,
