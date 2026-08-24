@@ -5,6 +5,7 @@ from hdbscan import HDBSCAN
 from hdbscan.validity import validity_index
 
 from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score
 
 import itertools
 import numpy as np
@@ -313,15 +314,19 @@ def rank_models(latent_spaces: dict, labels: dict):
     Weight is insensitive to abs silhouette score, instead is based on relative ranking
     """
 
+    all_names = list(latent_spaces.keys())
+    zs = dict(latent_spaces)
+    labs = dict(labels)
+
     # remove any models with a single cluster before ranking
-    for model_name in list(latent_spaces.keys()):
-        z = latent_spaces[model_name]
-        model_labels = labels[model_name]
+    for model_name in list(zs.keys()):
+        z = zs[model_name]
+        model_labels = labs[model_name]
         n_clusters = len(set(model_labels)) - (1 if -1 in model_labels else 0)
         if n_clusters < 2:
-            print(f"Model {model_name} has less than 2 clusters, removing from ranking.")
-            latent_spaces.pop(model_name)
-            labels.pop(model_name)
+            print(f"Model {model_name} has less than 2 clusters, removing from ranking (weight = 0)")
+            zs.pop(model_name)
+            labs.pop(model_name)
 
     scores = {}
     for model_name in latent_spaces:
@@ -332,11 +337,8 @@ def rank_models(latent_spaces: dict, labels: dict):
         mask = model_labels != -1
         z_clean = z[mask]
         labels_clean = model_labels[mask]
-
-        metrics = intrinsic_metrics(z_clean, labels_clean)
         
-        model_sc = metrics['sc']
-        scores[model_name] = model_sc
+        scores[model_name] = silhouette_score(z_clean, labels_clean)
 
     # rank models from worst to best
     model_names = list(scores.keys())
@@ -344,13 +346,28 @@ def rank_models(latent_spaces: dict, labels: dict):
     ranks = np.argsort(np.argsort(silhouette_scores)) + 1  # ranks from worst to best, 1-indexed
 
     # normalise ranks to sum to 1
+    ranks_dict = dict(zip(model_names, ranks))
     weights_arr = ranks / np.sum(ranks)
     weights = dict(zip(model_names, weights_arr))
 
-    print(f"Rank-based Weights:")
+    # for any models that were removed due to having less than 2 clusters, assign them a weight of 0
+    for model_name in all_names:
+        if model_name not in weights:
+            weights[model_name] = 0.0
+            ranks_dict[model_name] = np.nan  # assign NaN rank for models with less than 2 clusters
+            scores[model_name] = np.nan  # assign NaN score for models with less than 2 clusters
+
+    print(f"\nRank-based Weights:")
     for model_name, weight in sorted(weights.items(), key=lambda x: x[1], reverse=True):
         rank = ranks[model_names.index(model_name)]
-        print(f"{model_name}: sc={scores[model_name]} rank={rank} weight={weight:.4f} ({weight*100:.1f}%)")
+        sc = scores[model_name]
+
+        if rank is np.nan:
+            print(f"{model_name} (excluded): sc=N\A rank=N\A weight={weight:.4f} ({weight*100:.1f}%)")
+        else:
+            print(f"{model_name}: sc={sc:.4f} rank={rank} weight={weight:.4f} ({weight*100:.1f}%)")
+
+    print()
 
     return weights, scores
 
@@ -373,6 +390,13 @@ def weighted_coassociation_matrix(all_labels: dict, weights: dict, n_samples: in
     weights : dict
         dictionary of model_name: weight
     """
+
+    # check all_labels and weights have the same keys
+    assert set(all_labels.keys()) == set(weights.keys()), "all_labels and weights must have the same keys"
+
+    # check all labels have the same length
+    for model_name, labels in all_labels.items():
+        assert len(labels) == n_samples, f"Labels for model {model_name} have length {len(labels)}, expected {n_samples}"
 
     coassociation_matrix = np.zeros((len(list(all_labels.values())[0]), len(list(all_labels.values())[0])))
     counts = np.zeros((len(list(all_labels.values())[0]), len(list(all_labels.values())[0])))
@@ -491,3 +515,89 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
         print(f"{model}: {metrics}\n")
 
     return final_labels
+
+
+def largest_merge_gap_k(distance_matrix, max_k=10):
+    """
+    Finds k via the largest jump in linkage merge heights using the full dendogram rather than a per-k comparison
+    """
+    from scipy.spatial.distance import squareform
+    from scipy.cluster.hierarchy import linkage
+
+    condensed_distance = squareform(distance_matrix, checks=False)
+    Z = linkage(condensed_distance, method='average')
+    merge_heights = Z[:, 2]  # third column contains the distances at which clusters were merged
+    recent_merges = merge_heights[-(max_k-1):]  # get the last (max_k-1) merge heights
+    gaps = np.diff(recent_merges)  # compute the gaps between consecutive merge heights
+    best_gap_index = np.argmax(gaps)  # index of the largest gap
+    best_k = max_k - best_gap_index - 1  # convert index to number of clusters
+
+    return best_k, Z
+
+def pac_score(coassociation_matrix, u1=0.1, u2=0.9):
+    """
+    Computes the Proportion of Ambiguous Clustering (PAC) score for a given co-association matrix.
+    Low PAC = consensus agreed decisively 
+
+    Parameters
+    ----------
+        coassociation_matrix : np.ndarray
+            The co-association matrix derived from multiple clustering results.
+        u1 : float
+            Lower threshold for defining ambiguous pairs.
+        u2 : float
+            Upper threshold for defining ambiguous pairs.
+
+    Returns
+    -------
+        pac : float
+            The PAC score, representing the proportion of ambiguous pairs in the co-association matrix.
+    """
+
+    n = coassociation_matrix.shape[0]
+    upper_tri_indices = np.triu_indices(n, k=1)
+    upper_tri_values = coassociation_matrix[upper_tri_indices]
+    ambiguous_pairs = np.sum((upper_tri_values > u1) & (upper_tri_values < u2))
+    total_pairs = len(upper_tri_values)
+
+    pac = ambiguous_pairs / total_pairs
+    return pac
+
+def consensus_k_selection(coassociation_matrix, k_range=range(2, 8), show_info=True):
+    """
+    Determines the optimal number of clusters (k) for consensus clustering based on the co-association matrix.
+
+    Parameters
+    ----------
+        coassociation_matrix : np.ndarray
+            The co-association matrix derived from multiple clustering results.
+        k_range : range
+            The range of cluster numbers to consider for evaluation.
+        show_info : bool
+            Whether to print information about the k selection process.
+    
+    Returns
+    -------
+        best_k : int
+            The optimal number of clusters determined based on the PAC score.
+    """
+
+    distance_matrix = 1 - coassociation_matrix
+    k_from_merge_gap, Z = largest_merge_gap_k(distance_matrix, max_k=max(k_range))
+
+    sc_scores = {}
+    for k in k_range:
+        labels = AgglomerativeClustering(n_clusters=k, 
+                                         metric='precomputed', 
+                                         linkage='average').fit_predict(distance_matrix)
+        sc_scores[k] = silhouette_score(distance_matrix, labels, metric='precomputed')
+
+    k_from_sc = max(sc_scores, key=sc_scores.get)
+
+    pac = pac_score(coassociation_matrix)
+
+    print(f"Merge gap suggests k={k_from_merge_gap}"
+          f"silhouette score suggests k={k_from_sc}"
+          f"PAC score={pac:.4f}")
+
+    return k_from_merge_gap, k_from_sc, pac
