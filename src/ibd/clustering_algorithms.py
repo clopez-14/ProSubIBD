@@ -511,11 +511,19 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     print(f"Using k from merge gap for final consensus clustering: {k_gap} clusters")
     final_labels = k_gap_labels
 
+    print(f"Cluster metrics for each model latent space with consensus labels:")
     for model in latent_spaces.keys():
         metrics = intrinsic_metrics(latent_spaces[model], final_labels)
         print(f"{model}: {metrics}\n")
 
-    return final_labels
+
+    # create a consensus_info_df 
+    consensus_info_df = pd.DataFrame({
+        'model_name': list(latent_spaces.keys()),
+        'included': [1 if weights[model] > 0 else 0 for model in latent_spaces.keys()],
+        'weight': [weights[model] for model in latent_spaces.keys()]})
+    
+    return final_labels, consensus_info_df, coassociation_matrix
 
 
 def largest_merge_gap_k(distance_matrix, max_k=MAX_K):

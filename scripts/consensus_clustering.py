@@ -217,7 +217,7 @@ def main():
         latent_spaces, labels = construct_latent_space_label_dict(results_dir)
 
 
-        consensus_labels = form_consensus(
+        consensus_labels, consensus_info_df, coassociation_matrix = form_consensus(
             latent_spaces=latent_spaces,
             labels=labels,
             n_samples = corrected_features.shape[0]
@@ -228,9 +228,11 @@ def main():
         labels_df['consensus_labels'] = consensus_labels
 
         labels_df.to_csv(results_dir + "model_labels.csv", index=False)
+        consensus_info_df.to_csv(results_dir + "consensus_info.csv", index=False)
+        np.save(results_dir + "coassociation_matrix.npy", coassociation_matrix)
 
         print(f"Saved model labels and consensus labels to {results_dir + 'model_labels.csv'}")
-        
+
         print(f"{dataset} | {disease} results saved to: {results_dir}")
 
 def save_hyperparameters(param_grid: dict,
