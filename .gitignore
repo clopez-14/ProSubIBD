@@ -13,3 +13,5 @@ src/ibd/__pycache__/
 scripts/.ipynb_checkpoints/
 outputs/model_results/debug/
 ae_debug.py
+gnn_debug.py
+data/ibdome/*.pdf
