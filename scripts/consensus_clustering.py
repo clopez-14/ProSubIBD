@@ -11,7 +11,9 @@ from ibd.training import refit_final_gnn, test_gnn, get_gnn_latent_space
 from ibd.hyperparameter_tuning import (get_cv_edge_splits,
                                        tune_hyperparameters_gnn)
 
-from ibd.clustering_algorithms import three_clustering, form_consensus, construct_latent_space_label_dict
+from ibd.clustering_algorithms import (three_clustering, form_consensus, 
+                                       construct_latent_space_label_dict,
+                                       consensus_k_selection, rank_models, weighted_coassociation_matrix)
 
 from torch_geometric.transforms import RandomLinkSplit
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
@@ -226,6 +228,10 @@ def main():
         labels_df['consensus_labels'] = consensus_labels
 
         labels_df.to_csv(results_dir + "model_labels.csv", index=False)
+
+        weights, scores = rank_models(latent_spaces, labels)
+        coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples=corrected_features.shape[0])
+        k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, range(2, 8))
 
         print(f"{dataset} | {disease} results saved to: {results_dir}")
 
