@@ -1,3 +1,6 @@
+from ibd.config import set_seed, SEED
+from ibd.utils import intrinsic_metrics
+
 from sklearn.cluster import KMeans, AgglomerativeClustering
 
 import hdbscan as hdb
@@ -5,7 +8,9 @@ from hdbscan import HDBSCAN
 from hdbscan.validity import validity_index
 
 from sklearn.decomposition import PCA
-from sklearn.metrics import silhouette_score
+from sklearn.metrics import (silhouette_score,
+                             calinski_harabasz_score,
+                             davies_bouldin_score)
 
 import itertools
 import numpy as np
@@ -14,10 +19,9 @@ import os
 
 import matplotlib.pyplot as plt
 
-from ibd.config import set_seed, SEED
-from ibd.utils import intrinsic_metrics
-
 set_seed()
+
+MAX_K = 10  # maximum number of clusters to evaluate for k-means and Ward's clustering
 
 def inertia_elbow_plot(latent_space: np.array, max_k: int = 10):
     """
@@ -127,7 +131,7 @@ def kmeans_gap_statistic(latent_space: np.array, k_range: range, n_refs: int, sh
     return np.array(gaps), np.array(sk)
 
 def kmeans_tuning(latent_space: np.array, show_info: bool = True):
-    k_range = range(1, 6)  # include 1 - test if there is real structure in the data
+    k_range = range(1, MAX_K)  # include 1 - test if there is real structure in the data
 
     cluster_fn = lambda data, k: KMeans(n_clusters=k, n_init=10, init='k-means++', random_state=SEED).fit_predict(data)
 
@@ -172,10 +176,6 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     for index, c in enumerate(combinations):
         params = dict(zip(param_grid.keys(), c))
-
-        percent_complete = round((index + 1) / len(combinations), 2) * 100
-        if show_info:
-            print(f"{percent_complete:.2f}% Complete") if percent_complete % 25 == 0 else None
 
         clusterer = HDBSCAN(min_cluster_size=params['min_cluster_size'], 
                           min_samples=params['min_samples'], 
@@ -248,7 +248,7 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
 def ward_tuning(latent_space: np.array, show_info: bool = True):
 
-    k_range = range(1, 6)  # start from 2 since Ward requires at least 2 clusters
+    k_range = range(1, MAX_K)  # start from 2 since Ward requires at least 2 clusters
 
     def cluster_fn(data, k):
         if k == 1:
@@ -486,29 +486,30 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
 
     distance_matrix = 1 - coassociation_matrix
 
+    k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K))
 
-    param_grid = {
-        'n_clusters': [2,3,4,5, 6, 7, 8]
-    }
-    best_score = -np.inf
-    best_consensus_labels = None
+    k_gap_labels = AgglomerativeClustering(n_clusters=k_gap, metric='precomputed', linkage='average').fit_predict(distance_matrix)
+    k_sc_labels = AgglomerativeClustering(n_clusters=k_sc, metric='precomputed', linkage='average').fit_predict(distance_matrix)
 
-    print(f"Scanning k (2 to 8) for agglomerative clustering based on SC...")
-    for n_clusters in param_grid['n_clusters']:
-        agg_clustering = AgglomerativeClustering(n_clusters=n_clusters, metric='precomputed', linkage='average')
-        consensus_labels = agg_clustering.fit_predict(distance_matrix)
-
-        metrics = intrinsic_metrics(distance_matrix, consensus_labels)
-
-        if metrics['sc'] > best_score:
-            best_score = metrics['sc']
-            best_consensus_labels = consensus_labels
-
-    final_labels = best_consensus_labels
-
-    print(f"Best number of clusters: {len(np.unique(final_labels))} with SC: {best_score:.4f}")
+    print(f"Consensus clustering with k from merge gap: {k_gap} clusters")
     print(f"Metrics for distance_matrix and consensus labels: ")
-    print(intrinsic_metrics(distance_matrix, final_labels))
+
+    # since distance matrix is precomputed, we need to use the 'precomputed' metric for silhouette_score
+    k_gap_sc = silhouette_score(distance_matrix, k_gap_labels, metric='precomputed')
+    k_gap_chi = calinski_harabasz_score(distance_matrix, k_gap_labels)
+    k_gap_dbi = davies_bouldin_score(distance_matrix, k_gap_labels)
+    print(f"SC: {k_gap_sc:.4f}, CHI: {k_gap_chi:.4f}, DBI: {k_gap_dbi:.4f}\n")
+
+    print(f"Consensus clustering with k from silhouette score: {k_sc} clusters")
+    print(f"Metrics for distance_matrix and consensus labels: ")
+    k_sc_sc = silhouette_score(distance_matrix, k_sc_labels, metric='precomputed')
+    k_sc_chi = calinski_harabasz_score(distance_matrix, k_sc_labels)
+    k_sc_dbi = davies_bouldin_score(distance_matrix, k_sc_labels)
+    print(f"SC: {k_sc_sc:.4f}, CHI: {k_sc_chi:.4f}, DBI: {k_sc_dbi:.4f}\n")
+
+    # use merge gap k
+    print(f"Using k from merge gap for final consensus clustering: {k_gap} clusters")
+    final_labels = k_gap_labels
 
     for model in latent_spaces.keys():
         metrics = intrinsic_metrics(latent_spaces[model], final_labels)
@@ -517,7 +518,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     return final_labels
 
 
-def largest_merge_gap_k(distance_matrix, max_k=10):
+def largest_merge_gap_k(distance_matrix, max_k=MAX_K):
     """
     Finds k via the largest jump in linkage merge heights using the full dendogram rather than a per-k comparison
     """
@@ -563,7 +564,7 @@ def pac_score(coassociation_matrix, u1=0.1, u2=0.9):
     pac = ambiguous_pairs / total_pairs
     return pac
 
-def consensus_k_selection(coassociation_matrix, k_range=range(2, 8), show_info=True):
+def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
     """
     Determines the optimal number of clusters (k) for consensus clustering based on the co-association matrix.
 
