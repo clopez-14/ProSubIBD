@@ -315,7 +315,7 @@ def rank_models(latent_spaces: dict, labels: dict):
     """
 
     all_names = list(latent_spaces.keys())
-    zs = dict(latent_spaces)
+    zs = dict(latent_spaces) # copy to avoid modifying original dict
     labs = dict(labels)
 
     # remove any models with a single cluster before ranking
@@ -329,9 +329,9 @@ def rank_models(latent_spaces: dict, labels: dict):
             labs.pop(model_name)
 
     scores = {}
-    for model_name in latent_spaces:
-        z = latent_spaces[model_name]
-        model_labels = labels[model_name]
+    for model_name in zs:
+        z = zs[model_name]
+        model_labels = labs[model_name]
 
         # compute silhouette score only on non-noise points
         mask = model_labels != -1
@@ -359,7 +359,7 @@ def rank_models(latent_spaces: dict, labels: dict):
 
     print(f"\nRank-based Weights:")
     for model_name, weight in sorted(weights.items(), key=lambda x: x[1], reverse=True):
-        rank = ranks[model_names.index(model_name)]
+        rank = ranks_dict[model_name]
         sc = scores[model_name]
 
         if rank is np.nan:
@@ -596,8 +596,8 @@ def consensus_k_selection(coassociation_matrix, k_range=range(2, 8), show_info=T
 
     pac = pac_score(coassociation_matrix)
 
-    print(f"Merge gap suggests k={k_from_merge_gap}"
-          f"silhouette score suggests k={k_from_sc}"
+    print(f"Merge gap suggests k={k_from_merge_gap}\n"
+          f"Silhouette score suggests k={k_from_sc}\n"
           f"PAC score={pac:.4f}")
 
     return k_from_merge_gap, k_from_sc, pac
