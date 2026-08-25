@@ -1,5 +1,5 @@
 (hds) carlos@Carloss-MacBook-Pro-3 ProSubIBD % /Users/carlos/anaconda3/envs/hds/bin/python /Users/carlos/Documents/UoB/ProSubIBD/scripts/consensus_clustering.py
-Running consensus clustering script on 2026-08-24 21:48:04
+Running consensus clustering script on 2026-08-25 13:53:22
 Running consensus clustering on IBDOME dataset
 Modelling and Computing Consensus for -- IBDOME | CD
 Loading dataset: CD | ibdome
@@ -21,7 +21,7 @@ Test samples: 41
 Training AE model...
 Using batch-corrected data for AE model.
 Hyperparameter tuning for AE model...
-Best trial: 22. Best value: 0.498443: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:21<00:00,  1.41it/s]
+Best trial: 22. Best value: 0.498443: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:20<00:00,  1.48it/s]
 Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.04472912360597837, 'lr': 0.0017665918949001389, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
 Best AE model score: 0.4984
 Best AE model score details:
@@ -68,12 +68,12 @@ Gap statistic suggests k=1, indicating no real structure in the data. Returning 
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished AE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/.
+Finished AE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/.
 
 Training DAE model...
 Using batch-corrected data for DAE model.
 Hyperparameter tuning for DAE model...
-Best trial: 21. Best value: 0.488078: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:20<00:00,  1.50it/s]
+Best trial: 21. Best value: 0.488078: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:20<00:00,  1.46it/s]
 Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.07736213526410052, 'lr': 0.004798156216545938, 'noise_factor': 0.4142541279508315, 'beta': -1, 'mmd_weight': -1}
 Best DAE model score: 0.4881
 Best DAE model score details:
@@ -121,12 +121,12 @@ Gap statistic suggests k=1, indicating no real structure in the data. Returning 
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished DAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/.
+Finished DAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/.
 
 Training BetaVAE model...
 Using batch-corrected data for BetaVAE model.
 Hyperparameter tuning for BetaVAE model...
-Best trial: 71. Best value: 0.493795: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:25<00:00,  1.17it/s]
+Best trial: 71. Best value: 0.493795: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:21<00:00,  1.23it/s]
 Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10431557792690416, 'lr': 0.0034443293978535013, 'beta': 0.00021244113030959827, 'noise_factor': -1, 'mmd_weight': -1}
 Best BetaVAE model score: 0.4938
 Best BetaVAE model score details:
@@ -173,12 +173,12 @@ Gap statistic suggests k=1, indicating no real structure in the data. Returning 
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished BetaVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/.
+Finished BetaVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/.
 
 Training BatchVAE model...
 Using uncorrected data for BatchVAE model.
 Hyperparameter tuning for BatchVAE model...
-Best trial: 99. Best value: 0.500387: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [02:06<00:00,  1.27s/it]
+Best trial: 99. Best value: 0.500387: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [02:01<00:00,  1.21s/it]
 Best BatchVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.09703753533591462, 'lr': 0.0044281086723548255, 'beta': 1.6820309227468723e-05, 'mmd_weight': 0.002894108726915582, 'noise_factor': -1}
 Best BatchVAE model score: 0.5004
 Best BatchVAE model score details:
@@ -187,6 +187,7 @@ Best BatchVAE model score details:
   batch_auc: 0.4539
   leaky_penalty: 0.0
 Refitting BatchVAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 100 for final model refit
 Evaluating BatchVAE model on held-out test set...
 Test Loss -- Total 0.8364 | Recon: 0.7025 | KL: 1.0883 | MMD: 0.1339
 Computing feature importance for BatchVAE model using Integrative Gradients...
@@ -227,19 +228,19 @@ Gap statistic suggests k=1, indicating no real structure in the data. Returning 
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished BatchVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/.
+Finished BatchVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/.
 Creating graph with k=5, metric=cosine, normalise=False, self_loops=False...
 Adjacency metric shape (201, 201)
 PyG data shape: <bound method BaseData.size of Data(x=[201, 58], edge_index=[2, 1582], edge_index_M=[2, 8557], num_nodes=201, num_features=58)>
 VGAE Hyperparameter Tuning and Training
-Best trial: 93. Best value: 1.08225: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [02:07<00:00,  1.28s/it]
+Best trial: 93. Best value: 1.08225: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:57<00:00,  1.18s/it]
 Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [16], 'heads': 1, 'dropout': 0.030560195520639908, 'lr': 0.00894368364164812, 'beta': 0.0015651536655743965, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
 Best mean validation loss: 1.0822 ± 0.0113
 Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [16], 'heads': 1, 'dropout': 0.030560195520639908, 'lr': 0.00894368364164812, 'beta': 0.0015651536655743965, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
 Refitting final VGAE model on the entire training set with best hyperparameters...
 Evaluating final VGAE model on the test set...
 Test -- Loss: 1.1999 | Recon: 1.1874 | KL: 7.9696 | AUC: 0.8172 | AP: 0.7903
-Saved latent space for VGAE at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/vgae_z.npy
+Saved latent space for VGAE at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/vgae_z.npy
 Computing IG attributions for VGAE...
 Running three clustering algorithms on the latent space...
 k-means...
@@ -276,14 +277,14 @@ Comparing clsutering results between kmeans and ward for VGAE...
 Adjusted Rand Index (KMeans vs Ward): 0.8100
 Normalized Mutual Information (KMeans vs Ward): 0.7619
 ARVGA Hyperparameter Tuning and Training
-Best trial: 78. Best value: 0.530165: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [02:28<00:00,  1.48s/it]
+Best trial: 78. Best value: 0.530165: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [02:08<00:00,  1.28s/it]
 Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.11673799775953106, 'lr': 0.008827455486437888, 'beta': 0.0014498355611279553, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0005125826313845745, 'n_disc_steps': 2}
 Best mean validation loss: 0.5302 ± 0.0215
 Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.11673799775953106, 'lr': 0.008827455486437888, 'beta': 0.0014498355611279553, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0005125826313845745, 'n_disc_steps': 2}
 Refitting final ARVGA model on the entire training set with best hyperparameters...
 Evaluating final ARVGA model on the test set...
 Test -- Loss: 0.5800 | Recon: 0.5776 | KL: 1.6342 | AUC: 0.8508 | AP: 0.8169
-Saved latent space for ARVGA at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/arvga_z.npy
+Saved latent space for ARVGA at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/arvga_z.npy
 Computing IG attributions for ARVGA...
 Running three clustering algorithms on the latent space...
 k-means...
@@ -319,61 +320,6 @@ Gap statistic suggests best k=6
 Comparing clsutering results between kmeans and ward for ARVGA...
 Adjusted Rand Index (KMeans vs Ward): 0.6004
 Normalized Mutual Information (KMeans vs Ward): 0.6915
-Testing for batch leaking in latent space representations for all models...
-Testing batch leaking for ae...
-Logistic Regression:
-CV-Scores -- AUROC = 0.5255 +/- 0.0628 | AUPR = 0.4178 +/- 0.0675
-Test Scores -- AUROC = 0.6508 | AUPR = 0.4866
-Random Forest Classifier:
-CV-Scores -- AUROC = 0.6322 +/- 0.0495 | AUPR = 0.5120 +/- 0.0811
-Test Scores -- AUROC = 0.6138 | AUPR = 0.5358
-
-
-Testing batch leaking for dae...
-Logistic Regression:
-CV-Scores -- AUROC = 0.5227 +/- 0.0504 | AUPR = 0.4208 +/- 0.0783
-Test Scores -- AUROC = 0.6455 | AUPR = 0.5118
-Random Forest Classifier:
-CV-Scores -- AUROC = 0.6529 +/- 0.0963 | AUPR = 0.5009 +/- 0.0717
-Test Scores -- AUROC = 0.6799 | AUPR = 0.5999
-
-
-Testing batch leaking for betavae...
-Logistic Regression:
-CV-Scores -- AUROC = 0.4887 +/- 0.0895 | AUPR = 0.3752 +/- 0.0418
-Test Scores -- AUROC = 0.6217 | AUPR = 0.4951
-Random Forest Classifier:
-CV-Scores -- AUROC = 0.5953 +/- 0.0624 | AUPR = 0.4678 +/- 0.0572
-Test Scores -- AUROC = 0.6786 | AUPR = 0.6220
-
-
-Testing batch leaking for batchvae...
-Logistic Regression:
-CV-Scores -- AUROC = 0.4297 +/- 0.0525 | AUPR = 0.3457 +/- 0.0369
-Test Scores -- AUROC = 0.6032 | AUPR = 0.4237
-Random Forest Classifier:
-CV-Scores -- AUROC = 0.4907 +/- 0.1002 | AUPR = 0.3964 +/- 0.0769
-Test Scores -- AUROC = 0.6905 | AUPR = 0.5185
-
-
-Testing batch leaking for vgae...
-Logistic Regression:
-CV-Scores -- AUROC = 0.6067 +/- 0.0496 | AUPR = 0.4504 +/- 0.0274
-Test Scores -- AUROC = 0.6085 | AUPR = 0.4663
-Random Forest Classifier:
-CV-Scores -- AUROC = 0.5955 +/- 0.0380 | AUPR = 0.5081 +/- 0.0157
-Test Scores -- AUROC = 0.6481 | AUPR = 0.5254
-
-
-Testing batch leaking for arvga...
-Logistic Regression:
-CV-Scores -- AUROC = 0.6248 +/- 0.0733 | AUPR = 0.4781 +/- 0.0550
-Test Scores -- AUROC = 0.5741 | AUPR = 0.4497
-Random Forest Classifier:
-CV-Scores -- AUROC = 0.5832 +/- 0.0517 | AUPR = 0.4587 +/- 0.0513
-Test Scores -- AUROC = 0.5926 | AUPR = 0.4506
-
-
 Model ae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
 Model ae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
 Model ae_ward has less than 2 clusters, removing from ranking (weight = 0)
@@ -457,34 +403,90 @@ arvga_hdbscan: {'sc': 0.4474, 'chi': 214.7036, 'dbi': 0.9042}
 
 arvga_ward: {'sc': 0.4474, 'chi': 214.7036, 'dbi': 0.9042}
 
+      model_name  included   weight  ari_to_consensus  nmi_to_consensus
+       ae_kmeans         0 0.000000          0.000000          0.000000
+      ae_hdbscan         0 0.000000          0.000000          0.000000
+         ae_ward         0 0.000000          0.000000          0.000000
+      dae_kmeans         0 0.000000          0.000000          0.000000
+     dae_hdbscan         0 0.000000          0.000000          0.000000
+        dae_ward         0 0.000000          0.000000          0.000000
+  betavae_kmeans         0 0.000000          0.000000          0.000000
+ betavae_hdbscan         0 0.000000          0.000000          0.000000
+    betavae_ward         0 0.000000          0.000000          0.000000
+ batchvae_kmeans         0 0.000000          0.000000          0.000000
+batchvae_hdbscan         1 0.107143          0.007633          0.039033
+   batchvae_ward         0 0.000000          0.000000          0.000000
+     vgae_kmeans         1 0.178571          1.000000          1.000000
+    vgae_hdbscan         1 0.250000          0.486121          0.543739
+       vgae_ward         1 0.142857          0.809954          0.761927
+    arvga_kmeans         1 0.071429          0.344149          0.462136
+   arvga_hdbscan         1 0.214286          0.420911          0.483102
+      arvga_ward         1 0.035714          0.282330          0.416175
 Consensus clustering completed
-Saved model labels and consensus labels to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/model_labels.csv
-Consensus Clustering for ibdome | CD results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260824-2148/
-Running dea.R for ibdome | CD...
-── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
-✔ dplyr     1.1.4     ✔ readr     2.1.5
-✔ forcats   1.0.0     ✔ stringr   1.5.1
-✔ ggplot2   3.5.2     ✔ tibble    3.3.0
-✔ lubridate 1.9.4     ✔ tidyr     1.3.1
-✔ purrr     1.0.4     
-── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
-✖ dplyr::filter() masks stats::filter()
-✖ dplyr::lag()    masks stats::lag()
-ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
-Warning messages:
-1: package ‘ggplot2’ was built under R version 4.3.3 
-2: package ‘tibble’ was built under R version 4.3.3 
-3: package ‘purrr’ was built under R version 4.3.3 
-4: package ‘lubridate’ was built under R version 4.3.3 
-Loading IBDome CD labels from outputs/model_results/ibdome_CD/20260824-2148 
-Loading IBDome UC labels from outputs/model_results/ibdome_UC/20260824-2129 
-C1 AGE:Mean:  37.50495 ,   SD:  13.26622 
-C2 AGE:Mean:  39.0101 ,   SD:  15.0973 
-C1 AGE:Mean:  43.10938 ,   SD:  13.65576 
-C2 AGE:Mean:  40.55882 ,   SD:  16.18308 
-[1] "IBDome DEA completed successfully."
-None
-dea.R completed for ibdome | CD
+Saved model labels and consensus labels to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/model_labels.csv
+Consensus Clustering for ibdome | CD results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_CD/20260825-1353/
+
+
+Testing for batch leaking in across model z's...
+Testing batch leaking for ae...
+Logistic Regression:
+CV-Scores -- AUROC = 0.5255 +/- 0.0628 | AUPR = 0.4178 +/- 0.0675
+Test Scores -- AUROC = 0.6508 | AUPR = 0.4866
+Random Forest Classifier:
+CV-Scores -- AUROC = 0.6322 +/- 0.0495 | AUPR = 0.5120 +/- 0.0811
+Test Scores -- AUROC = 0.6138 | AUPR = 0.5358
+
+
+Testing batch leaking for dae...
+Logistic Regression:
+CV-Scores -- AUROC = 0.5227 +/- 0.0504 | AUPR = 0.4208 +/- 0.0783
+Test Scores -- AUROC = 0.6455 | AUPR = 0.5118
+Random Forest Classifier:
+CV-Scores -- AUROC = 0.6529 +/- 0.0963 | AUPR = 0.5009 +/- 0.0717
+Test Scores -- AUROC = 0.6799 | AUPR = 0.5999
+
+
+Testing batch leaking for betavae...
+Logistic Regression:
+CV-Scores -- AUROC = 0.4887 +/- 0.0895 | AUPR = 0.3752 +/- 0.0418
+Test Scores -- AUROC = 0.6217 | AUPR = 0.4951
+Random Forest Classifier:
+CV-Scores -- AUROC = 0.5953 +/- 0.0624 | AUPR = 0.4678 +/- 0.0572
+Test Scores -- AUROC = 0.6786 | AUPR = 0.6220
+
+
+Testing batch leaking for batchvae...
+Logistic Regression:
+CV-Scores -- AUROC = 0.4297 +/- 0.0525 | AUPR = 0.3457 +/- 0.0369
+Test Scores -- AUROC = 0.6032 | AUPR = 0.4237
+Random Forest Classifier:
+CV-Scores -- AUROC = 0.4907 +/- 0.1002 | AUPR = 0.3964 +/- 0.0769
+Test Scores -- AUROC = 0.6905 | AUPR = 0.5185
+
+
+Testing batch leaking for vgae...
+Logistic Regression:
+CV-Scores -- AUROC = 0.6067 +/- 0.0496 | AUPR = 0.4504 +/- 0.0274
+Test Scores -- AUROC = 0.6085 | AUPR = 0.4663
+Random Forest Classifier:
+CV-Scores -- AUROC = 0.5955 +/- 0.0380 | AUPR = 0.5081 +/- 0.0157
+Test Scores -- AUROC = 0.6481 | AUPR = 0.5254
+
+
+Testing batch leaking for arvga...
+Logistic Regression:
+CV-Scores -- AUROC = 0.6248 +/- 0.0733 | AUPR = 0.4781 +/- 0.0550
+Test Scores -- AUROC = 0.5741 | AUPR = 0.4497
+Random Forest Classifier:
+CV-Scores -- AUROC = 0.5832 +/- 0.0517 | AUPR = 0.4587 +/- 0.0513
+Test Scores -- AUROC = 0.5926 | AUPR = 0.4506
+
+
+ARI and NMI between consensus labels and batch labels:
+ARI (Consensus vs Batch): -0.0044
+NMI (Consensus vs Batch): 0.0001
+
+Consensus Clustering and DEA completed for ibdome | CD...
 Modelling and Computing Consensus for -- IBDOME | UC
 Loading dataset: UC | ibdome
 Loading ComBat-corrected and Uncorrected data for ibdome | UC
@@ -505,7 +507,7 @@ Test samples: 27
 Training AE model...
 Using batch-corrected data for AE model.
 Hyperparameter tuning for AE model...
-Best trial: 22. Best value: 0.563494: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:11<00:00,  2.67it/s]
+Best trial: 22. Best value: 0.563494: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:10<00:00,  2.79it/s]
 Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10060894800212106, 'lr': 0.005330365858384286, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
 Best AE model score: 0.5635
 Best AE model score details:
@@ -552,12 +554,12 @@ Gap statistic suggests k=1, indicating no real structure in the data. Returning 
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished AE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/.
+Finished AE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/.
 
 Training DAE model...
 Using batch-corrected data for DAE model.
 Hyperparameter tuning for DAE model...
-Best trial: 18. Best value: 0.563999: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:12<00:00,  2.43it/s]
+Best trial: 18. Best value: 0.563999: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 30/30 [00:11<00:00,  2.55it/s]
 Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.06366518821598802, 'lr': 0.003801293272819381, 'noise_factor': 0.2944457301967376, 'beta': -1, 'mmd_weight': -1}
 Best DAE model score: 0.5640
 Best DAE model score details:
@@ -605,12 +607,12 @@ Gap statistic suggests k=1, indicating no real structure in the data. Returning 
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished DAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/.
+Finished DAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/.
 
 Training BetaVAE model...
 Using batch-corrected data for BetaVAE model.
 Hyperparameter tuning for BetaVAE model...
-Best trial: 60. Best value: 0.570596: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [00:44<00:00,  2.23it/s]
+Best trial: 60. Best value: 0.570596: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [00:43<00:00,  2.31it/s]
 Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.07840298078817132, 'lr': 0.004694652380557668, 'beta': 0.00021637189331676865, 'noise_factor': -1, 'mmd_weight': -1}
 Best BetaVAE model score: 0.5706
 Best BetaVAE model score details:
@@ -619,21 +621,22 @@ Best BetaVAE model score details:
   batch_auc: None
   leaky_penalty: None
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 97 for final model refit
 Evaluating BetaVAE model on held-out test set...
-Test Loss -- Total 0.5364 | Recon: 0.5356 | KL: 3.4811
+Test Loss -- Total 0.5376 | Recon: 0.5369 | KL: 3.4722
 Computing feature importance for BetaVAE model using Integrative Gradients...
-Top 10 important proteins for BetaVAE model: ['SIRT2', 'STAMBP', '4E-BP1', 'ADA', 'OSM', 'IL6', 'IL7', 'IL10', 'TNFRSF9', 'MCP-2']
+Top 10 important proteins for BetaVAE model: ['SIRT2', 'STAMBP', '4E-BP1', 'ADA', 'OSM', 'IL6', 'IL7', 'TNFRSF9', 'IL10', 'CCL11']
 Running three clustering algorithms on the latent space...
 k-means...
-k=1: Gap=0.7896 +/- 0.0495
-k=2: Gap=0.7212 +/- 0.0271
-k=3: Gap=0.6846 +/- 0.0489
-k=4: Gap=0.7247 +/- 0.0405
-k=5: Gap=0.7032 +/- 0.0374
-k=6: Gap=0.7236 +/- 0.0440
-k=7: Gap=0.7292 +/- 0.0350
-k=8: Gap=0.7376 +/- 0.0445
-k=9: Gap=0.7000 +/- 0.0342
+k=1: Gap=0.7886 +/- 0.0506
+k=2: Gap=0.7185 +/- 0.0276
+k=3: Gap=0.6803 +/- 0.0491
+k=4: Gap=0.7297 +/- 0.0428
+k=5: Gap=0.6970 +/- 0.0369
+k=6: Gap=0.7145 +/- 0.0459
+k=7: Gap=0.7219 +/- 0.0398
+k=8: Gap=0.7297 +/- 0.0391
+k=9: Gap=0.7046 +/- 0.0325
 Gap statistic suggests best k=1
 Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
 HDBSCAN...
@@ -643,26 +646,26 @@ Total combinations to evaluate: 72
 Best validity index: -inf
 No valid clustering found with the given parameter grid.
 Ward...
-k=1: Gap=0.7896 +/- 0.0495
-k=2: Gap=0.6701 +/- 0.0447
-k=3: Gap=0.6733 +/- 0.0457
-k=4: Gap=0.7244 +/- 0.0359
-k=5: Gap=0.6941 +/- 0.0419
-k=6: Gap=0.6988 +/- 0.0563
-k=7: Gap=0.7041 +/- 0.0312
-k=8: Gap=0.7112 +/- 0.0425
-k=9: Gap=0.6869 +/- 0.0327
+k=1: Gap=0.7886 +/- 0.0506
+k=2: Gap=0.6821 +/- 0.0529
+k=3: Gap=0.6777 +/- 0.0542
+k=4: Gap=0.7288 +/- 0.0424
+k=5: Gap=0.6733 +/- 0.0397
+k=6: Gap=0.6699 +/- 0.0604
+k=7: Gap=0.6560 +/- 0.0381
+k=8: Gap=0.6804 +/- 0.0448
+k=9: Gap=0.6716 +/- 0.0287
 Gap statistic suggests best k=1
 Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished BetaVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/.
+Finished BetaVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/.
 
 Training BatchVAE model...
 Using uncorrected data for BatchVAE model.
 Hyperparameter tuning for BatchVAE model...
-Best trial: 62. Best value: 0.613027: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:05<00:00,  1.53it/s]
+Best trial: 62. Best value: 0.613027: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:02<00:00,  1.60it/s]
 Best BatchVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.04918074106514311, 'lr': 0.003541621824395308, 'beta': 0.006255349382743781, 'mmd_weight': 0.007898309513522828, 'noise_factor': -1}
 Best BatchVAE model score: 0.6130
 Best BatchVAE model score details:
@@ -671,21 +674,22 @@ Best BatchVAE model score details:
   batch_auc: 0.4882
   leaky_penalty: 0.0
 Refitting BatchVAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 22 for final model refit
 Evaluating BatchVAE model on held-out test set...
-Test Loss -- Total 1.0538 | Recon: 0.8580 | KL: 0.2566 | MMD: 0.1942
+Test Loss -- Total 1.0811 | Recon: 1.0418 | KL: 0.0551 | MMD: 0.0389
 Computing feature importance for BatchVAE model using Integrative Gradients...
-Top 10 important proteins for BatchVAE model: ['HGF', 'CXCL10', 'CCL20', 'CXCL6', 'AXIN1', '4E-BP1', 'VEGFA', 'MCP-3', 'CXCL1', 'OPG']
+Top 10 important proteins for BatchVAE model: ['CXCL10', 'FGF-23', '4E-BP1', 'CCL28', 'CD8A', 'TGF-alpha', 'IL-18R1', 'CCL23', 'IL-17C', 'IL7']
 Running three clustering algorithms on the latent space...
 k-means...
-k=1: Gap=0.6807 +/- 0.0836
-k=2: Gap=0.5287 +/- 0.0415
-k=3: Gap=0.4712 +/- 0.0397
-k=4: Gap=0.5500 +/- 0.0374
-k=5: Gap=0.6210 +/- 0.0462
-k=6: Gap=0.7199 +/- 0.0307
-k=7: Gap=0.7967 +/- 0.0335
-k=8: Gap=0.8142 +/- 0.0318
-k=9: Gap=0.8228 +/- 0.0327
+k=1: Gap=1.1260 +/- 0.0347
+k=2: Gap=1.0103 +/- 0.0248
+k=3: Gap=0.9271 +/- 0.0382
+k=4: Gap=0.8904 +/- 0.0308
+k=5: Gap=0.8926 +/- 0.0375
+k=6: Gap=0.8815 +/- 0.0346
+k=7: Gap=0.8764 +/- 0.0250
+k=8: Gap=0.9060 +/- 0.0267
+k=9: Gap=0.8852 +/- 0.0306
 Gap statistic suggests best k=1
 Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
 HDBSCAN...
@@ -695,113 +699,222 @@ Total combinations to evaluate: 72
 Best validity index: -inf
 No valid clustering found with the given parameter grid.
 Ward...
-k=1: Gap=0.6807 +/- 0.0836
-k=2: Gap=0.5999 +/- 0.0898
-k=3: Gap=0.4779 +/- 0.0661
-k=4: Gap=0.4517 +/- 0.0463
-k=5: Gap=0.5785 +/- 0.0432
-k=6: Gap=0.7218 +/- 0.0421
-k=7: Gap=0.7998 +/- 0.0317
-k=8: Gap=0.8127 +/- 0.0314
-k=9: Gap=0.8115 +/- 0.0378
+k=1: Gap=1.1260 +/- 0.0347
+k=2: Gap=0.9890 +/- 0.0218
+k=3: Gap=0.9057 +/- 0.0521
+k=4: Gap=0.8769 +/- 0.0485
+k=5: Gap=0.8722 +/- 0.0372
+k=6: Gap=0.8869 +/- 0.0400
+k=7: Gap=0.8759 +/- 0.0361
+k=8: Gap=0.8974 +/- 0.0339
+k=9: Gap=0.8843 +/- 0.0371
 Gap statistic suggests best k=1
 Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
 Comparing clustering results between KMeans and Ward's Hierarchical Clustering...
 Adjusted Rand Index (KMeans vs Ward): 1.0000
 Normalized Mutual Information (KMeans vs Ward): 1.0000
-Finished BatchVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/.
+Finished BatchVAE model pipeline. Latent representations and clustering results saved to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/.
 Creating graph with k=5, metric=cosine, normalise=False, self_loops=False...
 Adjacency metric shape (132, 132)
 PyG data shape: <bound method BaseData.size of Data(x=[132, 58], edge_index=[2, 1040], edge_index_M=[2, 4914], num_nodes=132, num_features=58)>
 VGAE Hyperparameter Tuning and Training
-Best trial: 94. Best value: 1.09043: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:46<00:00,  1.07s/it]
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.08811159723357104, 'lr': 0.004390315723543117, 'beta': 0.0030345978721957813, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.0904 ± 0.0162
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.08811159723357104, 'lr': 0.004390315723543117, 'beta': 0.0030345978721957813, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
+Best trial: 65. Best value: 1.07666: 100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:29<00:00,  1.12it/s]
+Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.13055725682678782, 'lr': 0.006037368323973608, 'beta': 0.0031627776899974982, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
+Best mean validation loss: 1.0767 ± 0.0375
+Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.13055725682678782, 'lr': 0.006037368323973608, 'beta': 0.0031627776899974982, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
 Refitting final VGAE model on the entire training set with best hyperparameters...
 Evaluating final VGAE model on the test set...
-Test -- Loss: 1.0830 | Recon: 1.0422 | KL: 13.4249 | AUC: 0.8552 | AP: 0.8257
-Saved latent space for VGAE at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/vgae_z.npy
+Test -- Loss: 1.0425 | Recon: 1.0154 | KL: 8.5582 | AUC: 0.8430 | AP: 0.8031
+Saved latent space for VGAE at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/vgae_z.npy
 Computing IG attributions for VGAE...
+Warning: High completeness gap (0.0044) for latent dimension 0. Consider increasing n_steps.
 Running three clustering algorithms on the latent space...
 k-means...
-k=1: Gap=0.2069 +/- 0.0345
-k=2: Gap=0.4785 +/- 0.0238
-k=3: Gap=0.5252 +/- 0.0413
-k=4: Gap=0.7256 +/- 0.0366
-k=5: Gap=0.8259 +/- 0.0411
-k=6: Gap=0.8512 +/- 0.0487
-k=7: Gap=0.9011 +/- 0.0273
-k=8: Gap=0.9594 +/- 0.0332
-k=9: Gap=0.9778 +/- 0.0340
+k=1: Gap=0.1241 +/- 0.0460
+k=2: Gap=0.4908 +/- 0.0488
+k=3: Gap=0.6333 +/- 0.0438
+k=4: Gap=0.7317 +/- 0.0491
+k=5: Gap=0.8160 +/- 0.0542
+k=6: Gap=0.8438 +/- 0.0389
+k=7: Gap=0.8899 +/- 0.0469
+k=8: Gap=0.9579 +/- 0.0436
+k=9: Gap=1.0062 +/- 0.0466
 Gap statistic suggests best k=5
 HDBSCAN...
 Parameter grid for HDBSCAN tuning: {'min_cluster_size': [5, 8, 10, 15, 20, 25], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
-Latent space shape: (132, 8)
+Latent space shape: (132, 4)
 Total combinations to evaluate: 72
-Best validity index: 0.4072
-Metrics (excluding noise) for best params: {'sc': 0.4953, 'chi': 141.5404, 'dbi': 0.8441}
-Metrics (soft labels) for best params: {'sc': 0.3907, 'chi': 102.5004, 'dbi': 1.0541}
-INFO grid for best params: {'n_clusters': 2, 'n_noise': 18, 'noise_fraction': 0.136, 'silhouette_score': 0.495, 'calinski_harabasz_score': 141.54, 'davies_bouldin_score': 0.844}
+Best validity index: 0.4800
+Metrics (excluding noise) for best params: {'sc': 0.5666, 'chi': 180.6324, 'dbi': 0.7052}
+Metrics (soft labels) for best params: {'sc': 0.4637, 'chi': 148.1276, 'dbi': 0.8808}
+INFO grid for best params: {'n_clusters': 2, 'n_noise': 27, 'noise_fraction': 0.205, 'silhouette_score': 0.567, 'calinski_harabasz_score': 180.632, 'davies_bouldin_score': 0.705}
 Ward...
-k=1: Gap=0.2069 +/- 0.0345
-k=2: Gap=0.4955 +/- 0.0273
-k=3: Gap=0.5776 +/- 0.0480
-k=4: Gap=0.7221 +/- 0.0431
-k=5: Gap=0.7810 +/- 0.0377
-k=6: Gap=0.8603 +/- 0.0484
-k=7: Gap=0.8892 +/- 0.0363
-k=8: Gap=0.9452 +/- 0.0492
-k=9: Gap=0.9747 +/- 0.0488
-Gap statistic suggests best k=6
+k=1: Gap=0.1241 +/- 0.0460
+k=2: Gap=0.4983 +/- 0.0642
+k=3: Gap=0.5618 +/- 0.0601
+k=4: Gap=0.5980 +/- 0.0579
+k=5: Gap=0.6865 +/- 0.0574
+k=6: Gap=0.7469 +/- 0.0491
+k=7: Gap=0.8373 +/- 0.0499
+k=8: Gap=0.8848 +/- 0.0391
+k=9: Gap=0.9458 +/- 0.0462
+Gap statistic suggests best k=3
 Comparing clsutering results between kmeans and ward for VGAE...
-Adjusted Rand Index (KMeans vs Ward): 0.7289
-Normalized Mutual Information (KMeans vs Ward): 0.7431
+Adjusted Rand Index (KMeans vs Ward): 0.4699
+Normalized Mutual Information (KMeans vs Ward): 0.5351
 ARVGA Hyperparameter Tuning and Training
-Best trial: 10. Best value: 0.525211: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [02:11<00:00,  1.32s/it]
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.0089809378074098, 'lr': 0.008793785149491364, 'beta': 0.0014285676124002433, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00010979058360677443, 'n_disc_steps': 4}
-Best mean validation loss: 0.5252 ± 0.0150
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.0089809378074098, 'lr': 0.008793785149491364, 'beta': 0.0014285676124002433, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00010979058360677443, 'n_disc_steps': 4}
+Best trial: 43. Best value: 0.532735: 100%|████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 100/100 [01:42<00:00,  1.03s/it]
+Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.04272378013036194, 'lr': 0.0015621014232785051, 'beta': 0.0033829775930569093, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00013689703113435044, 'n_disc_steps': 4}
+Best mean validation loss: 0.5327 ± 0.0124
+Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.04272378013036194, 'lr': 0.0015621014232785051, 'beta': 0.0033829775930569093, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00013689703113435044, 'n_disc_steps': 4}
 Refitting final ARVGA model on the entire training set with best hyperparameters...
 Evaluating final ARVGA model on the test set...
-Test -- Loss: 0.5309 | Recon: 0.5274 | KL: 2.4326 | AUC: 0.8634 | AP: 0.8330
-Saved latent space for ARVGA at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/arvga_z.npy
+Test -- Loss: 0.5512 | Recon: 0.5449 | KL: 1.8774 | AUC: 0.8376 | AP: 0.7926
+Saved latent space for ARVGA at /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/arvga_z.npy
 Computing IG attributions for ARVGA...
 Running three clustering algorithms on the latent space...
 k-means...
-k=1: Gap=0.2737 +/- 0.0322
-k=2: Gap=0.4831 +/- 0.0357
-k=3: Gap=0.6361 +/- 0.0438
-k=4: Gap=0.8482 +/- 0.0361
-k=5: Gap=0.8427 +/- 0.0334
-k=6: Gap=0.8803 +/- 0.0459
-k=7: Gap=0.9448 +/- 0.0234
-k=8: Gap=1.0393 +/- 0.0323
-k=9: Gap=1.0743 +/- 0.0285
-Gap statistic suggests best k=4
+k=1: Gap=0.1223 +/- 0.0421
+k=2: Gap=0.5025 +/- 0.0188
+k=3: Gap=0.5539 +/- 0.0408
+k=4: Gap=0.6807 +/- 0.0326
+k=5: Gap=0.7598 +/- 0.0361
+k=6: Gap=0.8482 +/- 0.0393
+k=7: Gap=0.8974 +/- 0.0249
+k=8: Gap=0.9340 +/- 0.0223
+k=9: Gap=0.9591 +/- 0.0330
+Gap statistic suggests best k=8
 HDBSCAN...
 Parameter grid for HDBSCAN tuning: {'min_cluster_size': [5, 8, 10, 15, 20, 25], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
 Latent space shape: (132, 8)
 Total combinations to evaluate: 72
-Best validity index: 0.4436
-Metrics (excluding noise) for best params: {'sc': 0.4533, 'chi': 93.7405, 'dbi': 0.9604}
-Metrics (soft labels) for best params: {'sc': 0.3645, 'chi': 84.1555, 'dbi': 1.1498}
-INFO grid for best params: {'n_clusters': 2, 'n_noise': 29, 'noise_fraction': 0.22, 'silhouette_score': 0.453, 'calinski_harabasz_score': 93.74, 'davies_bouldin_score': 0.96}
+Best validity index: 0.5490
+Metrics (excluding noise) for best params: {'sc': 0.545, 'chi': 196.9858, 'dbi': 0.7269}
+Metrics (soft labels) for best params: {'sc': 0.4672, 'chi': 158.3328, 'dbi': 0.8508}
+INFO grid for best params: {'n_clusters': 2, 'n_noise': 15, 'noise_fraction': 0.114, 'silhouette_score': 0.545, 'calinski_harabasz_score': 196.986, 'davies_bouldin_score': 0.727}
 Ward...
-k=1: Gap=0.2737 +/- 0.0322
-k=2: Gap=0.4986 +/- 0.0351
-k=3: Gap=0.6244 +/- 0.0520
-k=4: Gap=0.8271 +/- 0.0382
-k=5: Gap=0.8742 +/- 0.0455
-k=6: Gap=0.8926 +/- 0.0579
-k=7: Gap=0.9802 +/- 0.0267
-k=8: Gap=1.0184 +/- 0.0315
-k=9: Gap=1.0574 +/- 0.0375
-Gap statistic suggests best k=5
+k=1: Gap=0.1223 +/- 0.0421
+k=2: Gap=0.4578 +/- 0.0258
+k=3: Gap=0.5330 +/- 0.0523
+k=4: Gap=0.6968 +/- 0.0395
+k=5: Gap=0.7630 +/- 0.0311
+k=6: Gap=0.8545 +/- 0.0452
+k=7: Gap=0.8915 +/- 0.0215
+k=8: Gap=0.9316 +/- 0.0253
+k=9: Gap=0.9559 +/- 0.0294
+Gap statistic suggests best k=8
 Comparing clsutering results between kmeans and ward for ARVGA...
-Adjusted Rand Index (KMeans vs Ward): 0.7429
-Normalized Mutual Information (KMeans vs Ward): 0.7834
-Testing for batch leaking in latent space representations for all models...
+Adjusted Rand Index (KMeans vs Ward): 0.6790
+Normalized Mutual Information (KMeans vs Ward): 0.7916
+Model ae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model ae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model ae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model batchvae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model batchvae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model batchvae_ward has less than 2 clusters, removing from ranking (weight = 0)
+
+Rank-based Weights:
+vgae_hdbscan: sc=0.5666 rank=6 weight=0.2857 (28.6%)
+arvga_hdbscan: sc=0.5450 rank=5 weight=0.2381 (23.8%)
+vgae_kmeans: sc=0.4311 rank=4 weight=0.1905 (19.0%)
+vgae_ward: sc=0.4059 rank=3 weight=0.1429 (14.3%)
+arvga_ward: sc=0.3203 rank=2 weight=0.0952 (9.5%)
+arvga_kmeans: sc=0.3191 rank=1 weight=0.0476 (4.8%)
+ae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+ae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+ae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+batchvae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+batchvae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+batchvae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+
+Forming consensus clustering using weighted co-association matrix...
+Shape of coassociation matrix (132, 132)
+Merge gap suggests k=2
+Silhouette score suggests k=8
+PAC score=0.3900
+Consensus clustering with k from merge gap: 2 clusters
+Metrics for distance_matrix and consensus labels: 
+SC: 0.6533, CHI: 479.7632, DBI: 0.4470
+
+Consensus clustering with k from silhouette score: 8 clusters
+Metrics for distance_matrix and consensus labels: 
+SC: 0.7545, CHI: 536.4240, DBI: 0.6718
+
+Using k from merge gap for final consensus clustering: 2 clusters
+Cluster metrics for each model latent space with consensus labels:
+ae_kmeans: {'sc': 0.2264, 'chi': 45.5207, 'dbi': 1.5573}
+
+ae_hdbscan: {'sc': 0.2264, 'chi': 45.5207, 'dbi': 1.5573}
+
+ae_ward: {'sc': 0.2264, 'chi': 45.5207, 'dbi': 1.5573}
+
+dae_kmeans: {'sc': 0.2339, 'chi': 48.0855, 'dbi': 1.5249}
+
+dae_hdbscan: {'sc': 0.2339, 'chi': 48.0855, 'dbi': 1.5249}
+
+dae_ward: {'sc': 0.2339, 'chi': 48.0855, 'dbi': 1.5249}
+
+betavae_kmeans: {'sc': 0.3223, 'chi': 83.4096, 'dbi': 1.1569}
+
+betavae_hdbscan: {'sc': 0.3223, 'chi': 83.4096, 'dbi': 1.1569}
+
+betavae_ward: {'sc': 0.3223, 'chi': 83.4096, 'dbi': 1.1569}
+
+batchvae_kmeans: {'sc': 0.0667, 'chi': 13.0754, 'dbi': 2.9517}
+
+batchvae_hdbscan: {'sc': 0.0667, 'chi': 13.0754, 'dbi': 2.9517}
+
+batchvae_ward: {'sc': 0.0667, 'chi': 13.0754, 'dbi': 2.9517}
+
+vgae_kmeans: {'sc': 0.441, 'chi': 133.3546, 'dbi': 0.9282}
+
+vgae_hdbscan: {'sc': 0.441, 'chi': 133.3546, 'dbi': 0.9282}
+
+vgae_ward: {'sc': 0.441, 'chi': 133.3546, 'dbi': 0.9282}
+
+arvga_kmeans: {'sc': 0.4519, 'chi': 145.3317, 'dbi': 0.8919}
+
+arvga_hdbscan: {'sc': 0.4519, 'chi': 145.3317, 'dbi': 0.8919}
+
+arvga_ward: {'sc': 0.4519, 'chi': 145.3317, 'dbi': 0.8919}
+
+      model_name  included   weight  ari_to_consensus  nmi_to_consensus
+       ae_kmeans         0 0.000000          0.000000          0.000000
+      ae_hdbscan         0 0.000000          0.000000          0.000000
+         ae_ward         0 0.000000          0.000000          0.000000
+      dae_kmeans         0 0.000000          0.000000          0.000000
+     dae_hdbscan         0 0.000000          0.000000          0.000000
+        dae_ward         0 0.000000          0.000000          0.000000
+  betavae_kmeans         0 0.000000          0.000000          0.000000
+ betavae_hdbscan         0 0.000000          0.000000          0.000000
+    betavae_ward         0 0.000000          0.000000          0.000000
+ batchvae_kmeans         0 0.000000          0.000000          0.000000
+batchvae_hdbscan         0 0.000000          0.000000          0.000000
+   batchvae_ward         0 0.000000          0.000000          0.000000
+     vgae_kmeans         1 0.190476          0.434384          0.544076
+    vgae_hdbscan         1 0.285714          0.626585          0.630393
+       vgae_ward         1 0.142857          0.699013          0.668948
+    arvga_kmeans         1 0.047619          0.246097          0.455103
+   arvga_hdbscan         1 0.238095          0.787340          0.776600
+      arvga_ward         1 0.095238          0.310323          0.498902
+Consensus clustering completed
+Saved model labels and consensus labels to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/model_labels.csv
+Consensus Clustering for ibdome | UC results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260825-1401/
+
+
+Testing for batch leaking in across model z's...
 Testing batch leaking for ae...
 Logistic Regression:
 CV-Scores -- AUROC = 0.4912 +/- 0.0890 | AUPR = 0.2656 +/- 0.0750
@@ -822,135 +935,53 @@ Test Scores -- AUROC = 0.7409 | AUPR = 0.3754
 
 Testing batch leaking for betavae...
 Logistic Regression:
-CV-Scores -- AUROC = 0.5471 +/- 0.0741 | AUPR = 0.3100 +/- 0.1045
+CV-Scores -- AUROC = 0.5647 +/- 0.0776 | AUPR = 0.3216 +/- 0.1092
 Test Scores -- AUROC = 0.2818 | AUPR = 0.1497
 Random Forest Classifier:
-CV-Scores -- AUROC = 0.7029 +/- 0.1627 | AUPR = 0.4530 +/- 0.1828
-Test Scores -- AUROC = 0.6136 | AUPR = 0.3903
+CV-Scores -- AUROC = 0.7029 +/- 0.1753 | AUPR = 0.4398 +/- 0.1680
+Test Scores -- AUROC = 0.6864 | AUPR = 0.4222
 
 
 Testing batch leaking for batchvae...
 Logistic Regression:
-CV-Scores -- AUROC = 0.3676 +/- 0.1453 | AUPR = 0.1909 +/- 0.0375
-Test Scores -- AUROC = 0.1818 | AUPR = 0.1364
+CV-Scores -- AUROC = 0.2206 +/- 0.0761 | AUPR = 0.1537 +/- 0.0124
+Test Scores -- AUROC = 0.3636 | AUPR = 0.1687
 Random Forest Classifier:
-CV-Scores -- AUROC = 0.4647 +/- 0.2184 | AUPR = 0.2858 +/- 0.1697
-Test Scores -- AUROC = 0.4864 | AUPR = 0.2641
+CV-Scores -- AUROC = 0.3074 +/- 0.1470 | AUPR = 0.2150 +/- 0.0944
+Test Scores -- AUROC = 0.4000 | AUPR = 0.1929
 
 
 Testing batch leaking for vgae...
 Logistic Regression:
-CV-Scores -- AUROC = 0.6000 +/- 0.1178 | AUPR = 0.3112 +/- 0.0962
-Test Scores -- AUROC = 0.6182 | AUPR = 0.2717
+CV-Scores -- AUROC = 0.4941 +/- 0.0531 | AUPR = 0.2593 +/- 0.0862
+Test Scores -- AUROC = 0.4091 | AUPR = 0.1764
 Random Forest Classifier:
-CV-Scores -- AUROC = 0.5485 +/- 0.1120 | AUPR = 0.3241 +/- 0.1388
-Test Scores -- AUROC = 0.5091 | AUPR = 0.2031
+CV-Scores -- AUROC = 0.4765 +/- 0.0697 | AUPR = 0.3175 +/- 0.1263
+Test Scores -- AUROC = 0.4591 | AUPR = 0.1901
 
 
 Testing batch leaking for arvga...
 Logistic Regression:
-CV-Scores -- AUROC = 0.5176 +/- 0.0647 | AUPR = 0.2654 +/- 0.0779
-Test Scores -- AUROC = 0.7364 | AUPR = 0.6048
+CV-Scores -- AUROC = 0.6000 +/- 0.1641 | AUPR = 0.3315 +/- 0.1507
+Test Scores -- AUROC = 0.5182 | AUPR = 0.2200
 Random Forest Classifier:
-CV-Scores -- AUROC = 0.6324 +/- 0.0768 | AUPR = 0.3829 +/- 0.0746
-Test Scores -- AUROC = 0.6182 | AUPR = 0.2600
+CV-Scores -- AUROC = 0.5441 +/- 0.0927 | AUPR = 0.2566 +/- 0.0481
+Test Scores -- AUROC = 0.3091 | AUPR = 0.1514
 
 
-Model ae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
-Model ae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
-Model ae_ward has less than 2 clusters, removing from ranking (weight = 0)
-Model dae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
-Model dae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
-Model dae_ward has less than 2 clusters, removing from ranking (weight = 0)
-Model betavae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
-Model betavae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
-Model betavae_ward has less than 2 clusters, removing from ranking (weight = 0)
-Model batchvae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
-Model batchvae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
-Model batchvae_ward has less than 2 clusters, removing from ranking (weight = 0)
+ARI and NMI between consensus labels and batch labels:
+ARI (Consensus vs Batch): -0.0054
+NMI (Consensus vs Batch): 0.0000
 
-Rank-based Weights:
-vgae_hdbscan: sc=0.4953 rank=6 weight=0.2857 (28.6%)
-arvga_hdbscan: sc=0.4533 rank=5 weight=0.2381 (23.8%)
-arvga_kmeans: sc=0.3833 rank=4 weight=0.1905 (19.0%)
-vgae_kmeans: sc=0.3765 rank=3 weight=0.1429 (14.3%)
-arvga_ward: sc=0.3331 rank=2 weight=0.0952 (9.5%)
-vgae_ward: sc=0.3287 rank=1 weight=0.0476 (4.8%)
-ae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-ae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-ae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-dae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-dae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-dae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-betavae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-betavae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-betavae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-batchvae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-batchvae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-batchvae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
-
-Forming consensus clustering using weighted co-association matrix...
-Shape of coassociation matrix (132, 132)
-Merge gap suggests k=2
-Silhouette score suggests k=8
-PAC score=0.3462
-Consensus clustering with k from merge gap: 2 clusters
-Metrics for distance_matrix and consensus labels: 
-SC: 0.6134, CHI: 304.3773, DBI: 0.6194
-
-Consensus clustering with k from silhouette score: 8 clusters
-Metrics for distance_matrix and consensus labels: 
-SC: 0.8018, CHI: 394.5684, DBI: 0.6466
-
-Using k from merge gap for final consensus clustering: 2 clusters
-Cluster metrics for each model latent space with consensus labels:
-ae_kmeans: {'sc': 0.2326, 'chi': 47.4982, 'dbi': 1.5396}
-
-ae_hdbscan: {'sc': 0.2326, 'chi': 47.4982, 'dbi': 1.5396}
-
-ae_ward: {'sc': 0.2326, 'chi': 47.4982, 'dbi': 1.5396}
-
-dae_kmeans: {'sc': 0.2389, 'chi': 50.0977, 'dbi': 1.5077}
-
-dae_hdbscan: {'sc': 0.2389, 'chi': 50.0977, 'dbi': 1.5077}
-
-dae_ward: {'sc': 0.2389, 'chi': 50.0977, 'dbi': 1.5077}
-
-betavae_kmeans: {'sc': 0.3132, 'chi': 79.9712, 'dbi': 1.1857}
-
-betavae_hdbscan: {'sc': 0.3132, 'chi': 79.9712, 'dbi': 1.1857}
-
-betavae_ward: {'sc': 0.3132, 'chi': 79.9712, 'dbi': 1.1857}
-
-batchvae_kmeans: {'sc': 0.4645, 'chi': 175.9261, 'dbi': 0.7265}
-
-batchvae_hdbscan: {'sc': 0.4645, 'chi': 175.9261, 'dbi': 0.7265}
-
-batchvae_ward: {'sc': 0.4645, 'chi': 175.9261, 'dbi': 0.7265}
-
-vgae_kmeans: {'sc': 0.4085, 'chi': 109.9689, 'dbi': 1.0312}
-
-vgae_hdbscan: {'sc': 0.4085, 'chi': 109.9689, 'dbi': 1.0312}
-
-vgae_ward: {'sc': 0.4085, 'chi': 109.9689, 'dbi': 1.0312}
-
-arvga_kmeans: {'sc': 0.3666, 'chi': 82.5524, 'dbi': 1.1822}
-
-arvga_hdbscan: {'sc': 0.3666, 'chi': 82.5524, 'dbi': 1.1822}
-
-arvga_ward: {'sc': 0.3666, 'chi': 82.5524, 'dbi': 1.1822}
-
-Consensus clustering completed
-Saved model labels and consensus labels to /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/model_labels.csv
-Consensus Clustering for ibdome | UC results saved to: /Users/carlos/Documents/UoB/ProSubIBD/outputs/model_results/ibdome_UC/20260824-2157/
-Running dea.R for ibdome | UC...
-── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+Consensus Clustering and DEA completed for ibdome | UC...
+Running DEA in R script...
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
 ✔ dplyr     1.1.4     ✔ readr     2.1.5
 ✔ forcats   1.0.0     ✔ stringr   1.5.1
 ✔ ggplot2   3.5.2     ✔ tibble    3.3.0
 ✔ lubridate 1.9.4     ✔ tidyr     1.3.1
 ✔ purrr     1.0.4     
-── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
 ✖ dplyr::filter() masks stats::filter()
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
@@ -959,10 +990,10 @@ Warning messages:
 2: package ‘tibble’ was built under R version 4.3.3 
 3: package ‘purrr’ was built under R version 4.3.3 
 4: package ‘lubridate’ was built under R version 4.3.3 
-Loading IBDome CD labels from outputs/model_results/ibdome_CD/20260824-2148 
-Loading IBDome UC labels from outputs/model_results/ibdome_UC/20260824-2157 
+Loading IBDome CD labels from outputs/model_results/ibdome_CD/20260825-1353 
+Loading IBDome UC labels from outputs/model_results/ibdome_UC/20260825-1401 
 C1 AGE:Mean:  37.50495 ,   SD:  13.26622 
 C2 AGE:Mean:  39.0101 ,   SD:  15.0973 
-C1 AGE:Mean:  43.10938 ,   SD:  13.65576 
-C2 AGE:Mean:  40.55882 ,   SD:  16.18308 
+C1 AGE:Mean:  40.72603 ,   SD:  16.15572 
+C2 AGE:Mean:  43.11864 ,   SD:  13.47422 
 [1] "IBDome DEA completed successfully."

@@ -15,6 +15,8 @@ from ibd.clustering_algorithms import (MAX_K, three_clustering, form_consensus,
                                        construct_latent_space_label_dict,
                                        consensus_k_selection, rank_models, weighted_coassociation_matrix)
 
+from ibd.utils import is_reproducible
+
 from torch_geometric.transforms import RandomLinkSplit
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
@@ -200,20 +202,6 @@ def main():
             print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
             
 
-        all_models = [model.lower() for model in ae_models] + [model.lower() for model in gnn_models]
-        print(f"Testing for batch leaking in latent space representations for all models...")
-        for model in all_models:
-            z_path = results_dir + f"{model}_z.npy"
-            if not os.path.exists(z_path):
-                print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
-                continue
-
-            print(f"Testing batch leaking for {model}...")
-            batch_leaking_test(
-                z_np=np.load(results_dir + f"{model}_z.npy"),
-                batch_labels=batch_labels)
-            print("\n")
-
         labels_df.to_csv(results_dir + "model_labels.csv", index=False)
         latent_spaces, labels = construct_latent_space_label_dict(results_dir)
 
@@ -223,6 +211,8 @@ def main():
             labels=labels,
             n_samples = corrected_features.shape[0]
         )
+
+        print(f"{consensus_info_df.to_string(index=False)}")
 
         print(f"Consensus clustering completed")
 
@@ -236,13 +226,33 @@ def main():
 
         print(f"Consensus Clustering for {dataset} | {disease} results saved to: {results_dir}")
 
-        print(f"Running dea.R for {dataset} | {disease}...")
+        print(f"\n\nTesting for batch leaking in across model z's...")
+        all_models = [model.lower() for model in ae_models] + [model.lower() for model in gnn_models]
+        for model in all_models:
+            z_path = results_dir + f"{model}_z.npy"
+            if not os.path.exists(z_path):
+                print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
+                continue
 
-        path = str(PROJECT_ROOT) + "/scripts/dea.R"
-        result=subprocess.run(["Rscript", path], check=True)
-        print(result.stdout)
-        print(f"dea.R completed for {dataset} | {disease}")
+            print(f"Testing batch leaking for {model}...")
+            batch_leaking_test(
+                z_np=np.load(results_dir + f"{model}_z.npy"),
+                batch_labels=batch_labels)
+            print("\n")
 
+        print(f"ARI and NMI between consensus labels and batch labels:")
+        ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
+        nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
+        print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
+        print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
+
+
+        print(f"Consensus Clustering and DEA completed for {dataset} | {disease}...")
+
+    # run DEA in R script - requires both diseases to have been processed and consensus labels saved
+    print(f"Running DEA in R script...")
+    r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
+    subprocess.run(["Rscript", str(r_script_path), dataset], check=True)
 
 def save_hyperparameters(param_grid: dict,
                          model_name: str,
