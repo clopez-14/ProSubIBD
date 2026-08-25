@@ -401,6 +401,10 @@ def refit_final_model(
         else:
             patience_counter += 1
 
+        if patience_counter >= patience:
+            print(f"Early stopping at epoch {epoch+1} for final model refit")
+            break
+
     return model
 
 def get_gnn(model_type: str, in_dim: int, hidden_dims: list, latent_dim: int, 
