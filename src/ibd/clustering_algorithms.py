@@ -56,6 +56,7 @@ def inertia_elbow_plot(latent_space: np.array, max_k: int = 10):
     plt.grid()
     plt.show()
 
+
 def within_cluster_dispersion(data, labels, k_means_obj=None):
 
     if k_means_obj:
@@ -68,6 +69,7 @@ def within_cluster_dispersion(data, labels, k_means_obj=None):
             centroid = np.mean(cluster_points, axis=0)
             Wk += np.sum((cluster_points - centroid) ** 2)
     return Wk
+
 
 def gap_statistic(X, cluster_fn, k_range, n_refs=20):
     rng = np.random.RandomState(SEED)
@@ -93,6 +95,7 @@ def gap_statistic(X, cluster_fn, k_range, n_refs=20):
         sk.append(np.std(log_Wk_refs) * np.sqrt(1 + 1 /n_refs))
 
     return np.array(gaps), np.array(sk)
+
 
 def best_k_from_gap(gaps, sk, k_range):
     for i in range(len(k_range) -1):
@@ -131,6 +134,7 @@ def kmeans_gap_statistic(latent_space: np.array, k_range: range, n_refs: int, sh
         sk.append(np.std(log_Wk_refs) * np.sqrt(1 + 1 /n_refs))
 
     return np.array(gaps), np.array(sk)
+
 
 def kmeans_tuning(latent_space: np.array, show_info: bool = True):
     k_range = range(1, MAX_K)  # include 1 - test if there is real structure in the data
@@ -248,6 +252,7 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     return best_labels, soft_labels, best_validity_index, best_params, info_grid
 
+
 def ward_tuning(latent_space: np.array, show_info: bool = True):
 
     k_range = range(1, MAX_K)  # start from 2 since Ward requires at least 2 clusters
@@ -273,6 +278,7 @@ def ward_tuning(latent_space: np.array, show_info: bool = True):
 
     best_labels = AgglomerativeClustering(n_clusters=best_k, linkage='ward').fit_predict(latent_space)
     return best_k, best_labels
+
 
 def three_clustering(latent_space: np.ndarray, show_info: bool):
     """
@@ -304,6 +310,7 @@ def three_clustering(latent_space: np.ndarray, show_info: bool):
     ward_k, ward_labels = ward_tuning(latent_space, True)
 
     return kmeans_labels, hdbscan_labels, ward_labels
+
 
 def rank_models(latent_spaces: dict, labels: dict):
     """
@@ -424,8 +431,6 @@ def weighted_coassociation_matrix(all_labels: dict, weights: dict, n_samples: in
     return coassociation_matrix
 
 
-
-
 def construct_latent_space_label_dict(dir):
     """
     Construct dictionary of latent spaces from saved .npy files in the specified directory.
@@ -460,6 +465,95 @@ def construct_latent_space_label_dict(dir):
     assert latent_spaces.keys() == labels.keys(), "Latent space and labels keys do not match."
 
     return latent_spaces, labels
+
+
+def largest_merge_gap_k(distance_matrix, max_k=MAX_K):
+    """
+    Finds k via the largest jump in linkage merge heights using the full dendogram rather than a per-k comparison
+    """
+    from scipy.spatial.distance import squareform
+    from scipy.cluster.hierarchy import linkage
+
+    condensed_distance = squareform(distance_matrix, checks=False)
+    Z = linkage(condensed_distance, method='average')
+    merge_heights = Z[:, 2]  # third column contains the distances at which clusters were merged
+    recent_merges = merge_heights[-(max_k-1):]  # get the last (max_k-1) merge heights
+    gaps = np.diff(recent_merges)  # compute the gaps between consecutive merge heights
+    best_gap_index = np.argmax(gaps)  # index of the largest gap
+    best_k = max_k - best_gap_index - 1  # convert index to number of clusters
+
+    return best_k, Z
+
+
+def pac_score(coassociation_matrix, u1=0.1, u2=0.9):
+    """
+    Computes the Proportion of Ambiguous Clustering (PAC) score for a given co-association matrix.
+    Low PAC = consensus agreed decisively 
+
+    Parameters
+    ----------
+        coassociation_matrix : np.ndarray
+            The co-association matrix derived from multiple clustering results.
+        u1 : float
+            Lower threshold for defining ambiguous pairs.
+        u2 : float
+            Upper threshold for defining ambiguous pairs.
+
+    Returns
+    -------
+        pac : float
+            The PAC score, representing the proportion of ambiguous pairs in the co-association matrix.
+    """
+
+    n = coassociation_matrix.shape[0]
+    upper_tri_indices = np.triu_indices(n, k=1)
+    upper_tri_values = coassociation_matrix[upper_tri_indices]
+    ambiguous_pairs = np.sum((upper_tri_values > u1) & (upper_tri_values < u2))
+    total_pairs = len(upper_tri_values)
+
+    pac = ambiguous_pairs / total_pairs
+    return pac
+
+
+def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
+    """
+    Determines the optimal number of clusters (k) for consensus clustering based on the co-association matrix.
+
+    Parameters
+    ----------
+        coassociation_matrix : np.ndarray
+            The co-association matrix derived from multiple clustering results.
+        k_range : range
+            The range of cluster numbers to consider for evaluation.
+        show_info : bool
+            Whether to print information about the k selection process.
+    
+    Returns
+    -------
+        best_k : int
+            The optimal number of clusters determined based on the PAC score.
+    """
+
+    distance_matrix = 1 - coassociation_matrix
+    k_from_merge_gap, Z = largest_merge_gap_k(distance_matrix, max_k=max(k_range))
+
+    sc_scores = {}
+    for k in k_range:
+        labels = AgglomerativeClustering(n_clusters=k, 
+                                         metric='precomputed', 
+                                         linkage='average').fit_predict(distance_matrix)
+        sc_scores[k] = silhouette_score(distance_matrix, labels, metric='precomputed')
+
+    k_from_sc = max(sc_scores, key=sc_scores.get)
+
+    pac = pac_score(coassociation_matrix)
+
+    print(f"Merge gap suggests k={k_from_merge_gap}\n"
+          f"Silhouette score suggests k={k_from_sc}\n"
+          f"PAC score={pac:.4f}")
+
+    return k_from_merge_gap, k_from_sc, pac
+
 
 def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     """
@@ -528,89 +622,3 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
         'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]})
     
     return final_labels, consensus_info_df, coassociation_matrix
-
-
-def largest_merge_gap_k(distance_matrix, max_k=MAX_K):
-    """
-    Finds k via the largest jump in linkage merge heights using the full dendogram rather than a per-k comparison
-    """
-    from scipy.spatial.distance import squareform
-    from scipy.cluster.hierarchy import linkage
-
-    condensed_distance = squareform(distance_matrix, checks=False)
-    Z = linkage(condensed_distance, method='average')
-    merge_heights = Z[:, 2]  # third column contains the distances at which clusters were merged
-    recent_merges = merge_heights[-(max_k-1):]  # get the last (max_k-1) merge heights
-    gaps = np.diff(recent_merges)  # compute the gaps between consecutive merge heights
-    best_gap_index = np.argmax(gaps)  # index of the largest gap
-    best_k = max_k - best_gap_index - 1  # convert index to number of clusters
-
-    return best_k, Z
-
-def pac_score(coassociation_matrix, u1=0.1, u2=0.9):
-    """
-    Computes the Proportion of Ambiguous Clustering (PAC) score for a given co-association matrix.
-    Low PAC = consensus agreed decisively 
-
-    Parameters
-    ----------
-        coassociation_matrix : np.ndarray
-            The co-association matrix derived from multiple clustering results.
-        u1 : float
-            Lower threshold for defining ambiguous pairs.
-        u2 : float
-            Upper threshold for defining ambiguous pairs.
-
-    Returns
-    -------
-        pac : float
-            The PAC score, representing the proportion of ambiguous pairs in the co-association matrix.
-    """
-
-    n = coassociation_matrix.shape[0]
-    upper_tri_indices = np.triu_indices(n, k=1)
-    upper_tri_values = coassociation_matrix[upper_tri_indices]
-    ambiguous_pairs = np.sum((upper_tri_values > u1) & (upper_tri_values < u2))
-    total_pairs = len(upper_tri_values)
-
-    pac = ambiguous_pairs / total_pairs
-    return pac
-
-def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
-    """
-    Determines the optimal number of clusters (k) for consensus clustering based on the co-association matrix.
-
-    Parameters
-    ----------
-        coassociation_matrix : np.ndarray
-            The co-association matrix derived from multiple clustering results.
-        k_range : range
-            The range of cluster numbers to consider for evaluation.
-        show_info : bool
-            Whether to print information about the k selection process.
-    
-    Returns
-    -------
-        best_k : int
-            The optimal number of clusters determined based on the PAC score.
-    """
-
-    distance_matrix = 1 - coassociation_matrix
-    k_from_merge_gap, Z = largest_merge_gap_k(distance_matrix, max_k=max(k_range))
-
-    sc_scores = {}
-    for k in k_range:
-        labels = AgglomerativeClustering(n_clusters=k, 
-                                         metric='precomputed', 
-                                         linkage='average').fit_predict(distance_matrix)
-        sc_scores[k] = silhouette_score(distance_matrix, labels, metric='precomputed')
-
-    k_from_sc = max(sc_scores, key=sc_scores.get)
-
-    pac = pac_score(coassociation_matrix)
-
-    print(f"Merge gap suggests k={k_from_merge_gap}\n"
-          f"Silhouette score suggests k={k_from_sc}\n"
-          f"PAC score={pac:.4f}")
-
-    return k_from_merge_gap, k_from_sc, pac
