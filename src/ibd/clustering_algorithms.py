@@ -10,7 +10,9 @@ from hdbscan.validity import validity_index
 from sklearn.decomposition import PCA
 from sklearn.metrics import (silhouette_score,
                              calinski_harabasz_score,
-                             davies_bouldin_score)
+                             davies_bouldin_score,
+                             adjusted_rand_score,
+                             normalized_mutual_info_score)
 
 import itertools
 import numpy as np
@@ -521,7 +523,9 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     consensus_info_df = pd.DataFrame({
         'model_name': list(latent_spaces.keys()),
         'included': [1 if weights[model] > 0 else 0 for model in latent_spaces.keys()],
-        'weight': [weights[model] for model in latent_spaces.keys()]})
+        'weight': [weights[model] for model in latent_spaces.keys()],
+        'ari_to_consensus': [adjusted_rand_score(labels[model], final_labels) for model in latent_spaces.keys()],
+        'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]})
     
     return final_labels, consensus_info_df, coassociation_matrix
 
