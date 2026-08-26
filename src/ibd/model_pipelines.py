@@ -2,11 +2,15 @@ from ibd.config import PROJECT_ROOT, set_seed, DEVICE, SEED
 
 from ibd.daegc_phases import initialize_centroids, finetune, get_clusters
 
-from ibd.utils import intrinsic_metrics
+from ibd.utils import intrinsic_metrics, create_graph, to_pyg_data
 
-from ibd.training import get_latent_space, refit_final_model, run_epoch
+from ibd.training import (get_latent_space, refit_final_model, run_epoch,
+                          refit_final_gnn, test_gnn, get_gnn_latent_space)
+
 from ibd.interpretability import compute_ig_contributions, aggregate_protein_importance
-from ibd.hyperparameter_tuning import (get_cv_edge_splits, tune_hyperparameters, optuna_tuning)
+from ibd.hyperparameter_tuning import (get_cv_edge_splits, tune_hyperparameters, optuna_tuning,
+                                       tune_hyperparameters_gnn)
+
 from ibd.modelling import run_vgae, run_arvga, run_daegc
 
 from ibd.clustering_algorithms import three_clustering
@@ -20,12 +24,14 @@ from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, r
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 
-from ibd.interpretability import (compute_ig_attributions_gnn,
+from ibd.interpretability import (compute_ig_attributions_gnn, 
                                   analyse_attention,
                                   permutation_test_attention,
                                   plot_attention_network)
 
+from ibd.dec import run_dec_ae
 
+from sklearn.metrics import silhouette_score
 
 import numpy as np
 import pandas as pd
@@ -383,6 +389,61 @@ def ae_pipeline(
         # nmi = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates no mutual information. Negative values indicate less agreement than expected by chance.
         print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
 
+        # has at least one set of valid labels
+        has_valid = False
+        if len(np.unique(kmeans_labels)) > 1 or len(np.unique(ward_labels)) > 1 or len(np.unique(hdbscan_labels)) > 1:
+            has_valid = True
+
+        # take n_clusters from highest silhouette score
+        if has_valid:
+            print(f"Applying DEC on {model} model latent representations...")
+            kmeans_sc = silhouette_score(z_np, kmeans_labels) if len(np.unique(kmeans_labels)) > 1 else -1
+            ward_sc = silhouette_score(z_np, ward_labels) if len(np.unique(ward_labels)) > 1 else -1
+
+            mask = hdbscan_labels != -1
+            hdbscan_sc = silhouette_score(z_np[mask], hdbscan_labels[mask]) if len(set(hdbscan_labels) - {-1}) > 1 else -1
+
+            scores = {
+                'kmeans': kmeans_sc,
+                'ward': ward_sc,
+                'hdbscan': hdbscan_sc
+            }
+
+            best_cluster_alg = max(scores, key=scores.get)
+            print(f"Best clustering algorithm based on silhouette score: {best_cluster_alg}")
+            print(f"Silhouette Scores -- KMeans: {kmeans_sc:.4f} | Ward: {ward_sc:.4f} | HDBSCAN: {hdbscan_sc:.4f}")
+
+            n_clusters = (
+                len(np.unique(kmeans_labels)) if best_cluster_alg == 'kmeans' else
+                len(np.unique(ward_labels)) if best_cluster_alg == 'ward' else
+                len(set(hdbscan_labels) - { -1 })  # exclude noise points for HDBSCAN
+            )
+
+            if B_t is not None:
+                # one hot encoding of batch labels for DEC training
+                B_oh = torch.FloatTensor(np.eye(n_batches)[batch_labels]).to(DEVICE)
+            else:
+                B_oh = None
+
+
+            dec_label, dec_z, cluster_layer = run_dec_ae(
+                model=best_model,
+                X_t=X_t,
+                B_oh=B_oh,
+                n_clusters=n_clusters, # meaningful clusters
+                latent_dim=z_np.shape[1],
+                gamma=best_model_params['beta'] if 'beta' in best_model_params else 0, # only used for BetaVAE and BatchVAE
+                max_iter=200,
+                update_interval=10,
+                tol=1e-3,
+                lr=0.001
+            )
+        else:
+            print(f"{model} model has NO valid clusters (gap statistics for kmeans/ward and validity index for hdbscan) -> Skipping DEC...")
+            dec_label = np.array([-1] * z_np.shape[0]) # assign -1 to all samples if no valid clustering labels found
+
+        labels_df[f'{model_lower}_dec'] = dec_label
+
         print(f"Finished {model} model pipeline. Latent representations and clustering results saved to {results_dir}.")
 
     return labels_df
@@ -651,5 +712,217 @@ def gnn_pipeline(
         labels_df['daegc'] = daegc_labels
         print(f"DAEGC completed successfully.")
     
+
+    return labels_df
+
+
+def joint_pipeline(
+    models: list, # models part of consensus
+    batch_corrected_features: np.ndarray,
+    uncorrected_features: np.ndarray,
+    batch_labels: np.ndarray,
+    protein_names: list,
+    labels_df: pd.DataFrame,
+    results_dir: str
+):
+    gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
+    ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
+
+    bc_loaders, u_loaders, n_batches, in_dim = get_data_loaders(
+        batch_corrected_features=batch_corrected_features,
+        uncorrected_features=uncorrected_features,
+        batch_labels=batch_labels,
+        batch_size=BATCH_SIZE
+    )
+
+    # batch-corrected loaders for AE models, uncorrected loaders for BatchVAE
+    bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
+    u_fold_loaders, u_test_dl, u_trainval_dl = u_loaders
+
+    ae_model_loaders = {
+        'AE': (bc_fold_loaders, bc_trainval_dl),
+        'DAE': (bc_fold_loaders, bc_trainval_dl),
+        'VAE': (bc_fold_loaders, bc_trainval_dl),
+        'BetaVAE': (bc_fold_loaders, bc_trainval_dl),
+        'BatchVAE': (u_fold_loaders, u_trainval_dl)
+    }
+
+    # gnn data preparation
+    k = 5
+    knn_metric = 'cosine'
+    normalise = False
+    self_loops = False
+    adj = create_graph(data=batch_corrected_features, k=k, metric=knn_metric, normalise=normalise, self_loops=self_loops)
+    print(f"Graph adjacency matrix shape: {adj.shape}")
+
+    pyg_data = to_pyg_data(adj, features=batch_corrected_features)
+    print(f"PyG data shape: {pyg_data.size}")
+
+    transform = RandomLinkSplit(num_val=0,
+                                num_test=0.2,
+                                is_undirected=True,
+                                add_negative_train_samples=True,
+                                split_labels=True)
+
+    train_data, _, test_data = transform(pyg_data)
+
+    train_fold_splits = get_cv_edge_splits(train_data,
+                                           n_folds=5,
+                                           show_info=False)
+
+
+    for model in models:
+        print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
+        if model in ae_models:
+            fold_loaders, trainval_dl = ae_model_loaders[model]
+            test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
+            if model == 'BatchVAE':
+                print(f"Using uncorrected data for {model} model.")
+            else:
+                print(f"Using batch-corrected (ComBat) data for {model} model.")
+
+            print(f"Hyperparameter tuning for {model} model...")
+
+            if model in ['AE', 'DAE', 'VAE']:
+                n_trials = 30
+            elif model in ['BetaVAE', 'BatchVAE']:
+                n_trials = 100
+
+            best_model_params, best_score = optuna_tuning(
+                model_type=model,
+                fold_loaders=fold_loaders,
+                n_batches=n_batches,
+                input_dim=in_dim,
+                n_trials=n_trials,
+                epochs=EPOCHS,
+                patience=PATIENCE,
+                show_info=False
+            )
+
+            # instantiate model with best hyperparameters and refit with train+val loader
+            print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
+            best_model = refit_final_model(
+                model_type=model,
+                trainval_loader=trainval_dl,
+                input_dim=in_dim,
+                hidden_dims=best_model_params['hidden_dims'],
+                latent_dim=best_model_params['latent_dim'],
+                dropout=best_model_params['dropout'],
+                beta=best_model_params['beta'],
+                noise_factor=best_model_params['noise_factor'],
+                n_batches=n_batches,
+                epochs=EPOCHS,
+                lr=best_model_params['lr'],
+                patience=PATIENCE
+            )
+
+            # evaluate on held-out test set
+            print(f"Evaluating {model} model on held-out test set...")
+            total_test_loss, test_recon_loss, test_kl_loss, test_mmd_loss = run_epoch(best_model, test_dl,
+                                                                                    optimizer=None,  # not needed for evaluation
+                                                                                    is_training=False)
+
+            if model in ['AE', 'DAE']:
+                print(f"Test (Reconstruction) Loss: {total_test_loss:.4f}")
+
+            elif model in ['VAE', 'BetaVAE']:
+                print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f}")
+
+            elif model == 'BatchVAE':
+                print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f} | MMD: {test_mmd_loss:.4f}")
+
+            if model == 'BatchVAE':
+                X_t = torch.tensor(uncorrected_features, dtype=torch.float32).to(DEVICE)
+                B_t = torch.FloatTensor(np.eye(n_batches)[batch_labels]).to(DEVICE)
+            else:
+                X_t = torch.tensor(batch_corrected_features, dtype=torch.float32).to(DEVICE)
+                B_t = None
+
+            z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
+
+        elif model in gnn_models:
+            best_model_params, best_score = tune_hyperparameters_gnn(
+                model_type=model,
+                data =train_data,
+                fold_splits=train_fold_splits,
+                in_dim=pyg_data.num_features,
+                n_trials = 100,
+                n_splits=5,
+                epochs=EPOCHS,
+                patience=PATIENCE,
+                show_info=False
+            )
+
+            print(f"Best hyperparameters for {model}: {best_model_params}")
+            print(f"Refitting final {model} model on the entire training set with best hyperparameters...")
+            best_model = refit_final_gnn(
+                model_type=model,
+                train_data=train_data,
+                in_dim=pyg_data.num_features,
+                best_params =best_model_params,
+                epochs=EPOCHS,
+                patience=PATIENCE
+            )
+
+            print(f"Evaluating {model} model on held-out test set...")
+            test_gnn(
+                model=best_model,
+                test_data=test_data,
+                beta=best_model_params['beta'] if 'beta' in best_model_params else 0,
+            )
+
+            z_np, attn_weights = get_gnn_latent_space(
+                model=best_model,
+                x=pyg_data.x,
+                edge_index=pyg_data.edge_index
+            )
+
+        else:
+            print(f"Model {model} not recognized. Skipping...")
+            continue
+
+
+        model_lower = model.lower()
+        z_path = os.path.join(results_dir, f"{model_lower}_z.npy")
+        np.save(z_path, z_np)
+
+        # compute ig attributions for feature importance
+        print(f"Computing IG attributions for {model}...")
+        if model in ae_models:
+            attr_df = compute_ig_contributions(best_model, model, X_t, B_t, protein_names=protein_names)
+        elif model in gnn_models:
+            attr_df = compute_ig_attributions_gnn(model=best_model,
+                                                    X_t=pyg_data.x,
+                                                    edge_index=pyg_data.edge_index,
+                                                    variational=True,
+                                                    n_steps=100,
+                                                    protein_names=protein_names)
+
+        importance_df = aggregate_protein_importance(attr_df, method='l2')  # already sorted by importance
+
+        attr_dir = os.path.join(results_dir, f"{model_lower}_ig_attributions.csv")
+        attr_df.to_csv(attr_dir, index=False)
+        importance_dir = os.path.join(results_dir, f"{model_lower}_aggregated_importance.csv")
+        importance_df.to_csv(importance_dir, index=False)
+
+        print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
+
+        # Three clustering methods on latent representations
+        kmeans_labels, hdbscan_labels, ward_labels = three_clustering(z_np, show_info=False)
+        labels_df[f'{model_lower}_kmeans'] = kmeans_labels
+        labels_df[f'{model_lower}_hdbscan'] = hdbscan_labels
+        labels_df[f'{model_lower}_ward'] = ward_labels
+
+        # ward and kmeans comparison
+        print("Comparing clustering results between KMeans and Ward's Hierarchical Clustering...")
+        ari_kmeans_ward = adjusted_rand_score(kmeans_labels, ward_labels)
+        nmi_kmeans_ward = normalized_mutual_info_score(kmeans_labels, ward_labels)
+
+        # ari = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates random labeling. Negative values indicate less agreement than expected by chance.
+        print(f"Adjusted Rand Index (KMeans vs Ward): {ari_kmeans_ward:.4f}")
+        # nmi = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates no mutual information. Negative values indicate less agreement than expected by chance.
+        print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
+
+        print(f"Finished {model} latent space and clustering...")
 
     return labels_df
