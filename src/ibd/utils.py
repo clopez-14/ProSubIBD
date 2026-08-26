@@ -111,7 +111,7 @@ def intrinsic_metrics(data: pd.DataFrame, cluster_labels: list) -> dict:
 
     return metrics
 
-def to_pyg_data(adj: np.ndarray, features: pd.DataFrame, compute_M: bool = False) -> Data:
+def to_pyg_data(adj: np.ndarray, features: pd.DataFrame) -> Data:
     """
     Convert adjacency matrix and feature dataframe to PyTorch Geometric Data object.
     
@@ -146,6 +146,19 @@ def to_pyg_data(adj: np.ndarray, features: pd.DataFrame, compute_M: bool = False
     edge_index_M = to_undirected(edge_index_M)  # Ensure undirected edges
 
     return Data(x=x, edge_index=edge_index, edge_index_M=edge_index_M, num_nodes = num_nodes, num_features = num_features)  # Return both edge_index and edge_index_M
+
+def get_latest_run_dir(dataset: str, disease: str) -> str:
+    results_dir = PROJECT_ROOT / "outputs" / "model_results" / f"{dataset}_{disease}"
+    if not os.path.exists(results_dir):
+        raise FileNotFoundError(f"Results directory for {dataset} and {disease} does not exist: {results_dir}")
+
+    # subdirectories are timestamps in the format yyyymmdd-HHMM
+    latest_dirs = sorted([d for d in os.listdir(results_dir) if os.path.isdir(results_dir / d)])
+    if not latest_dirs:
+        raise FileNotFoundError(f"No run directories found for {dataset} and {disease} in {results_dir}")
+
+    latest_dir = latest_dirs[-1]  # get the latest directory
+    return results_dir / latest_dir
 
 def is_reproducible():
     """
