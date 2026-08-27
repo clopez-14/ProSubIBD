@@ -164,6 +164,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
 
 def run_gsea(dataset: str,
              disease: str,
+             seed: int,
              databases: list,
              comparison: str,
              min_pathway_size: int,
@@ -213,44 +214,19 @@ def run_gsea(dataset: str,
         # CXCL5, CXCL6
     }
 
-
-    ukbb_name_map = {
-        # Combined Olink assays — split to first listed gene
-        # (gseapy will only match one; use the canonical member)
-        'IL12A_IL12B':       'IL12B',      # IL-12 p40 subunit — more immunologically active
-        'AMY1A_AMY1B_AMY1C': 'AMY1A',     # salivary amylase isoforms
-        'DEFB4A_DEFB4B':     'DEFB4A',    # defensin beta 4
-        'DEFA1_DEFA1B':      'DEFA1',
-        'CKMT1A_CKMT1B':     'CKMT1A',
-        'BOLA2_BOLA2B':      'BOLA2',
-        'CTAG1A_CTAG1B':     'CTAG1A',
-        'LGALS7_LGALS7B':    'LGALS7',
-        'FUT3_FUT5':         'FUT3',
-        'MICB_MICA':         'MICA',
-        'CGB3_CGB5_CGB8':    'CGB3',
-        'GSTT2B':            'GSTT2B',     # already HGNC
-
-        # Special names
-        'NTproBNP':          'NPPB',       # NT-proBNP to gene NPPB
-
-        # Olink-specific assay names not in databases
-        'ERVV-1':            None,         # endogenous retrovirus — exclude
-        'H2AP':              None,         # exclude — not standard HGNC
-    }
     
     print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
-    limma_dir = str(PROJECT_ROOT) + f"/outputs/r_results/"
-    file_path = f"{dataset}_{disease}_limma.csv"
-    print(f"Loading limma results for {dataset} {disease} from {os.path.join(limma_dir, file_path)}")
-    limma_results = pd.read_csv(os.path.join(limma_dir, file_path))
+    dir = str(PROJECT_ROOT) + f"/outputs/model_results/{dataset}_{disease}/seed_{seed}/"
+    file_path = f"r_results/limma.csv"
+    file_path = os.path.join(dir, file_path)
+    print(f"Loading limma results for {dataset} {disease} from {file_path}")
+    limma_results = pd.read_csv(file_path)
 
     subset = limma_results[limma_results['comparison'] == comparison].copy()
 
     # map protein names to HGNC symbols for GSEA
     if dataset == 'ibdome':
         subset['protein'] = subset['protein'].map(ibdome_name_map).fillna(subset['protein'])
-    elif dataset == 'ukbb':
-        subset['protein'] = subset['protein'].map(ukbb_name_map).fillna(subset['protein']) 
 
     # create ranked list
     print(f"Creating ranked list for {comparison}")
@@ -264,8 +240,8 @@ def run_gsea(dataset: str,
         .set_index('protein')["rank_metric"]
     )
 
-    outdir = str(PROJECT_ROOT) + f"/outputs/gsea_results/{dataset}_{disease}_{comparison}/"
-    os.makedirs(outdir, exist_ok=True)
+    out_dir = os.path.join(dir, f"gsea_results/{comparison}/")
+    os.makedirs(out_dir, exist_ok=True)
 
     print(f"Running preranked GSEA")
     gsea_results = gp.prerank(rnk=ranked,
@@ -274,7 +250,7 @@ def run_gsea(dataset: str,
                               max_size=max_pathway_size,
                               permutation_num=10000, # 10,000 permutations for more robust results
                                 seed=SEED,
-                              outdir=outdir)
+                              outdir=out_dir)
 
     return gsea_results
 
