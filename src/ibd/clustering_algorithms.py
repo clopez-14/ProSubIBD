@@ -151,12 +151,11 @@ def kmeans_tuning(latent_space: np.array, show_info: bool = True):
         for k, g, s in zip(k_range, gaps, sk):
             print(f"k={k}: Gap={g:.4f} +/- {s:.4f}")
 
-        print(f"Gap statistic suggests best k={best_k}")
-
     if best_k == 1:
         print("Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.")
         return 1, np.array([-1] * latent_space.shape[0])  # Return all points as noise
 
+    print(f"Gap statistic suggests best k={best_k}")
     best_labels = KMeans(n_clusters=best_k, n_init=10, init='k-means++', random_state=SEED).fit_predict(latent_space)
 
     return best_k, best_labels
@@ -271,13 +270,14 @@ def ward_tuning(latent_space: np.array, show_info: bool = True):
         for k, g, s in zip(k_range, gaps, sk):
             print(f"k={k}: Gap={g:.4f} +/- {s:.4f}")
 
-        print(f"Gap statistic suggests best k={best_k}")
 
     if best_k == 1:
         print("Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.")
         return 1, np.array([-1] * latent_space.shape[0])  # Return all points as noise
 
+    print(f"Gap statistic suggests best k={best_k}")
     best_labels = AgglomerativeClustering(n_clusters=best_k, linkage='ward').fit_predict(latent_space)
+
     return best_k, best_labels
 
 
@@ -610,8 +610,12 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
 
     print(f"Cluster metrics for each model latent space with consensus labels:")
     for model in latent_spaces.keys():
+        # take only _kmeans since evaluating latent space vs consensus labels, not the model's own labels
+        if "_kmeans" not in model:
+            continue
         metrics = intrinsic_metrics(latent_spaces[model], final_labels)
-        print(f"{model}: {metrics}\n")
+        model_name = model.split('_')[0]
+        print(f"{model_name}: {metrics}\n")
 
 
     # create a consensus_info_df 
@@ -623,4 +627,4 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
         'ari_to_consensus': [adjusted_rand_score(labels[model], final_labels) for model in latent_spaces.keys()],
         'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]})
     
-    return final_labels, consensus_info_df, coassociation_matrix
+    return k_gap, final_labels, consensus_info_df, coassociation_matrix
