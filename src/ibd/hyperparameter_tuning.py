@@ -194,7 +194,7 @@ def optuna_tuning(
     return best_params, best_trial.value
 
 
-def make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=100, patience=10):
+def make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=100, patience=10, show_info=False):
     def objective(trial):
         latent_dim = trial.suggest_categorical('latent_dim', [4, 8])
         hidden_dims_key = trial.suggest_categorical('hidden_dims', list(HIDDEN_DIM_CHOICES.keys()))
@@ -224,7 +224,8 @@ def make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=100, patien
             disc_lr=disc_lr,
             n_disc_steps=n_disc_steps,
             epochs=epochs,
-            patience=patience,)
+            patience=patience,
+            show_info=show_info)
 
         trial.set_user_attr("mean_val_loss", mean_val_loss)
         trial.set_user_attr("std_val_loss", std_val_loss)
@@ -233,8 +234,8 @@ def make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=100, patien
 
     return objective
 
-def tune_hyperparameters_gnn(model_type, data, fold_splits, in_dim, n_trials=100, n_splits=5, epochs=100, patience=10, show_info=False):
-    objective = make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=epochs, patience=patience)
+def tune_hyperparameters_gnn(model_type, data, fold_splits, in_dim, n_trials=100, epochs=100, patience=10, show_info=False):
+    objective = make_objective_gnn(model_type, data, fold_splits, in_dim, epochs=epochs, patience=patience, show_info=show_info)
     study = optuna.create_study(study_name=f"{model_type}_hyperparameter_tuning",
                                 direction='minimize',
                                 sampler=optuna.samplers.TPESampler(seed=SEED))
