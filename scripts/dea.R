@@ -261,7 +261,7 @@ write.csv(decision_summary,
 # omnibus test: which proteins different across
 # any of the n groups (not just one specific pairwise comparison)
 
-if (ncol(contrast_exprs) > 1) {
+if (ncol(contrasts_mat) > 1) {
   cat("Performing omnibus F-test for", ncol(contrast_exprs), "comparisons\n")
   f_results <- topTable(fit2,
     number = Inf,
@@ -275,7 +275,8 @@ if (ncol(contrast_exprs) > 1) {
     row.names = FALSE
   )
 } else {
-  cat("Only one comparison, skipping omnibus F-test\n")
+  cat("Only one pairwise contrast exists (n_clusters = 2)
+   skipping omnibus F-test\n")
 }
 
 cat("DEA completed for", dataset, "dataset and disease:", disease, "\n")

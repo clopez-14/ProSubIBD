@@ -31,6 +31,7 @@ import json
 import subprocess # to run dea.R 
 
 from itertools import combinations
+import sys
 
 set_seed()
 
@@ -332,12 +333,12 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
     with open(results_dir + "consensus_summary.json", "w") as f:
         json.dump(consensus_summary, f)
 
-    # run DEA in R script for this disease - CURRENTLY GETTING ERROR
-    # r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
-    # subprocess.run(["Rscript", str(r_script_path), dataset, disease, str(seed)], check=True)
-    # print(f"DEA completed for {dataset} | {disease}")
+    # run DEA in R script for this disease 
+    r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
+    subprocess.run(["Rscript", str(r_script_path), dataset, disease, str(seed)], check=True)
+    print(f"DEA completed for {dataset} | {disease}")
 
-    # print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
+    print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
 
     return {
         'consensus_k': consensus_k,
@@ -358,8 +359,8 @@ def main():
 
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
-    # 10 seeds for reproducibility, can be adjusted as needed
-    seeds = [42, 123, 456, 789, 101112, 131415, 161718, 192021, 222324, 252627]
+    # 10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
+    seeds = [42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021] 
 
     seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
 
@@ -401,6 +402,33 @@ def main():
             ]
             print(f"Pairwise NMI values across runs for {dataset} | {disease}: {pairwise_nmis}")
             print(f"Mean pairwise NMI for {dataset} | {disease}: {np.mean(pairwise_nmis):.4f} +/- {np.std(pairwise_nmis):.4f}")
+
+            # write json summary of all runs for this disease
+            summary = {
+                'dataset': dataset,
+                'disease': disease,
+                'seeds': seeds,
+                'consensus_k_values': ks,
+                'mean_consensus_k': np.mean(ks),
+                'std_consensus_k': np.std(ks),
+                'ari_consensus_vs_batch_values': [run_results['ari_consensus_vs_batch'] for run_results in runs],
+                'mean_ari_consensus_vs_batch': mean_ari_consensus_vs_batch,
+                'std_ari_consensus_vs_batch': std_ari_consensus_vs_batch,
+                'nmi_consensus_vs_batch_values': [run_results['nmi_consensus_vs_batch'] for run_results in runs],
+                'mean_nmi_consensus_vs_batch': mean_nmi_consensus_vs_batch,
+                'std_nmi_consensus_vs_batch': std_nmi_consensus_vs_batch,
+                'pairwise_ari_values': pairwise_aris,
+                'mean_pairwise_ari': np.mean(pairwise_aris),
+                'std_pairwise_ari': np.std(pairwise_aris),
+                'pairwise_nmi_values': pairwise_nmis,
+                'mean_pairwise_nmi': np.mean(pairwise_nmis),
+                'std_pairwise_nmi': np.std(pairwise_nmis)
+            }
+            summary_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"{dataset}_{disease}", "seed_summaries.json")
+
+            with open(summary_path, "w") as f:
+                    json.dump(summary, f, indent=4)
+
 
 def save_hyperparameters(param_grid: dict,
                          model_name: str,
