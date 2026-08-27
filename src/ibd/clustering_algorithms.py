@@ -172,11 +172,9 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     print(f"Parameter grid for HDBSCAN tuning: {param_grid}") if show_info else None
 
- 
-    print(f"Latent space shape: {latent_space.shape}") if show_info else None
+
 
     combinations = list(itertools.product(*param_grid.values()))
-    print(f"Total combinations to evaluate: {len(combinations)}") if show_info else None
 
     best_params = None
     info_grid = {}
