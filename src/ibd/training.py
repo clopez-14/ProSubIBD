@@ -517,6 +517,8 @@ def train_model_gnn(model_type, x, fold_splits, in_dim, hidden_dims, latent_dim,
 
     for fold_idx, fold in enumerate(fold_splits):
         torch.manual_seed(SEED + fold_idx)  # Ensure reproducibility for each fold
+        np.random.seed(SEED + fold_idx)
+        
         model = get_gnn(model_type, in_dim, hidden_dims, latent_dim, heads, dropout, discriminator_hidden_dim).to(DEVICE)
 
         if model_type == "ARVGA" or model_type == "ARGA":
