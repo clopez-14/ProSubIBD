@@ -101,9 +101,16 @@ metadata <- metadata %>%
     by = "subject_id"
   )
 
+
+unique_labels <- unique(metadata$consensus_labels)
+n_clusters <- length(unique_labels)
+cluster_names <- paste0("C", seq_len(n_clusters))
+
+print(paste("Number of clusters:", n_clusters))
+
 metadata$consensus_label <- factor(metadata$consensus_labels,
-  levels = c(0, 1),
-  labels = c("C1", "C2")
+  levels = unique_labels,
+  labels = cluster_names
 )
 
 # load proteomics data of these patients
@@ -114,7 +121,7 @@ proteomics <- ibdome_proteomics %>%
 
 
 
-for (lab in c("C1", "C2")) {
+for (lab in cluster_names) {
   cat(lab, "AGE:")
   cluster_df <- metadata[metadata$consensus_label == lab, ]
   age_mean <- mean(cluster_df$age, na.rm = TRUE)
@@ -166,10 +173,10 @@ write.csv(clinical_summary,
   row.names = TRUE
 )
 
-writexl::write_xlsx(
-  clinical_summary,
-  file.path(save_dir, "clinical_summary.xlsx")
-)
+# writexl::write_xlsx(
+#   clinical_summary,
+#   file.path(save_dir, "clinical_summary.xlsx")
+# )
 
 # DEA using Limma
 
@@ -178,9 +185,11 @@ proteomics <- proteomics[match(
   metadata$subject_id,
   proteomics$subject_id
 ), ]
-proteins_only <- subset(proteomics, select = -subject_id)
+print(head(colnames(proteomics)))
 
+proteins_only <- subset(proteomics, select = -subject_id)
 proteins_only <- t(as.matrix(proteins_only))
+print(head(rownames(proteins_only)))
 
 # one intercept per subtype (no intercept model - cleaner contrasts)
 subtype <- metadata$consensus_label
@@ -191,12 +200,22 @@ colnames(design) <- levels(subtype)
 # fit LM
 fit <- lmFit(proteins_only, design)
 
-# define contrasts
+pairwise_comparisons <- combn(cluster_names, 2, simplify = FALSE)
+contrast_names <- sapply(
+  pairwise_comparisons,
+  function(pair) paste0(pair[1], "_vs_", pair[2])
+)
+contrast_exprs <- sapply(
+  pairwise_comparisons,
+  function(pair) paste0(pair[1], " - ", pair[2])
+)
+
 contrasts_mat <- makeContrasts(
-  # pairwise
-  C1_vs_C2 = C1 - C2,
+  contrasts = contrast_exprs,
   levels = design
 )
+
+colnames(contrasts_mat) <- contrast_names
 
 fit2 <- contrasts.fit(fit, contrasts_mat)
 fit2 <- eBayes(fit2)
@@ -219,10 +238,10 @@ write.csv(all_results,
   row.names = FALSE
 )
 
-writexl::write_xlsx(
-  all_results,
-  file.path(save_dir, "limma.xlsx")
-)
+# writexl::write_xlsx(
+#   all_results,
+#   file.path(save_dir, "limma.xlsx")
+# )
 
 # Global decision table: +1 = up, -1 = down, 0 = ns
 decisions <- decideTests(fit2,
@@ -238,5 +257,25 @@ write.csv(decision_summary,
   file.path(save_dir, "limma_decision_summary.csv"),
   row.names = TRUE
 )
+
+# omnibus test: which proteins different across
+# any of the n groups (not just one specific pairwise comparison)
+
+if (ncol(contrast_exprs) > 1) {
+  cat("Performing omnibus F-test for", ncol(contrast_exprs), "comparisons\n")
+  f_results <- topTable(fit2,
+    number = Inf,
+    adjust.method = "BH",
+    sort.by = "F"
+  ) |>
+    tibble::rownames_to_column("protein")
+
+  write.csv(f_results,
+    file.path(save_dir, "limma_omnibus_F.csv"),
+    row.names = FALSE
+  )
+} else {
+  cat("Only one comparison, skipping omnibus F-test\n")
+}
 
 cat("DEA completed for", dataset, "dataset and disease:", disease, "\n")
