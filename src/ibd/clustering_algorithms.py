@@ -98,6 +98,9 @@ def gap_statistic(X, cluster_fn, k_range, n_refs=20):
 
 
 def best_k_from_gap(gaps, sk, k_range):
+    """
+    1-SE Rule to select best k
+    """
     for i in range(len(k_range) -1):
         if gaps[i] >= gaps[i + 1] - sk[i + 1]:
             return k_range[i]
@@ -617,6 +620,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     consensus_info_df = pd.DataFrame({
         'model_name': list(latent_spaces.keys()),
         'included': [1 if weights[model] > 0 else 0 for model in latent_spaces.keys()],
+        'score': [scores[model] for model in latent_spaces.keys()],
         'weight': [weights[model] for model in latent_spaces.keys()],
         'ari_to_consensus': [adjusted_rand_score(labels[model], final_labels) for model in latent_spaces.keys()],
         'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]})
