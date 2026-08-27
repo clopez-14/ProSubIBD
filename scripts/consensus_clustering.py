@@ -1,3 +1,4 @@
+import ibd # for changing global seed for multiple runs
 from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
 from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data
@@ -29,6 +30,8 @@ import os
 import json
 import subprocess # to run dea.R 
 
+from itertools import combinations
+
 set_seed()
 
 """
@@ -48,6 +51,301 @@ def parse_args():
                         help="Dataset to use")
     return parser.parse_args()
 
+def run_full_pipeline(seed: int, dataset: str, disease: str):
+    """
+    Run the full pipeline for a given dataset.
+    """
+    ibd.config.SEED = seed
+    set_seed(seed)
+    print(f"Running pipeline (Consensus Model + DEA) for {dataset} | {disease} with seed {seed}...")
+
+    datetime_str = datetime.now().strftime("%Y%m%d-%H%M")
+    results_dir = str(PROJECT_ROOT) + "/outputs/model_results/" + f"{dataset}_{disease}/seed_{seed}/"
+    # make directory if it doesn't exist
+    os.makedirs(results_dir, exist_ok=True)
+
+    # make dir for hyperparameters
+    os.makedirs(os.path.join(results_dir, "hyperparameters"), exist_ok=True)
+    
+    # extract uncorrected and batch corrected features for the specific disease
+    ids, corrected_features, uncorrected_features, proteins, batch_labels = prepare_data(dataset=dataset, disease=disease)
+
+    labels_df = pd.DataFrame({"subject_id": ids})
+
+    all_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE', 'VGAE', 'ARVGA']
+    gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
+    ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
+
+    bc_loaders, u_loaders, n_batches, in_dim = get_data_loaders(
+        batch_corrected_features=corrected_features,
+        uncorrected_features=uncorrected_features,
+        batch_labels=batch_labels,
+        batch_size=BATCH_SIZE
+    )
+
+    # batch-corrected loaders for AE models, uncorrected loaders for BatchVAE
+    bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
+    u_fold_loaders, u_test_dl, u_trainval_dl = u_loaders
+
+    ae_model_loaders = {
+        'AE': (bc_fold_loaders, bc_trainval_dl),
+        'DAE': (bc_fold_loaders, bc_trainval_dl),
+        'VAE': (bc_fold_loaders, bc_trainval_dl),
+        'BetaVAE': (bc_fold_loaders, bc_trainval_dl),
+        'BatchVAE': (u_fold_loaders, u_trainval_dl)
+    }
+
+    # gnn data preparation
+    k = 5
+    knn_metric = 'cosine'
+    normalise = False
+    self_loops = False
+    adj = create_graph(data=corrected_features, k=k, metric=knn_metric, normalise=normalise, self_loops=self_loops)
+    print(f"Graph adjacency matrix shape: {adj.shape}")
+
+    pyg_data = to_pyg_data(adj, features=corrected_features)
+    print(f"PyG data shape: {pyg_data.size}")
+
+    transform = RandomLinkSplit(num_val=0,
+                                num_test=0.2,
+                                is_undirected=True,
+                                add_negative_train_samples=True,
+                                split_labels=True)
+
+    train_data, _, test_data = transform(pyg_data)
+
+    train_fold_splits = get_cv_edge_splits(train_data,
+                                            n_folds=5,
+                                            show_info=False)
+
+
+    for model in all_models:
+        print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
+        if model in ae_models:
+            fold_loaders, trainval_dl = ae_model_loaders[model]
+            test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
+            if model == 'BatchVAE':
+                print(f"Using uncorrected data for {model} model.")
+            else:
+                print(f"Using batch-corrected (ComBat) data for {model} model.")
+
+            print(f"Hyperparameter tuning for {model} model...")
+
+            if model in ['AE', 'DAE', 'VAE']:
+                n_trials = 30
+            elif model in ['BetaVAE', 'BatchVAE']:
+                n_trials = 100
+
+            best_model_params, best_score = optuna_tuning(
+                model_type=model,
+                fold_loaders=fold_loaders,
+                n_batches=n_batches,
+                input_dim=in_dim,
+                n_trials=n_trials,
+                epochs=EPOCHS,
+                patience=PATIENCE,
+                show_info=False
+            )
+
+            # instantiate model with best hyperparameters and refit with train+val loader
+            print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
+            best_model = refit_final_model(
+                model_type=model,
+                trainval_loader=trainval_dl,
+                input_dim=in_dim,
+                hidden_dims=best_model_params['hidden_dims'],
+                latent_dim=best_model_params['latent_dim'],
+                dropout=best_model_params['dropout'],
+                beta=best_model_params['beta'],
+                noise_factor=best_model_params['noise_factor'],
+                n_batches=n_batches,
+                epochs=EPOCHS,
+                lr=best_model_params['lr'],
+                patience=PATIENCE
+            )
+
+            # evaluate on held-out test set
+            print(f"Evaluating {model} model on held-out test set...")
+            total_test_loss, test_recon_loss, test_kl_loss, test_mmd_loss = run_epoch(best_model, test_dl,
+                                                                                    optimizer=None,  # not needed for evaluation
+                                                                                    is_training=False)
+
+            if model in ['AE', 'DAE']:
+                print(f"Test (Reconstruction) Loss: {total_test_loss:.4f}")
+
+            elif model in ['VAE', 'BetaVAE']:
+                print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f}")
+
+            elif model == 'BatchVAE':
+                print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f} | MMD: {test_mmd_loss:.4f}")
+
+            if model == 'BatchVAE':
+                X_t = torch.tensor(uncorrected_features, dtype=torch.float32).to(DEVICE)
+                B_t = torch.FloatTensor(np.eye(n_batches)[batch_labels]).to(DEVICE)
+            else:
+                X_t = torch.tensor(corrected_features, dtype=torch.float32).to(DEVICE)
+                B_t = None
+
+            z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
+
+        elif model in gnn_models:
+            best_model_params, best_score = tune_hyperparameters_gnn(
+                model_type=model,
+                data =train_data,
+                fold_splits=train_fold_splits,
+                in_dim=pyg_data.num_features,
+                n_trials = 100,
+                epochs=EPOCHS,
+                patience=PATIENCE,
+                show_info=False
+            )
+
+            print(f"Refitting final {model} model on the entire training set with best hyperparameters...")
+            best_model = refit_final_gnn(
+                model_type=model,
+                train_data=train_data,
+                in_dim=pyg_data.num_features,
+                best_params =best_model_params,
+                epochs=EPOCHS,
+                patience=PATIENCE
+            )
+
+            print(f"Evaluating {model} model on held-out test set...")
+            test_gnn(
+                model=best_model,
+                test_data=test_data,
+                beta=best_model_params.get('beta', 1.0)
+            )
+
+            z_np, attn_weights = get_gnn_latent_space(
+                model=best_model,
+                x=pyg_data.x,
+                edge_index=pyg_data.edge_index
+            )
+
+        else:
+            print(f"Model {model} not recognized. Skipping...")
+            continue
+
+        # save hyperparameters 
+        hyperparams_dir = os.path.join(results_dir, f"hyperparameters/{model.lower()}.json")
+        save_hyperparameters(param_grid=best_model_params,
+                                model_name=model,
+                                dataset=dataset,
+                                disease=disease,
+                                run_seed=seed,
+                                dir=hyperparams_dir)
+
+        model_lower = model.lower()
+        z_path = os.path.join(results_dir, f"{model_lower}_z.npy")
+        np.save(z_path, z_np)
+
+        # compute ig attributions for feature importance
+        print(f"Computing IG attributions for {model}...")
+        if model in ae_models:
+            attr_df = compute_ig_contributions(best_model, model, X_t, B_t, protein_names=proteins)
+        elif model in gnn_models:
+            attr_df = compute_ig_attributions_gnn(model=best_model,
+                                                    X_t=pyg_data.x,
+                                                    edge_index=pyg_data.edge_index,
+                                                    variational=True,
+                                                    n_steps=200, # 100 causes warning
+                                                    protein_names=proteins)
+
+        importance_df = aggregate_protein_importance(attr_df, method='l2')  # already sorted by importance
+
+        attr_dir = os.path.join(results_dir, f"{model_lower}_ig_attributions.csv")
+        attr_df.to_csv(attr_dir, index=False)
+        importance_dir = os.path.join(results_dir, f"{model_lower}_aggregated_importance.csv")
+        importance_df.to_csv(importance_dir, index=False)
+
+        print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
+
+        # Three clustering methods on latent representations
+        kmeans_labels, hdbscan_labels, ward_labels = three_clustering(z_np, show_info=False)
+        labels_df[f'{model_lower}_kmeans'] = kmeans_labels
+        labels_df[f'{model_lower}_hdbscan'] = hdbscan_labels
+        labels_df[f'{model_lower}_ward'] = ward_labels
+
+        # ward and kmeans comparison
+        print("Comparing clustering results between KMeans and Ward's Hierarchical Clustering...")
+        ari_kmeans_ward = adjusted_rand_score(kmeans_labels, ward_labels)
+        nmi_kmeans_ward = normalized_mutual_info_score(kmeans_labels, ward_labels)
+
+        # ari = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates random labeling. Negative values indicate less agreement than expected by chance.
+        print(f"Adjusted Rand Index (KMeans vs Ward): {ari_kmeans_ward:.4f}")
+        # nmi = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates no mutual information. Negative values indicate less agreement than expected by chance.
+        print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
+
+        print(f"Finished {model} latent space and clustering...")
+
+    labels_df.to_csv(results_dir + "model_labels.csv", index=False)
+    latent_spaces, labels = construct_latent_space_label_dict(results_dir)
+
+    print(f"Forming consensus...")
+    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix = form_consensus(
+        latent_spaces=latent_spaces,
+        labels=labels,
+        n_samples = corrected_features.shape[0]
+    )
+    print(f"Consensus clustering completed with k={consensus_k}")
+
+    print(f"{consensus_info_df.to_string(index=False)}")
+
+    print(f"Consensus clustering completed")
+
+    labels_df['consensus_labels'] = consensus_labels
+
+
+    labels_df.to_csv(results_dir + "model_labels.csv", index=False)
+    consensus_info_df.to_csv(results_dir + "consensus_info.csv", index=False)
+    np.save(results_dir + "coassociation_matrix.npy", coassociation_matrix)
+
+    print(f"Saved model labels and consensus labels to {results_dir + 'model_labels.csv'}")
+
+    print(f"Consensus Clustering for {dataset} | {disease} results saved to: {results_dir}")
+
+    print(f"\n\nTesting for batch leaking in across model z's...")
+    for model in all_models:
+        z_path = results_dir + f"{model.lower()}_z.npy"
+        if not os.path.exists(z_path):
+            print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
+            continue
+
+        print(f"Testing batch leaking for {model}...")
+        batch_leaking_test(
+            z_np=np.load(results_dir + f"{model}_z.npy"),
+            batch_labels=batch_labels)
+        print("\n")
+
+    print(f"ARI and NMI between consensus labels and batch labels:")
+    ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
+    nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
+    print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
+    print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
+
+    consensus_summary = {
+    'consensus_k': int(consensus_k),
+    'ari_consensus_vs_batch': ari_consensus_batch,
+    'nmi_consensus_vs_batch': nmi_consensus_batch}
+
+    with open(results_dir + "consensus_summary.json", "w") as f:
+        json.dump(consensus_summary, f)
+
+    # run DEA in R script for this disease - CURRENTLY GETTING ERROR
+    # r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
+    # subprocess.run(["Rscript", str(r_script_path), dataset, disease, str(seed)], check=True)
+    # print(f"DEA completed for {dataset} | {disease}")
+
+    # print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
+
+    return {
+        'consensus_k': consensus_k,
+        'consensus_labels': consensus_labels,
+        'ari_consensus_vs_batch': ari_consensus_batch,
+        'nmi_consensus_vs_batch': nmi_consensus_batch,
+        'model_labels_df': labels_df
+    }
 
 def main():
 
@@ -60,287 +358,55 @@ def main():
 
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
-    k = 5
-    knn_metric = 'cosine'
-    normalise = False
-    self_loops = False
+    # 10 seeds for reproducibility, can be adjusted as needed
+    seeds = [42, 123, 456, 789, 101112, 131415, 161718, 192021, 222324, 252627]
 
-    ibdome_batch_map = {
-        'ibdome_berlin': 0,
-        'ibdome_erlangen': 1,
-    }
+    seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
+
 
     for disease in ['CD', 'UC']:
+        runs = []
+        print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
+        for seed in seeds:
+            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease)
+            runs.append(run_result)
+        ks = [run_results['consensus_k'] for run_results in runs]
+        print(f"Consensus k values across {len(seeds)} runs for {dataset} | {disease}: {ks}")
 
-        print(f"Modelling and Computing Consensus for -- {dataset.upper()} | {disease.upper()}")
-        print(f"Loading dataset: {disease} | {dataset}")
+        if len(seeds) > 1:
+            print(f"Mean consensus k for {dataset} | {disease}: {np.mean(ks):.4f}")
+            print(f"Std consensus k for {dataset} | {disease}: {np.std(ks):.4f}")
 
-        datetime_str = datetime.now().strftime("%Y%m%d-%H%M")
-        results_dir = str(PROJECT_ROOT) + "/outputs/model_results/" + f"{dataset}_{disease}/{datetime_str}/"
-        # make directory if it doesn't exist
-        os.makedirs(results_dir, exist_ok=True)
-        
-        # extract uncorrected and batch corrected features for the specific disease
-        ids, corrected_features, uncorrected_features, proteins, batch_labels = prepare_data(dataset=dataset, disease=disease)
+            print(f"ARI (consensus, batch) values across {len(seeds)} runs for {dataset} | {disease}: {[run_results['ari_consensus_vs_batch'] for run_results in runs]}")
+            mean_ari_consensus_vs_batch = np.mean([run_results['ari_consensus_vs_batch'] for run_results in runs])
+            std_ari_consensus_vs_batch = np.std([run_results['ari_consensus_vs_batch'] for run_results in runs])
+            print(f"Mean ARI (consensus, batch) across {len(seeds)} runs for {dataset} | {disease}: {mean_ari_consensus_vs_batch:.4f} +/- {std_ari_consensus_vs_batch:.4f}")
 
-        labels_df = pd.DataFrame({"subject_id": ids})
+            print(f"NMI (consensus, batch) values across {len(seeds)} runs for {dataset} | {disease}: {[run_results['nmi_consensus_vs_batch'] for run_results in runs]}")
+            mean_nmi_consensus_vs_batch = np.mean([run_results['nmi_consensus_vs_batch'] for run_results in runs])
+            std_nmi_consensus_vs_batch = np.std([run_results['nmi_consensus_vs_batch'] for run_results in runs])
+            print(f"Mean NMI (consensus, batch) across {len(seeds)} runs for {dataset} | {disease}: {mean_nmi_consensus_vs_batch:.4f} +/- {std_nmi_consensus_vs_batch:.4f}")
 
-        all_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE', 'VGAE', 'ARVGA']
-        gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
-        ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
-    
-        bc_loaders, u_loaders, n_batches, in_dim = get_data_loaders(
-            batch_corrected_features=corrected_features,
-            uncorrected_features=uncorrected_features,
-            batch_labels=batch_labels,
-            batch_size=BATCH_SIZE
-        )
-    
-        # batch-corrected loaders for AE models, uncorrected loaders for BatchVAE
-        bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
-        u_fold_loaders, u_test_dl, u_trainval_dl = u_loaders
-    
-        ae_model_loaders = {
-            'AE': (bc_fold_loaders, bc_trainval_dl),
-            'DAE': (bc_fold_loaders, bc_trainval_dl),
-            'VAE': (bc_fold_loaders, bc_trainval_dl),
-            'BetaVAE': (bc_fold_loaders, bc_trainval_dl),
-            'BatchVAE': (u_fold_loaders, u_trainval_dl)
-        }
-    
-        # gnn data preparation
-        k = 5
-        knn_metric = 'cosine'
-        normalise = False
-        self_loops = False
-        adj = create_graph(data=corrected_features, k=k, metric=knn_metric, normalise=normalise, self_loops=self_loops)
-        print(f"Graph adjacency matrix shape: {adj.shape}")
-    
-        pyg_data = to_pyg_data(adj, features=corrected_features)
-        print(f"PyG data shape: {pyg_data.size}")
-    
-        transform = RandomLinkSplit(num_val=0,
-                                    num_test=0.2,
-                                    is_undirected=True,
-                                    add_negative_train_samples=True,
-                                    split_labels=True)
-    
-        train_data, _, test_data = transform(pyg_data)
-    
-        train_fold_splits = get_cv_edge_splits(train_data,
-                                                n_folds=5,
-                                                show_info=False)
-    
-    
-        for model in all_models:
-            print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
-            if model in ae_models:
-                fold_loaders, trainval_dl = ae_model_loaders[model]
-                test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
-                if model == 'BatchVAE':
-                    print(f"Using uncorrected data for {model} model.")
-                else:
-                    print(f"Using batch-corrected (ComBat) data for {model} model.")
-    
-                print(f"Hyperparameter tuning for {model} model...")
-    
-                if model in ['AE', 'DAE', 'VAE']:
-                    n_trials = 30
-                elif model in ['BetaVAE', 'BatchVAE']:
-                    n_trials = 100
-    
-                best_model_params, best_score = optuna_tuning(
-                    model_type=model,
-                    fold_loaders=fold_loaders,
-                    n_batches=n_batches,
-                    input_dim=in_dim,
-                    n_trials=n_trials,
-                    epochs=EPOCHS,
-                    patience=PATIENCE,
-                    show_info=False
-                )
-    
-                # instantiate model with best hyperparameters and refit with train+val loader
-                print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
-                best_model = refit_final_model(
-                    model_type=model,
-                    trainval_loader=trainval_dl,
-                    input_dim=in_dim,
-                    hidden_dims=best_model_params['hidden_dims'],
-                    latent_dim=best_model_params['latent_dim'],
-                    dropout=best_model_params['dropout'],
-                    beta=best_model_params['beta'],
-                    noise_factor=best_model_params['noise_factor'],
-                    n_batches=n_batches,
-                    epochs=EPOCHS,
-                    lr=best_model_params['lr'],
-                    patience=PATIENCE
-                )
-    
-                # evaluate on held-out test set
-                print(f"Evaluating {model} model on held-out test set...")
-                total_test_loss, test_recon_loss, test_kl_loss, test_mmd_loss = run_epoch(best_model, test_dl,
-                                                                                        optimizer=None,  # not needed for evaluation
-                                                                                        is_training=False)
-    
-                if model in ['AE', 'DAE']:
-                    print(f"Test (Reconstruction) Loss: {total_test_loss:.4f}")
-    
-                elif model in ['VAE', 'BetaVAE']:
-                    print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f}")
-    
-                elif model == 'BatchVAE':
-                    print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f} | MMD: {test_mmd_loss:.4f}")
-    
-                if model == 'BatchVAE':
-                    X_t = torch.tensor(uncorrected_features, dtype=torch.float32).to(DEVICE)
-                    B_t = torch.FloatTensor(np.eye(n_batches)[batch_labels]).to(DEVICE)
-                else:
-                    X_t = torch.tensor(corrected_features, dtype=torch.float32).to(DEVICE)
-                    B_t = None
-    
-                z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
-    
-            elif model in gnn_models:
-                best_model_params, best_score = tune_hyperparameters_gnn(
-                    model_type=model,
-                    data =train_data,
-                    fold_splits=train_fold_splits,
-                    in_dim=pyg_data.num_features,
-                    n_trials = 100,
-                    epochs=EPOCHS,
-                    patience=PATIENCE,
-                    show_info=False
-                )
-    
-                print(f"Refitting final {model} model on the entire training set with best hyperparameters...")
-                best_model = refit_final_gnn(
-                    model_type=model,
-                    train_data=train_data,
-                    in_dim=pyg_data.num_features,
-                    best_params =best_model_params,
-                    epochs=EPOCHS,
-                    patience=PATIENCE
-                )
-    
-                print(f"Evaluating {model} model on held-out test set...")
-                test_gnn(
-                    model=best_model,
-                    test_data=test_data,
-                    beta=best_model_params.get('beta', 1.0)
-                )
-    
-                z_np, attn_weights = get_gnn_latent_space(
-                    model=best_model,
-                    x=pyg_data.x,
-                    edge_index=pyg_data.edge_index
-                )
-    
-            else:
-                print(f"Model {model} not recognized. Skipping...")
-                continue
-    
-    
-            model_lower = model.lower()
-            z_path = os.path.join(results_dir, f"{model_lower}_z.npy")
-            np.save(z_path, z_np)
-    
-            # compute ig attributions for feature importance
-            print(f"Computing IG attributions for {model}...")
-            if model in ae_models:
-                attr_df = compute_ig_contributions(best_model, model, X_t, B_t, protein_names=proteins)
-            elif model in gnn_models:
-                attr_df = compute_ig_attributions_gnn(model=best_model,
-                                                        X_t=pyg_data.x,
-                                                        edge_index=pyg_data.edge_index,
-                                                        variational=True,
-                                                        n_steps=200, # 100 causes warning
-                                                        protein_names=proteins)
-    
-            importance_df = aggregate_protein_importance(attr_df, method='l2')  # already sorted by importance
-    
-            attr_dir = os.path.join(results_dir, f"{model_lower}_ig_attributions.csv")
-            attr_df.to_csv(attr_dir, index=False)
-            importance_dir = os.path.join(results_dir, f"{model_lower}_aggregated_importance.csv")
-            importance_df.to_csv(importance_dir, index=False)
-    
-            print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
-    
-            # Three clustering methods on latent representations
-            kmeans_labels, hdbscan_labels, ward_labels = three_clustering(z_np, show_info=False)
-            labels_df[f'{model_lower}_kmeans'] = kmeans_labels
-            labels_df[f'{model_lower}_hdbscan'] = hdbscan_labels
-            labels_df[f'{model_lower}_ward'] = ward_labels
-    
-            # ward and kmeans comparison
-            print("Comparing clustering results between KMeans and Ward's Hierarchical Clustering...")
-            ari_kmeans_ward = adjusted_rand_score(kmeans_labels, ward_labels)
-            nmi_kmeans_ward = normalized_mutual_info_score(kmeans_labels, ward_labels)
-    
-            # ari = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates random labeling. Negative values indicate less agreement than expected by chance.
-            print(f"Adjusted Rand Index (KMeans vs Ward): {ari_kmeans_ward:.4f}")
-            # nmi = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates no mutual information. Negative values indicate less agreement than expected by chance.
-            print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
-    
-            print(f"Finished {model} latent space and clustering...")
+            pairwise_aris = [
+                adjusted_rand_score(i['consensus_labels'], j['consensus_labels'])
+                for i, j in combinations(runs, 2)
+            ]
 
-        labels_df.to_csv(results_dir + "model_labels.csv", index=False)
-        latent_spaces, labels = construct_latent_space_label_dict(results_dir)
+            print(f"Pairwise ARI values across runs for {dataset} | {disease}: {pairwise_aris}")
+            print(f"Mean pairwise ARI for {dataset} | {disease}: {np.mean(pairwise_aris):.4f} +/- {np.std(pairwise_aris):.4f}")
 
-        print(f"Forming consensus...")
-        consensus_labels, consensus_info_df, coassociation_matrix = form_consensus(
-            latent_spaces=latent_spaces,
-            labels=labels,
-            n_samples = corrected_features.shape[0]
-        )
-
-        print(f"{consensus_info_df.to_string(index=False)}")
-
-        print(f"Consensus clustering completed")
-
-        labels_df['consensus_labels'] = consensus_labels
-
-        labels_df.to_csv(results_dir + "model_labels.csv", index=False)
-        consensus_info_df.to_csv(results_dir + "consensus_info.csv", index=False)
-        np.save(results_dir + "coassociation_matrix.npy", coassociation_matrix)
-
-        print(f"Saved model labels and consensus labels to {results_dir + 'model_labels.csv'}")
-
-        print(f"Consensus Clustering for {dataset} | {disease} results saved to: {results_dir}")
-
-        print(f"\n\nTesting for batch leaking in across model z's...")
-        for model in all_models:
-            z_path = results_dir + f"{model.lower()}_z.npy"
-            if not os.path.exists(z_path):
-                print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
-                continue
-
-            print(f"Testing batch leaking for {model}...")
-            batch_leaking_test(
-                z_np=np.load(results_dir + f"{model}_z.npy"),
-                batch_labels=batch_labels)
-            print("\n")
-
-        print(f"ARI and NMI between consensus labels and batch labels:")
-        ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
-        nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
-        print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
-        print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
-
-
-        print(f"Consensus Clustering and DEA completed for {dataset} | {disease}...")
-
-    print(f"Consensus clustering completed for both diseases in {dataset} dataset.")
-
-    # run DEA in R script - requires both diseases to have been processed and consensus labels saved
-    print(f"Running DEA in R script...")
-    r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
-    subprocess.run(["Rscript", str(r_script_path), dataset], check=True)
+            pairwise_nmis = [
+                normalized_mutual_info_score(i['consensus_labels'], j['consensus_labels'])
+                for i, j in combinations(runs, 2)
+            ]
+            print(f"Pairwise NMI values across runs for {dataset} | {disease}: {pairwise_nmis}")
+            print(f"Mean pairwise NMI for {dataset} | {disease}: {np.mean(pairwise_nmis):.4f} +/- {np.std(pairwise_nmis):.4f}")
 
 def save_hyperparameters(param_grid: dict,
                          model_name: str,
                          dataset: str,
                          disease: str, 
+                         run_seed: int,
                          dir: str):
     """
     Save hyperparameters and scores to JSON file for validation on IBDome dataset.
@@ -351,7 +417,7 @@ def save_hyperparameters(param_grid: dict,
         "model": model_name,
         "dataset": dataset,
         "disease": disease,
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "run_seed": run_seed,
         "best_params": param_grid
     }
 
