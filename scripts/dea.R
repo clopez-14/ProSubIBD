@@ -6,8 +6,24 @@ library(tableone)
 
 options(max.print = 100000) # prevent truncation of output in console
 
+command_args <- commandArgs(trailingOnly = TRUE)
+
+if (length(command_args) < 3) {
+  stop("Usage: Rscript dea.R <dataset> <disease> <seed>")
+}
+
+dataset <- command_args[1]
+disease <- command_args[2]
+seed <- command_args[3]
+
 # FOR IBDOME
-ibdome_metadata <- read.csv("data/ibdome/raw/subject_level_metadata.csv")
+if (dataset == "ibdome") {
+  cat("Running DEA for IBDome dataset and disease:", disease, "\n")
+  ibdome_metadata <- read.csv("data/ibdome/raw/subject_level_metadata.csv")
+} else {
+  stop("This script is only configured to run for the IBDome dataset.")
+}
+
 
 # set variables to factor and change "" to NA
 # Cluster Phenotypes
@@ -60,54 +76,32 @@ ibdome_metadata <- ibdome_metadata %>%
   mutate(age = sample_year - birth_year)
 
 # Extract labels
-cd_dir <- tail(sort(
-  list.dirs("outputs/model_results/ibdome_CD",
-    recursive = FALSE,
-    full.names = TRUE
-  )
-), 1)
+if (disease == "CD") {
+  cat("Extracting labels for Crohn's Disease (CD)\n")
+  dir_name <- "outputs/model_results/ibdome_CD"
+} else if (disease == "UC") {
+  dir_name <- "outputs/model_results/ibdome_UC"
+  cat("Extracting labels for Ulcerative Colitis (UC)\n")
+} else {
+  stop("Invalid disease type. Please specify 'CD' or 'UC'.")
+}
 
-cat("Loading IBDome CD labels from", cd_dir, "\n")
+# append seed to directory name
+dir <- file.path(dir_name, paste0("seed_", seed))
+print(paste("Loading model labels from directory:", dir))
 
-ibdome_cd_labels <- read.csv(
-  file.path(
-    cd_dir, "model_labels.csv"
-  )
-)
+cat("Loading IBDome labels from", dir, "\n")
+model_labels <- read.csv(file.path(dir, "model_labels.csv"))
 
-uc_dir <- tail(sort(
-  list.dirs(
-    "outputs/model_results/ibdome_UC",
-    recursive = FALSE, full.names = TRUE
-  )
-), 1)
-cat("Loading IBDome UC labels from", uc_dir, "\n")
-ibdome_uc_labels <- read.csv(
-  file.path(
-    uc_dir, "model_labels.csv"
-  )
-)
+idx <- model_labels$subject_id
+metadata <- ibdome_metadata %>% filter(subject_id %in% idx)
 
-ibdome_cd_idx <- ibdome_cd_labels$subject_id
-ibdome_cd_metadata <- ibdome_metadata %>% filter(subject_id %in% ibdome_cd_idx)
-
-# take consensus labels from ibdome_cd_labels
-ibdome_cd_metadata <- ibdome_cd_metadata %>%
-  inner_join(ibdome_cd_labels %>% select(subject_id, consensus_labels),
+metadata <- metadata %>%
+  inner_join(model_labels %>% select(subject_id, consensus_labels),
     by = "subject_id"
   )
-ibdome_cd_metadata$consensus_label <- factor(ibdome_cd_metadata$consensus_label,
-  levels = c(0, 1),
-  labels = c("C1", "C2")
-)
 
-ibdome_uc_idx <- ibdome_uc_labels$subject_id
-ibdome_uc_metadata <- ibdome_metadata %>% filter(subject_id %in% ibdome_uc_idx)
-ibdome_uc_metadata <- ibdome_uc_metadata %>%
-  inner_join(ibdome_uc_labels %>% select(subject_id, consensus_labels),
-    by = "subject_id"
-  )
-ibdome_uc_metadata$consensus_label <- factor(ibdome_uc_metadata$consensus_label,
+metadata$consensus_label <- factor(metadata$consensus_labels,
   levels = c(0, 1),
   labels = c("C1", "C2")
 )
@@ -115,146 +109,134 @@ ibdome_uc_metadata$consensus_label <- factor(ibdome_uc_metadata$consensus_label,
 # load proteomics data of these patients
 ibdome_proteomics <- read.csv("data/ibdome/preprocessed/not_standardized.csv")
 
-ibdome_cd_proteomics <- ibdome_proteomics %>%
-  filter(subject_id %in% ibdome_cd_idx)
-ibdome_uc_proteomics <- ibdome_proteomics %>%
-  filter(subject_id %in% ibdome_uc_idx)
+proteomics <- ibdome_proteomics %>%
+  filter(subject_id %in% idx)
 
 
-for (disease in c("CD", "UC")) {
-  if (disease == "CD") {
-    subset_metadata <- ibdome_cd_metadata
-    subset_proteomics <- ibdome_cd_proteomics
-  } else if (disease == "UC") {
-    subset_metadata <- ibdome_uc_metadata
-    subset_proteomics <- ibdome_uc_proteomics
-  }
 
-  for (lab in c("C1", "C2")) {
-    cat(lab, "AGE:")
-    cluster_df <- subset_metadata[subset_metadata$consensus_label == lab, ]
-    age_mean <- mean(cluster_df$age, na.rm = TRUE)
-    age_sd <- sd(cluster_df$age, na.rm = TRUE)
-    cat("Mean: ", age_mean, ",   SD: ", age_sd, "\n")
-  }
-
-  # Computing p-values for clinical variables between discovered subtypes
-  tab1 <- CreateTableOne(
-    vars = c(clinical_vars, preexisting_conditions, riskfactors, steroid),
-    strata = "consensus_label",
-    data = subset_metadata,
-    test = TRUE
-  )
-  small_count_vars <- c(
-    "preexisting_diabetes_mellitus",
-    "preexisting_coronary_heart_disease",
-    "preexisting_arterial_hypertension",
-    "preexisting_autoimmune_disease",
-    "preexisting_osteoporosis",
-    "preexisting_malignant_tumor",
-    "preexisting_depression",
-    "riskfactor_pedigree"
-  )
-
-  # save clinical variable summary table
-  clinical_summary <- print(tab1,
-    exact = small_count_vars,
-    nonnormal = c("age"),
-    addOverall = TRUE,
-    showAllLevels = TRUE,
-    noSpaces = TRUE,
-    quote = FALSE,
-    missing = TRUE,
-    printToggle = FALSE
-  )
-
-  clinical_summary <- as.data.frame(clinical_summary)
-
-  write.csv(clinical_summary,
-    paste0(
-      "outputs/r_results/ibdome_",
-      disease,
-      "_clinical_summary.csv"
-    ),
-    row.names = TRUE
-  )
-
-  writexl::write_xlsx(
-    clinical_summary,
-    paste0(
-      "outputs/r_results/ibdome_",
-      disease,
-      "_clinical_summary.xlsx"
-    )
-  )
-
-  # DEA using Limma
-
-  # align matrix
-  subset_proteomics <- subset_proteomics[match(
-    subset_proteomics$subject_id,
-    subset_metadata$subject_id
-  ), ]
-  proteins_only <- subset(subset_proteomics, select = -subject_id)
-
-  proteins_only <- t(as.matrix(proteins_only))
-
-  # one intercept per subtype (no intercept model - cleaner contrasts)
-  subtype <- subset_metadata$consensus_label
-
-  design <- model.matrix(~ 0 + subtype)
-  colnames(design) <- levels(subtype)
-
-  # fit LM
-  fit <- lmFit(proteins_only, design)
-
-  # define contrasts
-  contrasts_mat <- makeContrasts(
-    # pairwise
-    C1_vs_C2 = C1 - C2,
-    levels = design
-  )
-
-  fit2 <- contrasts.fit(fit, contrasts_mat)
-  fit2 <- eBayes(fit2)
-
-  comparisons <- colnames(contrasts_mat)
-  results_list <- lapply(comparisons, function(coef) {
-    topTable(fit2,
-      coef = coef, number = Inf,
-      adjust.method = "BH", sort.by = "P"
-    ) |>
-      tibble::rownames_to_column("protein") |>
-      dplyr::mutate(comparison = coef)
-  })
-
-  names(results_list) <- comparisons
-
-  all_results <- dplyr::bind_rows(results_list)
-  write.csv(all_results,
-    paste0(
-      "outputs/r_results/ibdome_",
-      disease,
-      "_limma.csv"
-    ),
-    row.names = FALSE
-  )
-
-  writexl::write_xlsx(
-    all_results,
-    paste0(
-      "outputs/r_results/ibdome_",
-      disease,
-      "_limma.xlsx"
-    )
-  )
-
-  # Global decision table: +1 = up, -1 = down, 0 = ns
-  decisions <- decideTests(fit2,
-    method = "global",
-    adjust.method = "BH",
-    p.value = 0.05
-  )
-  summary(decisions)
+for (lab in c("C1", "C2")) {
+  cat(lab, "AGE:")
+  cluster_df <- metadata[metadata$consensus_label == lab, ]
+  age_mean <- mean(cluster_df$age, na.rm = TRUE)
+  age_sd <- sd(cluster_df$age, na.rm = TRUE)
+  cat("Mean: ", age_mean, ",   SD: ", age_sd, "\n")
 }
-print("IBDome DEA completed successfully.")
+
+# Computing p-values for clinical variables between discovered subtypes
+tab1 <- CreateTableOne(
+  vars = c(clinical_vars, preexisting_conditions, riskfactors, steroid),
+  strata = "consensus_label",
+  data = metadata,
+  test = TRUE
+)
+small_count_vars <- c(
+  "preexisting_diabetes_mellitus",
+  "preexisting_coronary_heart_disease",
+  "preexisting_arterial_hypertension",
+  "preexisting_autoimmune_disease",
+  "preexisting_osteoporosis",
+  "preexisting_malignant_tumor",
+  "preexisting_depression",
+  "riskfactor_pedigree"
+)
+
+# save clinical variable summary table
+clinical_summary <- print(tab1,
+  exact = small_count_vars,
+  nonnormal = c("age"),
+  addOverall = TRUE,
+  showAllLevels = TRUE,
+  noSpaces = TRUE,
+  quote = FALSE,
+  missing = TRUE,
+  printToggle = FALSE
+)
+
+clinical_summary <- as.data.frame(clinical_summary)
+
+# save dir
+save_dir <- file.path(dir, "r_results")
+# ensure directory exists
+if (!dir.exists(save_dir)) {
+  dir.create(save_dir, recursive = TRUE)
+}
+
+write.csv(clinical_summary,
+  file.path(save_dir, "clinical_summary.csv"),
+  row.names = TRUE
+)
+
+writexl::write_xlsx(
+  clinical_summary,
+  file.path(save_dir, "clinical_summary.xlsx")
+)
+
+# DEA using Limma
+
+# align matrix
+proteomics <- proteomics[match(
+  metadata$subject_id,
+  proteomics$subject_id
+), ]
+proteins_only <- subset(proteomics, select = -subject_id)
+
+proteins_only <- t(as.matrix(proteins_only))
+
+# one intercept per subtype (no intercept model - cleaner contrasts)
+subtype <- metadata$consensus_label
+
+design <- model.matrix(~ 0 + subtype)
+colnames(design) <- levels(subtype)
+
+# fit LM
+fit <- lmFit(proteins_only, design)
+
+# define contrasts
+contrasts_mat <- makeContrasts(
+  # pairwise
+  C1_vs_C2 = C1 - C2,
+  levels = design
+)
+
+fit2 <- contrasts.fit(fit, contrasts_mat)
+fit2 <- eBayes(fit2)
+
+comparisons <- colnames(contrasts_mat)
+results_list <- lapply(comparisons, function(coef) {
+  topTable(fit2,
+    coef = coef, number = Inf,
+    adjust.method = "BH", sort.by = "P"
+  ) |>
+    tibble::rownames_to_column("protein") |>
+    dplyr::mutate(comparison = coef)
+})
+
+names(results_list) <- comparisons
+
+all_results <- dplyr::bind_rows(results_list)
+write.csv(all_results,
+  file.path(save_dir, "limma.csv"),
+  row.names = FALSE
+)
+
+writexl::write_xlsx(
+  all_results,
+  file.path(save_dir, "limma.xlsx")
+)
+
+# Global decision table: +1 = up, -1 = down, 0 = ns
+decisions <- decideTests(fit2,
+  method = "global",
+  adjust.method = "BH",
+  p.value = 0.05
+)
+
+summary(decisions)
+
+decision_summary <- as.data.frame(summary(decisions))
+write.csv(decision_summary,
+  file.path(save_dir, "limma_decision_summary.csv"),
+  row.names = TRUE
+)
+
+cat("DEA completed for", dataset, "dataset and disease:", disease, "\n")
