@@ -85,123 +85,6 @@ def main():
 
         labels_df = pd.DataFrame({"subject_id": ids})
 
-
-        # ae_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE']
-
-        # labels_df = ae_pipeline(
-        #     ae_models=ae_models,
-        #     batch_corrected_features=corrected_features,
-        #     uncorrected_features=uncorrected_features,
-        #     batch_labels=batch_labels,
-        #     protein_names=proteins,
-        #     labels_df=labels_df,
-        #     results_dir=results_dir)
-
-        # # compute adjancency matrix
-        # adj = create_graph(data=corrected_features,
-        #                 k=k,
-        #                 metric=knn_metric,
-        #                 normalise=normalise,
-        #                 self_loops=self_loops)
-        # print(f"Adjacency metric shape {adj.shape}")
-
-        # # convert to PyG object for models
-        # pyg_data = to_pyg_data(adj=adj, 
-        #                     features=corrected_features)
-
-        # pyg_data = pyg_data.to(DEVICE)
-        
-        # print(f"PyG data shape: {pyg_data.size}")
-
-        # # labels_df = gnn_pipeline(
-        # #     pyg_data=pyg_data,
-        # #     labels_df=labels_df,
-        # #     results_dir=results_dir,
-        # # )
-
-        # gnn_models = ["VGAE", "ARVGA"]
-
-        # transform = RandomLinkSplit(num_val=0,
-        #                             num_test=0.2,
-        #                             is_undirected=True,
-        #                             add_negative_train_samples=True,
-        #                             split_labels=True)
-                
-        # train_data, _, test_data = transform(pyg_data)
-    
-        # train_fold_splits = get_cv_edge_splits(train_data,
-        #                                         n_folds=5,
-        #                                         show_info=False)
-    
-
-        # for gnn in gnn_models:
-        #     print(f"{gnn.upper()} Hyperparameter Tuning and Training")
-        #     best_params, best_score = tune_hyperparameters_gnn(
-        #         model_type=gnn,
-        #         data=train_data,
-        #         fold_splits=train_fold_splits,
-        #         in_dim=pyg_data.num_features,
-        #         n_trials=100,
-        #         n_splits=5,
-        #         epochs=100,
-        #         patience=10,
-        #         show_info=True
-        #     )
-
-        #     print(f"Best hyperparameters for {gnn}: {best_params}")
-        #     print(f"Refitting final {gnn} model on the entire training set with best hyperparameters...")
-        #     final_model = refit_final_gnn(
-        #         model_type=gnn,
-        #         train_data=train_data,
-        #         in_dim = pyg_data.num_features,
-        #         best_params=best_params,
-        #         epochs=100,
-        #         patience=10)
-
-        #     print(f"Evaluating final {gnn} model on the test set...")
-        #     test_gnn(
-        #         model=final_model,
-        #         test_data=test_data,
-        #         beta=best_params.get('beta', 1.0))
-
-        #     z_np, attn_weights = get_gnn_latent_space(
-        #         model=final_model,
-        #         x=pyg_data.x,
-        #         edge_index=pyg_data.edge_index)
-
-        #     z_path = results_dir + f"{gnn.lower()}_z.npy"
-        #     np.save(z_path, z_np)
-        #     print(f"Saved latent space for {gnn} at {z_path}")
-
-        #     # compute ig attributions for the GNN model
-        #     print(f"Computing IG attributions for {gnn}...")
-        #     attr_df = compute_ig_attributions_gnn(
-        #         final_model, pyg_data.x, pyg_data.edge_index,
-        #         n_steps=150, protein_names=proteins)
-
-        #     attr_path = results_dir + f"{gnn.lower()}_ig_attributions.csv"
-        #     attr_df.to_csv(attr_path, index=False)
-
-        #     aggregated_importance_df = aggregate_protein_importance(
-        #         attr_df,
-        #         method='l2')
-        #     aggregated_importance_df.to_csv(results_dir + f"{gnn.lower()}_aggregated_importance.csv", index=False)
-
-
-        #     # clustering
-        #     kmeans_labels, hdbcsan_labels, ward_labels = three_clustering(z_np, show_info=False)
-        #     labels_df[f"{gnn.lower()}_kmeans"] = kmeans_labels
-        #     labels_df[f"{gnn.lower()}_hdbscan"] = hdbcsan_labels
-        #     labels_df[f"{gnn.lower()}_ward"] = ward_labels
-
-        #     print(f"Comparing clsutering results between kmeans and ward for {gnn}...")
-        #     ari_kmeans_ward = adjusted_rand_score(kmeans_labels, ward_labels)
-        #     nmi_kmeans_ward = normalized_mutual_info_score(kmeans_labels, ward_labels)
-    
-        #     # ari = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates random labeling. Negative values indicate less agreement than expected by chance.
-        #     print(f"Adjusted Rand Index (KMeans vs Ward): {ari_kmeans_ward:.4f}")
-        #     # nmi = 1 indicates perfect agreement between the two clustering results, while a value of 0 indicates no mutual information. Negative values indicate less agreement than expected by chance.
-        #     print(f"Normalized Mutual Information (KMeans vs Ward): {nmi_kmeans_ward:.4f}")
         all_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE', 'VGAE', 'ARVGA']
         gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
         ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
@@ -330,7 +213,6 @@ def main():
                     show_info=False
                 )
     
-                print(f"Best hyperparameters for {model}: {best_model_params}")
                 print(f"Refitting final {model} model on the entire training set with best hyperparameters...")
                 best_model = refit_final_gnn(
                     model_type=model,
@@ -372,7 +254,7 @@ def main():
                                                         X_t=pyg_data.x,
                                                         edge_index=pyg_data.edge_index,
                                                         variational=True,
-                                                        n_steps=100,
+                                                        n_steps=200, # 100 causes warning
                                                         protein_names=proteins)
     
             importance_df = aggregate_protein_importance(attr_df, method='l2')  # already sorted by importance
