@@ -868,7 +868,7 @@ def joint_pipeline(
             test_gnn(
                 model=best_model,
                 test_data=test_data,
-                beta=best_model_params['beta'] if 'beta' in best_model_params else 0,
+                beta=best_model_params['beta']
             )
 
             z_np, attn_weights = get_gnn_latent_space(
