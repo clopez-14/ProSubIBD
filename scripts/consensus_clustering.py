@@ -19,7 +19,8 @@ from ibd.clustering_algorithms import (MAX_K, three_clustering, form_consensus,
 from ibd.utils import is_reproducible
 import torch
 from torch_geometric.transforms import RandomLinkSplit
-from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+from sklearn.metrics import (adjusted_rand_score, normalized_mutual_info_score,
+                             silhouette_score, calinski_harabasz_score, davies_bouldin_score)
 
 import numpy as np
 import pandas as pd
@@ -297,7 +298,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
     latent_spaces, labels = construct_latent_space_label_dict(results_dir)
 
     print(f"Forming consensus...")
-    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix = form_consensus(
+    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, pac = form_consensus(
         latent_spaces=latent_spaces,
         labels=labels,
         n_samples = corrected_features.shape[0]
@@ -320,6 +321,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
     print(f"Consensus Clustering for {dataset} | {disease} results saved to: {results_dir}")
 
     print(f"\n\nTesting for batch leaking in across model z's...")
+    batch_leak_rows = []
     for model in all_models:
         z_path = results_dir + f"{model.lower()}_z.npy"
         if not os.path.exists(z_path):
@@ -327,10 +329,40 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
             continue
 
         print(f"Testing batch leaking for {model}...")
-        batch_leaking_test(
+        batch_leak_results = batch_leaking_test(
             z_np=np.load(results_dir + f"{model}_z.npy"),
             batch_labels=batch_labels)
-        print("\n")
+
+        lr_mean_cv_auroc = np.mean(batch_leak_results['lr_cv_aurocs'])
+        lr_mean_cv_auprc = np.mean(batch_leak_results['lr_cv_auprs'])
+        rf_mean_cv_auroc = np.mean(batch_leak_results['rf_cv_aurocs'])
+        rf_mean_cv_auprc = np.mean(batch_leak_results['rf_cv_auprs'])
+
+        batch_leak_rows.append({
+            'model': model,
+            'lr_mean_cv_auroc': round(lr_mean_cv_auroc, 4),
+            'lr_std_cv_auroc': round(np.std(batch_leak_results['lr_cv_aurocs']), 4),
+            'lr_mean_cv_aupr': round(lr_mean_cv_auprc, 4),
+            'lr_std_cv_aupr': round(np.std(batch_leak_results['lr_cv_auprs']), 4),
+
+            'lr_test_auroc': round(batch_leak_results['lr_test_auroc'], 4),
+            'lr_test_aupr': round(batch_leak_results['lr_test_aupr'], 4),
+
+            'rf_mean_cv_auroc': round(rf_mean_cv_auroc, 4),
+            'rf_std_cv_auroc': round(np.std(batch_leak_results['rf_cv_aurocs']), 4),
+            'rf_mean_cv_aupr': round(rf_mean_cv_auprc, 4),
+            'rf_std_cv_aupr': round(np.std(batch_leak_results['rf_cv_auprs']), 4),
+
+            'rf_test_auroc': round(batch_leak_results['rf_test_auroc'], 4),
+            'rf_test_aupr': round(batch_leak_results['rf_test_aupr'], 4)
+        })
+
+        print()
+
+    batch_leak = pd.DataFrame(batch_leak_rows)
+    batch_leak.to_csv(results_dir + f"batch_leak.csv", index=False)
+
+    print("\n")
 
     print(f"ARI and NMI between consensus labels and batch labels:")
     ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
@@ -338,13 +370,23 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
     print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
     print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
 
+
+    distance_matrix = 1 - coassociation_matrix
+    sc = silhouette_score(distance_matrix, consensus_labels, metric='precomputed')
+    chi = calinski_harabasz_score(distance_matrix, consensus_labels)
+    dbi = davies_bouldin_score(distance_matrix, consensus_labels)
+
     consensus_summary = {
     'consensus_k': int(consensus_k),
+    'pac': round(pac, 4),
+    'silhouette_score': round(sc, 4),
+    'calinski_harabasz_index': round(chi, 4),
+    'davies_bouldin_index': round(dbi, 4),
     'ari_consensus_vs_batch': ari_consensus_batch,
     'nmi_consensus_vs_batch': nmi_consensus_batch}
 
     with open(results_dir + "consensus_summary.json", "w") as f:
-        json.dump(consensus_summary, f)
+        json.dump(consensus_summary, f, indent=4, cls=NumpyEncoder)
 
     # run DEA in R script for this disease 
     r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
