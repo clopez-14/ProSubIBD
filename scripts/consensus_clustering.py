@@ -66,7 +66,7 @@ def parse_args():
                         help="Dataset to use")
     return parser.parse_args()
 
-def run_full_pipeline(seed: int, dataset: str, disease: str):
+def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: bool = False):
     """
     Run the full pipeline for a given dataset.
     """
@@ -137,6 +137,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
     for model in all_models:
         print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
         if model in ae_models:
+            
             fold_loaders, trainval_dl = ae_model_loaders[model]
             test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
             if model == 'BatchVAE':
@@ -144,23 +145,30 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
             else:
                 print(f"Using batch-corrected (ComBat) data for {model} model.")
 
-            print(f"Hyperparameter tuning for {model} model...")
+            
 
-            if model in ['AE', 'DAE', 'VAE']:
-                n_trials = 30
-            elif model in ['BetaVAE', 'BatchVAE']:
-                n_trials = 100
+            if use_saved_models:
+                print(f"Using saved hyperparameters for {model} model...")
+                parameters_path = os.path.join(results_dir, f"hyperparameters/{model.lower()}.json")
+                best_model_params = load_hyperparameters(parameters_path)
+            else:
+                print(f"Hyperparameter tuning for {model} model...")
+                
+                if model in ['AE', 'DAE', 'VAE']:
+                    n_trials = 30
+                elif model in ['BetaVAE', 'BatchVAE']:
+                    n_trials = 100
 
-            best_model_params, best_score = optuna_tuning(
-                model_type=model,
-                fold_loaders=fold_loaders,
-                n_batches=n_batches,
-                input_dim=in_dim,
-                n_trials=n_trials,
-                epochs=EPOCHS,
-                patience=PATIENCE,
-                show_info=False
-            )
+                best_model_params, best_score = optuna_tuning(
+                    model_type=model,
+                    fold_loaders=fold_loaders,
+                    n_batches=n_batches,
+                    input_dim=in_dim,
+                    n_trials=n_trials,
+                    epochs=EPOCHS,
+                    patience=PATIENCE,
+                    show_info=False
+                )
 
             # instantiate model with best hyperparameters and refit with train+val loader
             print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
@@ -204,16 +212,22 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
             z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
 
         elif model in gnn_models:
-            best_model_params, best_score = tune_hyperparameters_gnn(
-                model_type=model,
-                data =train_data,
-                fold_splits=train_fold_splits,
-                in_dim=pyg_data.num_features,
-                n_trials = 100,
-                epochs=EPOCHS,
-                patience=PATIENCE,
-                show_info=False
-            )
+            if use_saved_models:
+                print(f"Using saved hyperparameters for {model} model...")
+                parameters_path = os.path.join(results_dir, f"hyperparameters/{model.lower()}.json")
+                best_model_params = load_hyperparameters(parameters_path)
+            else:
+
+                best_model_params, best_score = tune_hyperparameters_gnn(
+                    model_type=model,
+                    data =train_data,
+                    fold_splits=train_fold_splits,
+                    in_dim=pyg_data.num_features,
+                    n_trials = 100,
+                    epochs=EPOCHS,
+                    patience=PATIENCE,
+                    show_info=False
+                )
 
             print(f"Refitting final {model} model on the entire training set with best hyperparameters...")
             best_model = refit_final_gnn(
@@ -425,7 +439,7 @@ def main():
         runs = []
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
-            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease)
+            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, use_saved_models=True)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
@@ -433,8 +447,8 @@ def main():
         print(f"PAC values across {len(seeds)} runs for {dataset} | {disease}: {pacs}")
 
         if len(seeds) > 1:
-            print(f"Mean consensus k for {dataset} | {disease}: {np.mean(ks):.4f}")
-            print(f"Std consensus k for {dataset} | {disease}: {np.std(ks):.4f}")
+            print(f"Mean consensus k for {dataset} | {disease}: {np.mean(ks):.4f} +/- {np.std(ks):.4f}")
+            print(f"Mean PAC for {dataset} | {disease}: {np.mean(pacs):.4f} +/- {np.std(pacs):.4f}")
 
             print(f"ARI (consensus, batch) values across {len(seeds)} runs for {dataset} | {disease}: {[run_results['ari_consensus_vs_batch'] for run_results in runs]}")
             mean_ari_consensus_vs_batch = np.mean([run_results['ari_consensus_vs_batch'] for run_results in runs])
@@ -467,9 +481,11 @@ def main():
                 'disease': disease,
                 'seeds': seeds,
                 'consensus_k_values': ks,
-                'pac_values': pacs,
                 'mean_consensus_k': np.mean(ks),
                 'std_consensus_k': np.std(ks),
+                'pac_values': pacs,
+                'mean_pac': np.mean(pacs),
+                'std_pac': np.std(pacs),
                 'ari_consensus_vs_batch_values': [run_results['ari_consensus_vs_batch'] for run_results in runs],
                 'mean_ari_consensus_vs_batch': mean_ari_consensus_vs_batch,
                 'std_ari_consensus_vs_batch': std_ari_consensus_vs_batch,
