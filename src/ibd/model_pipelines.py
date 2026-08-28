@@ -197,6 +197,17 @@ def batch_leaking_test(z_np: np.ndarray, batch_labels: np.ndarray):
     rf_test_aupr = average_precision_score(b_test, rf_b_pred_proba)
     print(f"Test Scores -- AUROC = {rf_test_auroc:.4f} | AUPR = {rf_test_aupr:.4f}")
 
+    return {
+        'lr_cv_aurocs': lr_aucrocs,
+        'lr_cv_auprs': lr_auprs,
+        'lr_test_auroc': lr_test_auroc,
+        'lr_test_aupr': lr_test_aupr,
+        'rf_cv_aurocs': rf_aucrocs,
+        'rf_cv_auprs': rf_auprs,
+        'rf_test_auroc': rf_test_auroc,
+        'rf_test_aupr': rf_test_aupr
+    }
+
 
 def ae_pipeline(
     ae_models: list, # models part of consensus
