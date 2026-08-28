@@ -397,6 +397,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str):
 
     return {
         'consensus_k': consensus_k,
+        'pac': pac,
         'consensus_labels': consensus_labels,
         'ari_consensus_vs_batch': ari_consensus_batch,
         'nmi_consensus_vs_batch': nmi_consensus_batch,
@@ -427,7 +428,9 @@ def main():
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
+        pacs = [run_results['pac'] for run_results in runs]
         print(f"Consensus k values across {len(seeds)} runs for {dataset} | {disease}: {ks}")
+        print(f"PAC values across {len(seeds)} runs for {dataset} | {disease}: {pacs}")
 
         if len(seeds) > 1:
             print(f"Mean consensus k for {dataset} | {disease}: {np.mean(ks):.4f}")
@@ -464,6 +467,7 @@ def main():
                 'disease': disease,
                 'seeds': seeds,
                 'consensus_k_values': ks,
+                'pac_values': pacs,
                 'mean_consensus_k': np.mean(ks),
                 'std_consensus_k': np.std(ks),
                 'ari_consensus_vs_batch_values': [run_results['ari_consensus_vs_batch'] for run_results in runs],
