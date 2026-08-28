@@ -622,9 +622,11 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     consensus_info_df = pd.DataFrame({
         'model_name': list(latent_spaces.keys()),
         'included': [1 if weights[model] > 0 else 0 for model in latent_spaces.keys()],
+        'n_clusters': [len(set(labels[model])) - (1 if -1 in labels[model] else 0) for model in latent_spaces.keys()],
         'score': [scores[model] for model in latent_spaces.keys()],
         'weight': [weights[model] for model in latent_spaces.keys()],
         'ari_to_consensus': [adjusted_rand_score(labels[model], final_labels) for model in latent_spaces.keys()],
-        'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]})
+        'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]
+        })
     
-    return k_gap, final_labels, consensus_info_df, coassociation_matrix
+    return k_gap, final_labels, consensus_info_df, coassociation_matrix, pac
