@@ -70,11 +70,14 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
 
     with torch.no_grad():
         n_latent = (latent_fn(X_t, B_t) if requires_batch else latent_fn(X_t)).shape[1]
+        f_baseline_all = (latent_fn(torch.zeros_like(X_t), B_t) if requires_batch else latent_fn(torch.zeros_like(X_t)))
+        f_input_all = (latent_fn(X_t, B_t) if requires_batch else latent_fn(X_t))
 
     baseline = torch.zeros_like(X_t)  # baseline is a zero tensor of the same shape as input
     attributions = torch.zeros((n_latent, X_t.shape[1]))  # initialize attribution matrix
-    max_delta = 0.0  # to track the maximum convergence delta
-
+    max_relative_gap = 0.0  # to track the maximum relative gap for completeness check
+    worst_dim = None  # to track the dimension with the worst convergence delta
+    
     for dim in range(n_latent):
         kwargs = dict(inputs=X_t, baselines=baseline, target=dim, 
                       n_steps=n_steps, return_convergence_delta=True)
@@ -84,17 +87,25 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
         
         attr, delta = ig.attribute(**kwargs)
         attributions[dim] = attr.abs().mean(dim=0)  # average over samples
-        max_delta = max(max_delta, delta.abs().max().item())
 
-    if max_delta > 0.05:
-        print(f"Warning: High convergence delta ({max_delta:.4f}) for latent dimension {dim}. Consider increasing n_steps.")
+        # relative gap, |delta| / |F(input) - F(baseline)|, per sample
+        output_diff = (f_input_all[:, dim] - f_baseline_all[:, dim]).abs() 
+        relative_gap = delta.abs() / (output_diff + 1e-8)  # avoid division by zero
+        sample_max_gap = relative_gap.max().item()
+
+        if sample_max_gap > max_relative_gap:
+            max_relative_gap = relative_gap.max().item()
+            worst_dim = dim
+
+    # completeness check: ensure that the sum of attributions approximates the change in output (delta)
+    if max_relative_gap > 0.01:
+        print(f"Warning: High completeness gap ({max_relative_gap:.4f})"
+              f" for latent dimension {worst_dim}. Consider increasing n_steps.")
 
     names = protein_names or [f"p_{i}" for i in range(X_t.shape[1])]
 
     attr_df = pd.DataFrame(attributions.numpy().T, columns=[f"z_{i}" for i in range(n_latent)])
-
-    # first column is the protein names, rest are latent dimensions
-    attr_df.insert(0, "protein", names)
+    attr_df.insert(0, "protein", names) # first column is the protein names, rest are latent dimensions
 
     return attr_df
 
@@ -225,10 +236,10 @@ def aggregate_protein_importance(attr_df, method="l2"):
 
     if method == "l2":
         scores = np.linalg.norm(values, axis=1)
-    elif method == "max":
-        scores = np.max(values, axis=1)
+    elif method == "mean":
+        scores = np.mean(np.abs(values), axis=1)
     else:
-        raise ValueError("Invalid aggregation method. Choose 'l2' or 'max'.")
+        raise ValueError("Invalid aggregation method. Choose 'l2' or 'mean'.")
 
     importance_df = pd.DataFrame({
         "protein": attr_df["protein"],
@@ -236,3 +247,12 @@ def aggregate_protein_importance(attr_df, method="l2"):
     }).sort_values(by="importance_score", ascending=False).reset_index(drop=True)
 
     return importance_df
+
+def analyse_attention():
+    pass
+
+def permutation_test_attention():
+    pass
+
+def plot_attention_network():
+    pass
