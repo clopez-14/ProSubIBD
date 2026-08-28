@@ -43,6 +43,19 @@ BATCH_SIZE = 32
 EPOCHS = 100
 PATIENCE = 10
 
+class NumpyEncoder(json.JSONEncoder):
+    """ Custom encoder for numpy data types """
+    def default(self, obj):
+        if isinstance(obj, np.integer):
+            return int(obj)
+        elif isinstance(obj, np.floating):
+            return float(obj)
+        elif isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, (np.bool_, np.bool)):
+            return bool(obj)
+        return super().default(obj)
+
 # CLI arguments
 def parse_args():
     parser = argparse.ArgumentParser(description="Train models on specified dataset and obtain clustering results")
@@ -359,10 +372,10 @@ def main():
 
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
-    # 10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    seeds = [42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021] 
+    # 5/10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
+    seeds = [42, 123, 456, 789, 1011]
 
-    seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
+    # seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
 
 
     for disease in ['CD', 'UC']:
@@ -427,7 +440,7 @@ def main():
             summary_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"{dataset}_{disease}", "seed_summaries.json")
 
             with open(summary_path, "w") as f:
-                    json.dump(summary, f, indent=4)
+                    json.dump(summary, f, indent=4, cls=NumpyEncoder)
 
 
 def save_hyperparameters(param_grid: dict,
@@ -450,7 +463,7 @@ def save_hyperparameters(param_grid: dict,
     }
 
     with open(dir, "w") as f:
-        json.dump(payload, f, indent=4)
+        json.dump(payload, f, indent=4, cls=NumpyEncoder)
 
     print(f"Save hyperparameters for {model_name} on {dataset} | {disease} to {dir}")
 

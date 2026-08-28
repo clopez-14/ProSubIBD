@@ -1,0 +1,19 @@
+{
+    "model": "ARVGA",
+    "dataset": "ibdome",
+    "disease": "UC",
+    "run_seed": 1011,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "heads": 4,
+        "dropout": 0.01939489577686175,
+        "lr": 0.0025646170977618767,
+        "beta": 0.0015597713876316136,
+        "discriminator_hidden_dim": 32,
+        "disc_lr": 0.0011003778807408542,
+        "n_disc_steps": 2
+    }
+}
