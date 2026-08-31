@@ -12,6 +12,7 @@ from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bo
 from sklearn.metrics.pairwise import cosine_similarity
 
 import os
+import json
 
 set_seed()
 
@@ -260,3 +261,16 @@ def is_reproducible():
         
     else:
         print(f"No results found for either disease. Reproducibility check skipped.")
+
+class NumpyEncoder(json.JSONEncoder):
+    """ Custom encoder for numpy data types """
+    def default(self, obj):
+        if isinstance(obj, np.integer):
+            return int(obj)
+        elif isinstance(obj, np.floating):
+            return float(obj)
+        elif isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, (np.bool_, np.bool)):
+            return bool(obj)
+        return super().default(obj)
