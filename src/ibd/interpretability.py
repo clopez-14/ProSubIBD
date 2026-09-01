@@ -12,6 +12,8 @@ import seaborn as sns
 import networkx as nx
 from matplotlib.lines import Line2D
 
+MAX_N_STEPS = 800 # retry 4 times from 50
+
 def get_latent_fn(model, model_type):
     """
     Returns a callable function that computes the latent representation of the input data
@@ -61,46 +63,56 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
         np.ndarray:
             IG contributions as a numpy array.
     """
-    model.eval()
-    latent_fn, requires_batch = get_latent_fn(model, model_type)
-    ig = IntegratedGradients(latent_fn)
 
-    if requires_batch and B_t is None:
-        raise ValueError("Batch information (B_t) is required for BatchVAE.")
+    completeness = False  # flag to check completeness of IG attributions
+    while not completeness:
+        model.eval()
+        latent_fn, requires_batch = get_latent_fn(model, model_type)
+        ig = IntegratedGradients(latent_fn)
 
-    with torch.no_grad():
-        n_latent = (latent_fn(X_t, B_t) if requires_batch else latent_fn(X_t)).shape[1]
-        f_baseline_all = (latent_fn(torch.zeros_like(X_t), B_t) if requires_batch else latent_fn(torch.zeros_like(X_t)))
-        f_input_all = (latent_fn(X_t, B_t) if requires_batch else latent_fn(X_t))
+        if requires_batch and B_t is None:
+            raise ValueError("Batch information (B_t) is required for BatchVAE.")
 
-    baseline = torch.zeros_like(X_t)  # baseline is a zero tensor of the same shape as input
-    attributions = torch.zeros((n_latent, X_t.shape[1]))  # initialize attribution matrix
-    max_relative_gap = 0.0  # to track the maximum relative gap for completeness check
-    worst_dim = None  # to track the dimension with the worst convergence delta
-    
-    for dim in range(n_latent):
-        kwargs = dict(inputs=X_t, baselines=baseline, target=dim, 
-                      n_steps=n_steps, return_convergence_delta=True)
+        with torch.no_grad():
+            n_latent = (latent_fn(X_t, B_t) if requires_batch else latent_fn(X_t)).shape[1]
+            f_baseline_all = (latent_fn(torch.zeros_like(X_t), B_t) if requires_batch else latent_fn(torch.zeros_like(X_t)))
+            f_input_all = (latent_fn(X_t, B_t) if requires_batch else latent_fn(X_t))
 
-        if requires_batch:
-            kwargs['additional_forward_args'] = (B_t,)
+        baseline = torch.zeros_like(X_t)  # baseline is a zero tensor of the same shape as input
+        attributions = torch.zeros((n_latent, X_t.shape[1]))  # initialize attribution matrix
+        max_relative_gap = 0.0  # to track the maximum relative gap for completeness check
+        worst_dim = None  # to track the dimension with the worst convergence delta
         
-        attr, delta = ig.attribute(**kwargs)
-        attributions[dim] = attr.abs().mean(dim=0)  # average over samples
+        for dim in range(n_latent):
+            kwargs = dict(inputs=X_t, baselines=baseline, target=dim, 
+                        n_steps=n_steps, return_convergence_delta=True)
 
-        # relative gap, |delta| / |F(input) - F(baseline)|, per sample
-        output_diff = (f_input_all[:, dim] - f_baseline_all[:, dim]).abs() 
-        relative_gap = delta.abs() / (output_diff + 1e-8)  # avoid division by zero
-        sample_max_gap = relative_gap.max().item()
+            if requires_batch:
+                kwargs['additional_forward_args'] = (B_t,)
+            
+            attr, delta = ig.attribute(**kwargs)
+            attributions[dim] = attr.abs().mean(dim=0)  # average over samples
 
-        if sample_max_gap > max_relative_gap:
-            max_relative_gap = relative_gap.max().item()
-            worst_dim = dim
+            # relative gap, |delta| / |F(input) - F(baseline)|, per sample
+            output_diff = (f_input_all[:, dim] - f_baseline_all[:, dim]).abs() 
+            relative_gap = delta.abs() / (output_diff + 1e-8)  # avoid division by zero
+            sample_max_gap = relative_gap.max().item()
 
-    # completeness check: ensure that the sum of attributions approximates the change in output (delta)
-    if max_relative_gap > 0.01:
-        print(f"Warning: High completeness gap ({max_relative_gap:.4f})"
-              f" for latent dimension {worst_dim}. Consider increasing n_steps.")
+            if sample_max_gap > max_relative_gap:
+                max_relative_gap = relative_gap.max().item()
+                worst_dim = dim
+                print(f"Warning: High completeness gap ({sample_max_gap:.4f}) for latent dimension {dim}.")
+
+        # completeness check: ensure that the sum of attributions approximates the change in output (delta)
+        if max_relative_gap > 0.01:
+            if n_steps >= MAX_N_STEPS:
+                print(f"Warning: Completeness may be unreliable after maximum number of steps ({MAX_N_STEPS}) reached. Stopping.")
+                completeness = True  # exit the loop even if completeness is not satisfied
+            else:
+                n_steps *= 2  # double the number of steps for better approximation
+                print(f"Increasing n_steps to {n_steps} and recomputing IG attributions.")
+        else:
+            completeness = True  # all dimensions passed the completeness check
 
     names = protein_names or [f"p_{i}" for i in range(X_t.shape[1])]
 
@@ -178,36 +190,55 @@ def compute_ig_attributions_gnn(model, X_t, edge_index, variational=True,
         pd.DataFrame:
             DataFrame containing IG contributions with proteins as rows and latent dimensions as columns.
     """
-    model.eval()
-    fn = get_latent_fn_gnn(model)
-    n_nodes = X_t.shape[0]
+    completeness = False  # flag to check completeness of IG attributions
+    while not completeness:
+        model.eval()
+        fn = get_latent_fn_gnn(model)
+        n_nodes = X_t.shape[0]
 
-    with torch.no_grad():
-        n_latent = fn(X_t, edge_index).shape[1]
-        
-    ig = IntegratedGradients(fn)
-
-    baseline = torch.zeros_like(X_t)  # baseline is a zero tensor of the same shape as input
-
-    attributions = torch.zeros((n_latent, X_t.shape[1]))  # initialize attribution matrix
-
-    for dim in range(n_latent):
-        attr = ig.attribute(
-            inputs=X_t, baselines=baseline, target=dim, n_steps=n_steps,
-            additional_forward_args=(edge_index,),
-            internal_batch_size=n_nodes  # process all nodes at once
-        )
-        attributions[dim] = attr.abs().mean(dim=0)  # average over nodes
-
-
-        # correct GNN-appropriate validation: aggregate completeness, not per-row delta
         with torch.no_grad():
-            f_input = fn(X_t, edge_index)[:, dim].sum()
-            f_baseline = fn(baseline, edge_index)[:, dim].sum()
-        gap = (attr.sum() - (f_input - f_baseline)).abs().item()
+            n_latent = fn(X_t, edge_index).shape[1]
+            
+        ig = IntegratedGradients(fn)
 
-        if gap > 0.01* abs(f_input.item() - f_baseline.item() + 1e-8):  # relative gap threshold
-            print(f"Warning: High completeness gap ({gap:.4f}) for latent dimension {dim}. Consider increasing n_steps.")
+        baseline = torch.zeros_like(X_t)  # baseline is a zero tensor of the same shape as input
+
+        attributions = torch.zeros((n_latent, X_t.shape[1]))  # initialize attribution matrix
+
+        max_relative_gap = 0.0  # to track the maximum relative gap for completeness check
+        worst_dim = None  # to track the dimension with the worst convergence delta
+        for dim in range(n_latent):
+            attr = ig.attribute(
+                inputs=X_t, baselines=baseline, target=dim, n_steps=n_steps,
+                additional_forward_args=(edge_index,),
+                internal_batch_size=n_nodes  # process all nodes at once
+            )
+            attributions[dim] = attr.abs().mean(dim=0)  # average over nodes
+
+
+            # correct GNN-appropriate validation: aggregate completeness, not per-row delta
+            with torch.no_grad():
+                f_input = fn(X_t, edge_index)[:, dim].sum()
+                f_baseline = fn(baseline, edge_index)[:, dim].sum()
+            output_diff = abs(f_input - f_baseline).item() + 1e-8  # avoid division by zero
+            gap = (attr.sum() - (f_input - f_baseline)).abs().item()
+            relative_gap = gap / output_diff
+
+            if relative_gap > max_relative_gap:
+                print(f"Warning: High completeness gap ({relative_gap:.4f}) for latent dimension {dim}.")
+                if relative_gap > max_relative_gap:
+                    max_relative_gap = relative_gap
+                    worst_dim = dim
+
+        if max_relative_gap > 0.01:
+            if n_steps >= MAX_N_STEPS:
+                print(f"Warning: Completeness may be unreliable after maximum number of steps ({MAX_N_STEPS}) reached. Stopping.")
+                completeness = True  # exit the loop even if completeness is not satisfied
+            else:
+                n_steps *= 2  # double the number of steps for better approximation
+                print(f"Increasing n_steps to {n_steps} and recomputing IG attributions.")
+        else:
+            completeness = True  # all dimensions passed the completeness check
 
     names = protein_names or [f"p_{i}" for i in range(X_t.shape[1])]
     df = pd.DataFrame(attributions.numpy().T, columns=[f"z_{i}" for i in range(n_latent)])
