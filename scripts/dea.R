@@ -76,22 +76,17 @@ ibdome_metadata <- ibdome_metadata %>%
   mutate(age = sample_year - birth_year)
 
 # Extract labels
-if (disease == "CD") {
-  cat("Extracting labels for Crohn's Disease (CD)\n")
-  dir_name <- "outputs/model_results/ibdome_CD"
-} else if (disease == "UC") {
-  dir_name <- "outputs/model_results/ibdome_UC"
-  cat("Extracting labels for Ulcerative Colitis (UC)\n")
-} else {
-  stop("Invalid disease type. Please specify 'CD' or 'UC'.")
-}
+# dir name is outputs/model_results/seed_<seed>/ibdome_<disease>
+dir_name <- file.path(
+  "outputs", "model_results", paste0("seed_", seed),
+  paste0("ibdome_", disease)
+)
 
 # append seed to directory name
-dir <- file.path(dir_name, paste0("seed_", seed))
-print(paste("Loading model labels from directory:", dir))
+print(paste("Loading model labels from directory:", dir_name))
 
-cat("Loading IBDome labels from", dir, "\n")
-model_labels <- read.csv(file.path(dir, "model_labels.csv"))
+cat("Loading IBDome labels from", dir_name, "\n")
+model_labels <- read.csv(file.path(dir_name, "model_labels.csv"))
 
 idx <- model_labels$subject_id
 metadata <- ibdome_metadata %>% filter(subject_id %in% idx)
@@ -162,7 +157,7 @@ clinical_summary <- print(tab1,
 clinical_summary <- as.data.frame(clinical_summary)
 
 # save dir
-save_dir <- file.path(dir, "r_results")
+save_dir <- file.path(dir_name, "r_results")
 # ensure directory exists
 if (!dir.exists(save_dir)) {
   dir.create(save_dir, recursive = TRUE)
