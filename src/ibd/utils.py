@@ -73,6 +73,20 @@ def create_graph(data: pd.DataFrame, k=5, metric='pearson', normalise=False, sel
 
     return adj
 
+def save_graph(adj, pyg_data, subject_ids, feature_source, save_dir):
+    """
+    Save the PyG data object, adjacency matrix, and subject IDs """
+
+    # Save PyG data object
+    torch.save(pyg_data, os.path.join(save_dir, f"pyg_data_{feature_source}.pt"))
+    
+    # Save adjacency matrix
+    np.save(os.path.join(save_dir, f"adjacency_matrix_{feature_source}.npy"), adj)
+    
+    # Save subject IDs
+    with open(os.path.join(save_dir, f"subject_ids_{feature_source}.json"), 'w') as f:
+        json.dump(subject_ids, f, cls=NumpyEncoder)
+
 def normalise_adjacency(adj: np.ndarray) -> np.ndarray:
     """
     Normalise the adjacency matrix using symmetric normalisation: D^(-1/2) * A * D^(-1/2)
