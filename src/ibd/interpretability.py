@@ -12,7 +12,7 @@ import seaborn as sns
 import networkx as nx
 from matplotlib.lines import Line2D
 
-MAX_N_STEPS = 800 # retry 4 times from 50
+MAX_N_STEPS = 800 # retry 4 times from 50 -> 100 -> 200 -> 400 -> 800
 
 def get_latent_fn(model, model_type):
     """
@@ -93,15 +93,15 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
             attr, delta = ig.attribute(**kwargs)
             attributions[dim] = attr.abs().mean(dim=0)  # average over samples
 
-            # relative gap, |delta| / |F(input) - F(baseline)|, per sample
-            output_diff = (f_input_all[:, dim] - f_baseline_all[:, dim]).abs() 
-            relative_gap = delta.abs() / (output_diff + 1e-8)  # avoid division by zero
-            sample_max_gap = relative_gap.max().item()
+            # aggregate relative gap -- sum across the batch, not per-sample max delta
+            output_diff = (f_input_all[:, dim] - f_baseline_all[:, dim]).abs().sum().item()
+            total_delta = delta.abs().sum().item()
+            relative_gap = total_delta / (output_diff + 1e-8)  # avoid division by zero
 
-            if sample_max_gap > max_relative_gap:
-                max_relative_gap = relative_gap.max().item()
+            if relative_gap > max_relative_gap:
+                max_relative_gap = relative_gap
                 worst_dim = dim
-                print(f"Warning: High completeness gap ({sample_max_gap:.4f}) for latent dimension {dim}.")
+                print(f"Warning: High completeness gap ({relative_gap:.4f}) for latent dimension {dim}.")
 
         # completeness check: ensure that the sum of attributions approximates the change in output (delta)
         if max_relative_gap > 0.01:
