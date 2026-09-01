@@ -216,7 +216,7 @@ def run_gsea(dataset: str,
 
     
     print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
-    dir = str(PROJECT_ROOT) + f"/outputs/model_results/{dataset}_{disease}/seed_{seed}/"
+    dir = str(PROJECT_ROOT) + f"/outputs/model_results/seed_{seed}/{dataset}_{disease}/"
     file_path = f"r_results/limma.csv"
     file_path = os.path.join(dir, file_path)
     print(f"Loading limma results for {dataset} {disease} from {file_path}")
@@ -498,3 +498,48 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
 
     # return proteins from largest connected component in order of degree
     return [protein for protein, degree in sorted_degree if protein in largest_cc]
+
+
+def run_ora(significant_proteins, label, min_proteins = 5, seed=SEED, out_dir=None):
+    """
+    Run Over-Representation Analysis (ORA) on the list of significant proteins.
+    """
+
+    databases = [
+        ('Reactome_2022', 'Reactome'),
+        ('GO_Biological_Process_2021', 'GO Biological Process'),
+        ('KEGG_2021_Human', 'KEGG'),
+        ('MSigDB_Hallmark_2020', 'MSigDB Hallmark')
+    ]
+
+    # create a list of protein names
+    protein_list = significant_proteins['protein'].tolist()
+
+    # run ORA
+    results = {}
+    for db_key, db_name in databases:
+        out_dir = os.path.join(out_dir, f"ora_results/{db_name.replace(' ', '_')}")
+        os.makedirs(out_dir, exist_ok=True)
+        ora_results = gp.enrichr(gene_list=protein_list,
+                                gene_sets=db_key,
+                                organism='human',
+                                outdir=out_dir)  
+
+        results_df = ora_results.results
+        results_df['Term_clean'] = (
+            results_df['Term']
+            .str.replace(r'\s+R-HSA-\d+', '', regex=True)  # Remove R-HSA-IDs
+            .str.replace(r'\s+\(GO:\d+\)', '', regex=True)
+            .str.strip()  # Remove leading/trailing whitespace
+        )
+
+        sig = results_df[results_df['Adjusted P-value'] < 0.05].sort_values(by='Adjusted P-value', ascending=True)
+        print(f"Significant terms in {db_name}:")
+        print(sig)
+
+        if len(sig) > 0:
+            top = sig.iloc[0]
+            print(f"Top term in {db_name}: {top['Term_clean']} with FDR q-val {top['Adjusted P-value']:.4e} and overlap {top['Overlap']}")
+            
+        results[db_name] = results_df
+    return results
