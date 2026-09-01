@@ -16,7 +16,7 @@ from ibd.clustering_algorithms import (MAX_K, three_clustering, form_consensus,
                                        construct_latent_space_label_dict,
                                        consensus_k_selection, rank_models, weighted_coassociation_matrix)
 
-from ibd.utils import is_reproducible
+from ibd.utils import is_reproducible, NumpyEncoder
 import torch
 from torch_geometric.transforms import RandomLinkSplit
 from sklearn.metrics import (adjusted_rand_score, normalized_mutual_info_score,
@@ -33,6 +33,7 @@ import subprocess # to run dea.R
 
 from itertools import combinations
 import sys
+from pathlib import Path
 
 set_seed()
 
@@ -44,18 +45,6 @@ BATCH_SIZE = 32
 EPOCHS = 100
 PATIENCE = 10
 
-class NumpyEncoder(json.JSONEncoder):
-    """ Custom encoder for numpy data types """
-    def default(self, obj):
-        if isinstance(obj, np.integer):
-            return int(obj)
-        elif isinstance(obj, np.floating):
-            return float(obj)
-        elif isinstance(obj, np.ndarray):
-            return obj.tolist()
-        if isinstance(obj, (np.bool_, np.bool)):
-            return bool(obj)
-        return super().default(obj)
 
 # CLI arguments
 def parse_args():
@@ -66,7 +55,7 @@ def parse_args():
                         help="Dataset to use")
     return parser.parse_args()
 
-def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: bool = False):
+def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False):
     """
     Run the full pipeline for a given dataset.
     """
@@ -74,13 +63,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
     set_seed(seed)
     print(f"Running pipeline (Consensus Model + DEA) for {dataset} | {disease} with seed {seed}...")
 
-    datetime_str = datetime.now().strftime("%Y%m%d-%H%M")
-    results_dir = str(PROJECT_ROOT) + "/outputs/model_results/" + f"{dataset}_{disease}/seed_{seed}/"
-    # make directory if it doesn't exist
-    os.makedirs(results_dir, exist_ok=True)
-
     # make dir for hyperparameters
-    os.makedirs(os.path.join(results_dir, "hyperparameters"), exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "hyperparameters"), exist_ok=True)
     
     # extract uncorrected and batch corrected features for the specific disease
     ids, corrected_features, uncorrected_features, proteins, batch_labels = prepare_data(dataset=dataset, disease=disease)
@@ -149,7 +133,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
 
             if use_saved_models:
                 print(f"Using saved hyperparameters for {model} model...")
-                parameters_path = os.path.join(results_dir, f"hyperparameters/{model.lower()}.json")
+                parameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
                 best_model_params = load_hyperparameters(parameters_path)
             else:
                 print(f"Hyperparameter tuning for {model} model...")
@@ -214,7 +198,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
         elif model in gnn_models:
             if use_saved_models:
                 print(f"Using saved hyperparameters for {model} model...")
-                parameters_path = os.path.join(results_dir, f"hyperparameters/{model.lower()}.json")
+                parameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
                 best_model_params = load_hyperparameters(parameters_path)
             else:
 
@@ -252,12 +236,48 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
                 edge_index=pyg_data.edge_index
             )
 
+            def save_attn_tuples(attn_weights, prefix, save_dir):
+                """
+                Save attention weights to .npy files.
+                """
+                edge_index_layer, attn_layer = attn_weights
+                att_np = attn_layer.mean(dim=1).detach().cpu().numpy()  # average over heads
+                edge_index_np = edge_index_layer.detach().cpu().numpy()
+
+                # Save the attention weights to .npy files
+                np.save(os.path.join(save_dir, f"{prefix}_attn_weights.npy"), att_np)
+                np.save(os.path.join(save_dir, f"{prefix}_edge_index.npy"), edge_index_np)
+
+            if attn_weights is not None:
+                # either attn_weights is len 2: hidden_attn_weights (list), z_attn_weights, or len 3: hidden_attn_weights (list), mu_attn_weights, logvar_attn_weights
+                if len(attn_weights) == 2:
+                    hidden_attn_weights, z_attn_weights = attn_weights
+                    logvar_attn_weights = None
+                    mu_attn_weights = None
+                elif len(attn_weights) == 3:
+                    hidden_attn_weights, mu_attn_weights, logvar_attn_weights = attn_weights
+                    z_attn_weights = None
+                else:
+                    raise ValueError(f"Unexpected length of attn_weights: {len(attn_weights)}. Expected 2 or 3.")
+
+                attn_dir = os.path.join(out_dir, f"{model.lower()}_attention_weights")
+                os.makedirs(attn_dir, exist_ok=True)
+                for i, layer_attn in enumerate(hidden_attn_weights):
+                    save_attn_tuples(layer_attn, f"h{i+1}", attn_dir)
+
+                if z_attn_weights is not None:
+                    save_attn_tuples(z_attn_weights, "z", attn_dir)
+                if mu_attn_weights is not None:
+                    save_attn_tuples(mu_attn_weights, "mu", attn_dir)
+                if logvar_attn_weights is not None:
+                    save_attn_tuples(logvar_attn_weights, "logvar", attn_dir)
+
         else:
             print(f"Model {model} not recognized. Skipping...")
             continue
 
         # save hyperparameters 
-        hyperparams_dir = os.path.join(results_dir, f"hyperparameters/{model.lower()}.json")
+        hyperparams_dir = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
         save_hyperparameters(param_grid=best_model_params,
                                 model_name=model,
                                 dataset=dataset,
@@ -266,13 +286,18 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
                                 dir=hyperparams_dir)
 
         model_lower = model.lower()
-        z_path = os.path.join(results_dir, f"{model_lower}_z.npy")
+        z_path = os.path.join(out_dir, f"{model_lower}_z.npy")
         np.save(z_path, z_np)
 
         # compute ig attributions for feature importance
         print(f"Computing IG attributions for {model}...")
         if model in ae_models:
-            attr_df = compute_ig_contributions(best_model, model, X_t, B_t, protein_names=proteins)
+            attr_df = compute_ig_contributions(best_model,
+                                                model,
+                                                X_t, 
+                                                B_t, 
+                                                n_steps=200, # 100 causes warning
+                                                protein_names=proteins)
         elif model in gnn_models:
             attr_df = compute_ig_attributions_gnn(model=best_model,
                                                     X_t=pyg_data.x,
@@ -283,9 +308,9 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
 
         importance_df = aggregate_protein_importance(attr_df, method='l2')  # already sorted by importance
 
-        attr_dir = os.path.join(results_dir, f"{model_lower}_ig_attributions.csv")
+        attr_dir = os.path.join(out_dir, f"{model_lower}_ig_attributions.csv")
         attr_df.to_csv(attr_dir, index=False)
-        importance_dir = os.path.join(results_dir, f"{model_lower}_aggregated_importance.csv")
+        importance_dir = os.path.join(out_dir, f"{model_lower}_aggregated_importance.csv")
         importance_df.to_csv(importance_dir, index=False)
 
         print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
@@ -308,8 +333,9 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
 
         print(f"Finished {model} latent space and clustering...")
 
-    labels_df.to_csv(results_dir + "model_labels.csv", index=False)
-    latent_spaces, labels = construct_latent_space_label_dict(results_dir)
+    label_path = os.path.join(out_dir, "model_labels.csv")
+    labels_df.to_csv(label_path, index=False)
+    latent_spaces, labels = construct_latent_space_label_dict(out_dir)
 
     print(f"Forming consensus...")
     consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, pac = form_consensus(
@@ -326,25 +352,28 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
     labels_df['consensus_labels'] = consensus_labels
 
 
-    labels_df.to_csv(results_dir + "model_labels.csv", index=False)
-    consensus_info_df.to_csv(results_dir + "consensus_info.csv", index=False)
-    np.save(results_dir + "coassociation_matrix.npy", coassociation_matrix)
 
-    print(f"Saved model labels and consensus labels to {results_dir + 'model_labels.csv'}")
 
-    print(f"Consensus Clustering for {dataset} | {disease} results saved to: {results_dir}")
+
+    labels_df.to_csv(label_path, index=False)
+    consensus_info_df.to_csv(os.path.join(out_dir, "consensus_info.csv"), index=False)
+    np.save(os.path.join(out_dir, "coassociation_matrix.npy"), coassociation_matrix)
+
+    print(f"Saved model labels and consensus labels to {os.path.join(out_dir, 'model_labels.csv')}")
+
+    print(f"Consensus Clustering for {dataset} | {disease} results saved to: {out_dir}")
 
     print(f"\n\nTesting for batch leaking in across model z's...")
     batch_leak_rows = []
     for model in all_models:
-        z_path = results_dir + f"{model.lower()}_z.npy"
+        z_path = os.path.join(out_dir, f"{model.lower()}_z.npy")
         if not os.path.exists(z_path):
             print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
             continue
 
         print(f"Testing batch leaking for {model}...")
         batch_leak_results = batch_leaking_test(
-            z_np=np.load(results_dir + f"{model}_z.npy"),
+            z_np=np.load(os.path.join(out_dir, f"{model.lower()}_z.npy")),
             batch_labels=batch_labels)
 
         lr_mean_cv_auroc = np.mean(batch_leak_results['lr_cv_aurocs'])
@@ -374,7 +403,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
         print()
 
     batch_leak = pd.DataFrame(batch_leak_rows)
-    batch_leak.to_csv(results_dir + f"batch_leak.csv", index=False)
+    batch_leak.to_csv(os.path.join(out_dir, f"batch_leak.csv"), index=False)
 
     print("\n")
 
@@ -399,12 +428,12 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, use_saved_models: b
     'ari_consensus_vs_batch': ari_consensus_batch,
     'nmi_consensus_vs_batch': nmi_consensus_batch}
 
-    with open(results_dir + "consensus_summary.json", "w") as f:
+    with open(os.path.join(out_dir, "consensus_summary.json"), "w") as f:
         json.dump(consensus_summary, f, indent=4, cls=NumpyEncoder)
 
     # run DEA in R script for this disease 
-    r_script_path = PROJECT_ROOT / "scripts" / "dea.R"
-    subprocess.run(["Rscript", str(r_script_path), dataset, disease, str(seed)], check=True)
+    r_script_path = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
+    subprocess.run(["Rscript", r_script_path, dataset, disease, str(seed)], check=True)
     print(f"DEA completed for {dataset} | {disease}")
 
     print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
@@ -429,17 +458,19 @@ def main():
 
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
-    # 5/10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    seeds = [42, 123, 456, 789, 1011]
+    # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
+    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99]
 
     # seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
-
+    # seeds = [42]
 
     for disease in ['CD', 'UC']:
         runs = []
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
-            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, use_saved_models=True)
+            dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}_{disease}")
+            os.makedirs(dir, exist_ok=True)
+            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, use_saved_models=True)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
@@ -498,8 +529,8 @@ def main():
                 'pairwise_nmi_values': pairwise_nmis,
                 'mean_pairwise_nmi': np.mean(pairwise_nmis),
                 'std_pairwise_nmi': np.std(pairwise_nmis)
-            }
-            summary_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"{dataset}_{disease}", "seed_summaries.json")
+            } 
+            summary_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"{dataset}_{disease}_seed_summaries.json")
 
             with open(summary_path, "w") as f:
                     json.dump(summary, f, indent=4, cls=NumpyEncoder)
