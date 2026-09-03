@@ -8,8 +8,25 @@ import matplotlib.patches as mpatches
 from adjustText import adjust_text
 import os
 import networkx as nx
+import time
 
 set_seed()
+
+DATABASES = {
+    'Reactome_2022': 'Reactome',
+    'GO_Biological_Process_2023': 'GO_BP',
+    'KEGG_2021_Human': 'KEGG',
+    'MSigDB_Hallmark_2020': 'Hallmark'
+}
+
+IBDOME_TO_HGNC = {
+    'IL8': 'CXCL8', 'MCP-1': 'CCL2', 'MCP-2': 'CCL8', 'MCP-3': 'CCL7', 'MCP-4': 'CCL13',
+    '4E-BP1': 'EIF4EBP1', 'ST1A1': 'SULT1A1', 'TRANCE': 'TNFSF11', 'EN-RAGE': 'S100A12',
+    'SCF': 'KITLG', 'TGF-alpha': 'TGFA', 'Flt3L': 'FLT3LG', 'OPG': 'TNFRSF11B', 'IFN-gamma': 'IFNG',
+    'IL-17A': 'IL17A', 'IL-17C': 'IL17C', 'IL-12B': 'IL12B', 'IL-18R1': 'IL18R1',
+    'IL-20RA': 'IL20RA', 'IL-10RA': 'IL10RA', 'CASP-8': 'CASP8',
+    'MMP-1': 'MMP1', 'MMP-10': 'MMP10', 'FGF-19': 'FGF19', 'FGF-21': 'FGF21', 'FGF-23': 'FGF23',
+}
 
 def format_terms(terms: pd.Series) -> pd.Series:
     """
@@ -165,55 +182,12 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
 def run_gsea(dataset: str,
              disease: str,
              seed: int,
-             databases: list,
              comparison: str,
              min_pathway_size: int,
              max_pathway_size: int):
     """
     Run GSEA preranked analysis on the limma results for a given dataset, disease, and comparison.
     """
-    
-    # protein mapping proteins to HGNC symbols for GSEA
-    ibdome_name_map = {
-        # R dot-format → HGNC
-        'IL.18R1':   'IL18R1',
-        'TGF.alpha': 'TGFA',
-        'IFN.gamma': 'IFNG',
-        'IL.17A':    'IL17A',
-        'IL.17C':    'IL17C',
-        'IL.10RA':   'IL10RA',
-        'IL.20RA':   'IL20RA',
-        'IL.12B':    'IL12B',
-        'FGF.21':    'FGF21',
-        'FGF.23':    'FGF23',
-        'FGF.19':    'FGF19',
-        'MMP.10':    'MMP10',
-        'MMP.1':     'MMP1',
-        'CASP.8':    'CASP8',
-        'X4E.BP1':   'EIF4EBP1',   # R adds X prefix to names starting with numbers
-
-        # Alias → HGNC
-        'IL8':       'CXCL8',      # IL-8 renamed to CXCL8
-        'Flt3L':     'FLT3LG',     # Flt3 ligand
-        'EN.RAGE':   'S100A12',    # EN-RAGE = S100A12
-        'MCP.1':     'CCL2',       # MCP-1 = CCL2
-        'MCP.2':     'CCL8',       # MCP-2 = CCL8
-        'MCP.3':     'CCL7',       # MCP-3 = CCL7
-        'MCP.4':     'CCL13',      # MCP-4 = CCL13
-        'OPG':       'TNFRSF11B',  # OPG = osteoprotegerin
-        'TRANCE':    'TNFSF11',    # TRANCE = RANKL
-        'SCF':       'KITLG',      # SCF = stem cell factor
-        'ST1A1':     'SULT1A1',    # ST1A1 = SULT1A1
-        'ADA':       'ADA',        # adenosine deaminase — already correct
-
-        # Already correct HGNC — no change needed:
-        # HGF, OSM, VEGFA, CCL3, CCL4, IL6, CXCL9, CCL23, CXCL11,
-        # TNFSF14, TNFRSF9, IL18, CXCL1, CXCL10, CCL20, SLAMF1,
-        # CDCP1, CCL19, OPG→mapped, CCL11, CCL25, CCL28, IL10,
-        # CD8A, CD6, AXIN1, STAMBP, SIRT2, TNF, IL7, IL.17A→mapped,
-        # CXCL5, CXCL6
-    }
-
     
     print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
     dir = str(PROJECT_ROOT) + f"/outputs/model_results/seed_{seed}/{dataset}_{disease}/"
@@ -226,7 +200,7 @@ def run_gsea(dataset: str,
 
     # map protein names to HGNC symbols for GSEA
     if dataset == 'ibdome':
-        subset['protein'] = subset['protein'].map(ibdome_name_map).fillna(subset['protein'])
+        subset['protein'] = [IBDOME_TO_HGNC.get(p, p) for p in subset['protein']]
 
     # create ranked list
     print(f"Creating ranked list for {comparison}")
@@ -245,7 +219,7 @@ def run_gsea(dataset: str,
 
     print(f"Running preranked GSEA")
     gsea_results = gp.prerank(rnk=ranked,
-                              gene_sets=databases,
+                              gene_sets=list(DATABASES.keys()),
                               min_size=min_pathway_size,
                               max_size=max_pathway_size,
                               permutation_num=10000, # 10,000 permutations for more robust results
@@ -500,32 +474,40 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     return [protein for protein, degree in sorted_degree if protein in largest_cc]
 
 
-def run_ora(significant_proteins, label, min_proteins = 5, seed=SEED, out_dir=None):
+def run_ora(significant_proteins: list, label, min_proteins = 5, seed=SEED, out_dir=None):
     """
     Run Over-Representation Analysis (ORA) on the list of significant proteins.
     """
 
-    databases = [
-        ('Reactome_2022', 'Reactome'),
-        ('GO_Biological_Process_2021', 'GO Biological Process'),
-        ('KEGG_2021_Human', 'KEGG'),
-        ('MSigDB_Hallmark_2020', 'MSigDB Hallmark')
-    ]
+    if len(significant_proteins) < min_proteins:
+        print(f"Not enough significant proteins for ORA (found {len(significant_proteins)}, required {min_proteins})")
+        return {}
+
+
+    # map significant proteins to HGNC symbols for ORA
+    significant_proteins = [IBDOME_TO_HGNC.get(p, p) for p in significant_proteins]
+
+    print(f'ORA: {label} with {len(significant_proteins)} significant proteins')
 
     # create a list of protein names
-    protein_list = significant_proteins['protein'].tolist()
+    protein_list = significant_proteins 
 
     # run ORA
     results = {}
-    for db_key, db_name in databases:
+    for db_key, db_name in DATABASES.items():
+        print(f"Running ORA for {db_name}")
+        time.sleep(2)  # to avoid hitting API rate limits
         out_dir = os.path.join(out_dir, f"ora_results/{db_name.replace(' ', '_')}")
         os.makedirs(out_dir, exist_ok=True)
-        ora_results = gp.enrichr(gene_list=protein_list,
-                                gene_sets=db_key,
-                                organism='human',
-                                outdir=out_dir)  
 
-        results_df = ora_results.results
+        enr = gp.enrichr(gene_list=protein_list,
+                        gene_sets=db_key,
+                        organism='human',
+                        verbose=False,
+                        outdir=out_dir)  
+
+        results_df = enr.results.copy()
+
         results_df['Term_clean'] = (
             results_df['Term']
             .str.replace(r'\s+R-HSA-\d+', '', regex=True)  # Remove R-HSA-IDs
@@ -533,13 +515,17 @@ def run_ora(significant_proteins, label, min_proteins = 5, seed=SEED, out_dir=No
             .str.strip()  # Remove leading/trailing whitespace
         )
 
-        sig = results_df[results_df['Adjusted P-value'] < 0.05].sort_values(by='Adjusted P-value', ascending=True)
-        print(f"Significant terms in {db_name}:")
-        print(sig)
+        sig = results_df[results_df['Adjusted P-value'] < 0.05
+                         ].sort_values(by='Adjusted P-value', ascending=True)
+
+        print(f"{db_name}: {len(sig)} significant terms found")
+        
+        # print(f"Significant terms in {db_name}:")
+        # print(sig)
 
         if len(sig) > 0:
             top = sig.iloc[0]
-            print(f"Top term in {db_name}: {top['Term_clean']} with FDR q-val {top['Adjusted P-value']:.4e} and overlap {top['Overlap']}")
-            
-        results[db_name] = results_df
+            print(f"Top term in {db_name}: {top['Term_clean'][:50]} with FDR q-val {top['Adjusted P-value']:.2e}")
+
+        results[db_name] = sig
     return results
