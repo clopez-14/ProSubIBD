@@ -16,3 +16,5 @@ ae_debug.py
 gnn_debug.py
 data/ibdome/*.pdf
 scripts/__pycache__/*
+outputs/model_results/seed_*/
+!outputs/model_results/seed_42
