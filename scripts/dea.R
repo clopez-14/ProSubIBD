@@ -229,7 +229,20 @@ names(results_list) <- comparisons
 
 all_results <- dplyr::bind_rows(results_list)
 write.csv(all_results,
-  file.path(save_dir, "limma.csv"),
+  file.path(save_dir, "full_limma.csv"),
+  row.names = FALSE
+)
+
+# significant results only adjusted p-value < 0.05 and logFC > 0.5 or < -0.5
+sig_results <- all_results %>%
+  dplyr::filter(adj.P.Val < 0.05 & (logFC > 0.5 | logFC < -0.5))
+
+# sort by logFC descending
+sig_results <- sig_results %>%
+  dplyr::arrange(desc(logFC))
+
+write.csv(sig_results,
+  file.path(save_dir, "significant_limma.csv"),
   row.names = FALSE
 )
 
