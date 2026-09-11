@@ -69,7 +69,7 @@ def assign_regulation_colour(row, log2fc_threshold: float, alpha: float):
         return 'down'
     return 'ns'
 
-def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: float, alpha: float, save_dir: str = None):
+def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: float, alpha: float, save_dir: str = None, ax=None):
     """
     Create a volcano plot for the given limma results, dataset, disease, and comparison.
     """
@@ -100,7 +100,10 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
 
     subset['log10_adj_pval'] = -np.log10(subset['adj.P.Val'].clip(lower=1e-300))  # Avoid -inf for log10(0
 
-    fig, axes = plt.subplots(figsize=(8, 6))
+    if ax is None:
+        fig, axes = plt.subplots(figsize=(8, 6))
+    else:
+        axes = ax
 
     for group, colour in colour_map.items():
         mask = subset['regulation'] == group
