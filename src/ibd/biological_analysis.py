@@ -170,12 +170,12 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
                )
     
     if save_dir:
-        pdfs_dir = os.path.join(save_dir, "pdfs")
-        os.makedirs(pdfs_dir, exist_ok=True)
-        plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.pdf"), 
-                    bbox_inches='tight', 
-                    facecolor='white',
-                    backend='pdf')
+        # pdfs_dir = os.path.join(save_dir, "pdfs")
+        # os.makedirs(pdfs_dir, exist_ok=True)
+        # plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.pdf"), 
+        #             bbox_inches='tight', 
+        #             facecolor='white',
+        #             backend='pdf')
         
         pngs_dir = os.path.join(save_dir, "pngs")
         os.makedirs(pngs_dir, exist_ok=True)
@@ -276,11 +276,18 @@ def gsea_dot_plot(
         return
     
     print(f"Found {len(df)} significant pathways for {comparison} with {statistic} < {threshold}")
+
+    # pathways which are exploratory (NOM p-val < 0.05 but FDR q-val > 0.05) are marked with asterisk
+    df['exploratory'] = (df['NOM p-val'] < threshold) & (df['FDR q-val'] >= 0.05)
     
     # clean up pathway names: keep between __ and (G0:, R-HSA
     df['Term_clean'] = clean_terms(df['Term'])
+
+    # add asterisk to exploratory pathways
+    df.loc[df['exploratory'], 'Term_clean'] = df.loc[df['exploratory'], 'Term_clean'] + '*'
+
     # add tag % and gene % to this column
-    df['Term_clean'] = df['Term_clean'] + ' (' + df['Tag %'].astype(str) + ', ' + df['Gene %'].astype(str) + ')'
+    df['Term_clean'] = df['Term_clean'] + '\n(' + df['Tag %'].astype(str) + ', ' + df['Gene %'].astype(str) + ')'
 
     # leading edge count
     df['n_leading'] = df['Lead_genes'].apply(lambda x: len(x.split(';')) if pd.notna(x) else 0)
@@ -322,24 +329,27 @@ def gsea_dot_plot(
     )
 
     # vertical line at NES=0
-    ax.axvline(x=0, color='black', linestyle='--', lw=1)
+    if df['NES'].min() < 0 and df['NES'].max() > 0:
+        ax.axvline(x=0, color='black', linestyle='--', lw=1)
 
     # y-axis = pathway names
     ax.set_yticks(range(len(df)))
-    ax.set_yticklabels(df['Term_clean'], fontsize=10)
+    ax.set_yticklabels(df['Term_clean'], fontsize=16)
+
+    ax.tick_params(axis='x', labelsize=16)
 
     # axis labels
-    ax.set_xlabel("Normalized Enrichment Score (NES)", fontsize=12)
-    ax.set_ylabel("Pathway (Tag Fraction, Gene %)", fontsize=12)
+    ax.set_xlabel("Normalized Enrichment Score (NES)", fontsize=18)
+    ax.set_ylabel("Pathway (Tag Fraction, Gene %)", fontsize=18)
     ax.set_title(
         f"{title}",
-        fontsize=14, fontweight='bold'
+        fontsize=24, fontweight='bold'
     )
 
     # colourbar
     cbar = plt.colorbar(scatter, ax=ax)
-    cbar.set_label(f"-Log10({statistic})", fontsize=12)
-    cbar.ax.tick_params(labelsize=10)
+    cbar.set_label(f"-Log10({statistic})", fontsize=16)
+    cbar.ax.tick_params(labelsize=14)
 
     # size legend
 
@@ -349,12 +359,12 @@ def gsea_dot_plot(
     y_top = len(df) - 0.5
 
     if save_dir:
-        pdfs_dir = os.path.join(save_dir, "pdfs")
-        os.makedirs(pdfs_dir, exist_ok=True)
-        plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.pdf"), 
-                    bbox_inches='tight', 
-                    facecolor='white',
-                    backend='pdf')
+        # pdfs_dir = os.path.join(save_dir, "pdfs")
+        # os.makedirs(pdfs_dir, exist_ok=True)
+        # plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.pdf"), 
+        #             bbox_inches='tight', 
+        #             facecolor='white',
+        #             backend='pdf')
         
         pngs_dir = os.path.join(save_dir, "pngs")
         os.makedirs(pngs_dir, exist_ok=True)
