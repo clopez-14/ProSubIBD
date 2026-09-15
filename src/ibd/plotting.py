@@ -20,3 +20,18 @@ def set_style():
     Set the style for plots using a custom matplotlib style file.
     """
     plt.style.use(STYLE_PATH)
+
+def label_venn_regions(v, sets, region_ids, font_size=12):
+        for region_id in region_ids:
+            in_sets = [sets[i] for i, bit in enumerate(region_id) if bit == '1']
+            out_sets = [sets[i] for i, bit in enumerate(region_id) if bit == '0']
+
+            region_items = set.intersection(*in_sets) if in_sets else set()
+            for s in out_sets:
+                region_items -= s
+
+            label_obj = v.get_label_by_id(region_id)
+            if label_obj is None:
+                continue # empty region, no label
+            label_obj.set_text("\n".join(sorted(region_items)) if region_items else "")
+            label_obj.set_fontsize(font_size)
