@@ -113,10 +113,10 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
                      color=colour, label=regulation_map[group], alpha=1, s=20)
         
     # label top n significant up and down
-    top_n = 3
+    top_n = 5
     for direction in ['up', 'down']:
         top_subset = (subset[subset['regulation'] == direction]
-                      .sort_values(by='adj.P.Val', ascending=True)
+                      .sort_values(by='logFC', ascending=False)
                       .head(top_n))
         if not top_subset.empty:
             texts = []
@@ -124,7 +124,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
                 texts.append(axes.text(row['logFC'], 
                                       row['log10_adj_pval'], 
                                       row['protein'], 
-                                      fontsize=10,
+                                      fontsize=18,
                                       fontweight='bold',
                                       bbox = dict(
                                           boxstyle="round,pad=0.3",
@@ -150,21 +150,23 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     # counts centered in the plot
     up_count = (subset['regulation'] == 'up').sum()
     down_count = (subset['regulation'] == 'down').sum()
-    axes.text(0, -np.log10(alpha) + 0.5, f"Up: {up_count}", fontsize=10, ha='center', color='red')
-    axes.text(0, -np.log10(alpha) + 5, f"Down: {down_count}", fontsize=10, ha='center', color='blue')
+    if up_count > 0:
+        axes.text(0, -np.log10(alpha) + 0.5, f"Up: {up_count}", fontsize=18, ha='center', color='red')
+    if down_count > 0:
+        axes.text(0, -np.log10(alpha) + 5, f"Down: {down_count}", fontsize=18, ha='center', color='blue')
     
-    axes.set_title(f"Volcano Plot for {dataset_map[dataset]} - {disease} {comparison_map[comparison]}", fontsize=14, fontweight='bold')
-    axes.set_xlabel("Log2 Fold Change", fontsize=12)
-    axes.set_ylabel("-Log10 Adjusted P-Value", fontsize=12)
+    axes.set_title(f"Volcano Plot for {dataset_map[dataset]} - {disease} {comparison_map[comparison]}", fontsize=20, fontweight='bold')
+    axes.set_xlabel("Log2 Fold Change", fontsize=20)
+    axes.set_ylabel("-Log10 Adjusted P-Value", fontsize=20)
 
-    axes.tick_params(axis='both', labelsize=10)
+    axes.tick_params(axis='both', labelsize=16)
 
     pathches = [mpatches.Patch(color=colour_map[group], label=regulation_map[group]) for group in colour_map]
 
     axes.legend(handles=pathches, 
                 loc = 'best',
-                fontsize=10, title="Regulation", 
-                title_fontsize=11
+                fontsize=14, title="Regulation", 
+                title_fontsize=15
                )
     
     if save_dir:
@@ -254,7 +256,8 @@ def gsea_dot_plot(
         title: str = "GSEA Dot Plot",
         dataset: str = None,
         disease: str = None,
-        save_dir: str = None
+        save_dir: str = None,
+        ax=None
 ):
     """
     Dot plot for GSEA prerank results
@@ -292,7 +295,8 @@ def gsea_dot_plot(
     df['log10_statistic'] = -np.log10(df[statistic].clip(lower=1e-300))  # avoid -inf for log10(0)
 
     # plot
-    fig, ax = plt.subplots(figsize=(8, 6))
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(8, 6))
 
     # normalise dot size - sacle by leading edge count
     size_min , size_max = 50, 300
