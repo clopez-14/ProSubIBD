@@ -8,7 +8,7 @@ from ibd.training import (get_latent_space, refit_final_model, run_epoch,
                           refit_final_gnn, test_gnn, get_gnn_latent_space)
 
 from ibd.interpretability import compute_ig_contributions, aggregate_protein_importance
-from ibd.hyperparameter_tuning import (get_cv_edge_splits, tune_hyperparameters, optuna_tuning,
+from ibd.hyperparameter_tuning import (get_cv_edge_splits, optuna_tuning,
                                        tune_hyperparameters_gnn)
 
 from ibd.modelling import run_vgae, run_arvga, run_daegc
@@ -293,16 +293,6 @@ def ae_pipeline(
 
         # tune hyperparameters
         print(f"Hyperparameter tuning for {model} model...")
-        # best_model_params, best_val_loss = tune_hyperparameters(
-        #     fold_loaders=fold_loaders,
-        #     n_batches=n_batches,
-        #     input_dim=in_dim,
-        #     param_grid=param_grid,
-        #     model_type=model,
-        #     epochs=100,
-        #     patience=10,
-        #     show_info=False
-        # )
 
         if model in ['AE', 'DAE', 'VAE']:
             n_trials = 30
