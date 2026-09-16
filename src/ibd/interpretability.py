@@ -119,6 +119,8 @@ def compute_ig_contributions(model, model_type, X_t, B_t=None, n_steps=50, prote
     attr_df = pd.DataFrame(attributions.numpy().T, columns=[f"z_{i}" for i in range(n_latent)])
     attr_df.insert(0, "protein", names) # first column is the protein names, rest are latent dimensions
 
+    df = aggregate_protein_importance(attr_df)  # sort by aggregated importance (l2 norm) in descending order
+
     return attr_df
 
 
@@ -244,11 +246,13 @@ def compute_ig_attributions_gnn(model, X_t, edge_index, variational=True,
     df = pd.DataFrame(attributions.numpy().T, columns=[f"z_{i}" for i in range(n_latent)])
     df.insert(0, "protein", names)
 
+    df = aggregate_protein_importance(df)  # sort by aggregated importance (l2 norm) in descending order
+
     return df
 
-def aggregate_protein_importance(attr_df, method="l2"):
+def aggregate_protein_importance(attr_df):
     """
-    Aggregates protein importance scores across latent dimensions.
+    Aggregates protein importance scores across latent dimensions used in computing IG contributions.
 
     Parameters
     ----------
@@ -259,25 +263,19 @@ def aggregate_protein_importance(attr_df, method="l2"):
 
     Returns
     -------
-        pd.Series:
-            Aggregated protein importance scores.
+        pd.DataFrame:
+            Attribution df with aggregated protein importance scores.
     """
     z_cols = [col for col in attr_df.columns if col != "protein"]
     values = attr_df[z_cols].values
 
-    if method == "l2":
-        scores = np.linalg.norm(values, axis=1)
-    elif method == "mean":
-        scores = np.mean(np.abs(values), axis=1)
-    else:
-        raise ValueError("Invalid aggregation method. Choose 'l2' or 'mean'.")
+    attr_df["importance_l2"] = np.linalg.norm(values, axis=1)
+    attr_df["importance_abs_mean"] = np.mean(np.abs(values), axis=1)
 
-    importance_df = pd.DataFrame({
-        "protein": attr_df["protein"],
-        "importance_score": scores
-    }).sort_values(by="importance_score", ascending=False).reset_index(drop=True)
+    attr_df = attr_df.sort_values(by="importance_l2", ascending=False).reset_index(drop=True)
 
-    return importance_df
+
+    return attr_df
 
 def analyse_attention():
     pass
