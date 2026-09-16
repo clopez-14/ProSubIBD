@@ -1,11 +1,11 @@
 import ibd # for changing global seed for multiple runs
 from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
 from ibd.data import prepare_data
-from ibd.utils import create_graph, to_pyg_data
+from ibd.utils import create_graph, to_pyg_data, save_graph
 
 from ibd.model_pipelines import batch_leaking_test
 
-from ibd.interpretability import compute_ig_attributions_gnn, aggregate_protein_importance, compute_ig_contributions
+from ibd.interpretability import compute_ig_attributions_gnn, compute_ig_contributions
 from ibd.training import (refit_final_model, run_epoch, get_latent_space,
                         refit_final_gnn, test_gnn, get_gnn_latent_space)
 from ibd.hyperparameter_tuning import (get_cv_edge_splits, optuna_tuning,
@@ -55,7 +55,7 @@ def parse_args():
                         help="Dataset to use")
     return parser.parse_args()
 
-def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False):
+def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False, compute_ig: bool = True):
     """
     Run the full pipeline for a given dataset.
     """
@@ -104,6 +104,9 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     pyg_data = to_pyg_data(adj, features=corrected_features)
     print(f"PyG data shape: {pyg_data.size}")
+
+    save_graph(adj, pyg_data, subject_ids=ids, feature_source="combat",
+               save_dir=out_dir)
 
     transform = RandomLinkSplit(num_val=0,
                                 num_test=0.2,
@@ -290,30 +293,32 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         np.save(z_path, z_np)
 
         # compute ig attributions for feature importance
-        print(f"Computing IG attributions for {model}...")
-        if model in ae_models:
-            attr_df = compute_ig_contributions(best_model,
-                                                model,
-                                                X_t, 
-                                                B_t, 
-                                                n_steps=200, # 100 causes warning
-                                                protein_names=proteins)
-        elif model in gnn_models:
-            attr_df = compute_ig_attributions_gnn(model=best_model,
-                                                    X_t=pyg_data.x,
-                                                    edge_index=pyg_data.edge_index,
-                                                    variational=True,
-                                                    n_steps=200, # 100 causes warning
+        if compute_ig:
+            print(f"Computing IG attributions for {model}...")
+            if model in ae_models:
+                attr_df = compute_ig_contributions(best_model,
+                                                    model,
+                                                    X_t, 
+                                                    B_t, 
+                                                    n_steps=50, # 100 causes warning
                                                     protein_names=proteins)
+            elif model in gnn_models:
+                attr_df = compute_ig_attributions_gnn(model=best_model,
+                                                        X_t=pyg_data.x,
+                                                        edge_index=pyg_data.edge_index,
+                                                        variational=True,
+                                                        n_steps=200, # 100 causes warning
+                                                        protein_names=proteins)
 
-        importance_df = aggregate_protein_importance(attr_df, method='l2')  # already sorted by importance
+            # attributions are sorted by aggregated importance (l2 norm) in descending order
 
-        attr_dir = os.path.join(out_dir, f"{model_lower}_ig_attributions.csv")
-        attr_df.to_csv(attr_dir, index=False)
-        importance_dir = os.path.join(out_dir, f"{model_lower}_aggregated_importance.csv")
-        importance_df.to_csv(importance_dir, index=False)
+            attr_dir = os.path.join(out_dir, f"{model_lower}_ig_attributions.csv")
+            attr_df.to_csv(attr_dir, index=False) 
 
-        print(f"Top 10 important proteins for {model} model: {importance_df.head(10)['protein'].tolist()}")
+            print(f"Top 10 important proteins for {model} model: {attr_df.head(10)['protein'].tolist()}")
+
+        else:
+            print(f"Not computing IG attributions for {model}...")
 
         # Three clustering methods on latent representations
         kmeans_labels, hdbscan_labels, ward_labels = three_clustering(z_np, show_info=False)
@@ -459,18 +464,31 @@ def main():
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
     # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99]
+    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99, 
+             100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
+             1234, 2345, 3456, 4567, 5678, 6789, 7890, 8901, 9012, 1010,
+             1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999, 10000,
+             12345, 23456, 34567, 45678, 56789, 67890, 78901, 89012, 90123, 10101,
+             11111, 22222, 33333, 44444, 55555, 66666, 77777, 88888, 99999, 100000,
+             123456, 234567, 345678, 456789, 567890, 678901, 789012, 890123, 901234, 101010,
+             111111, 222222, 333333, 444444, 555555, 666666, 777777, 888888, 999999, 1000000,
+             1234567, 2345678, 3456789, 4567890, 5678901, 6789012, 7890123, 8901234, 9012345, 1010101,
+             1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
 
     # seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
-    # seeds = [42]
+    seeds = [42]
 
     for disease in ['CD', 'UC']:
         runs = []
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
-            dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}_{disease}")
+            if seed != 42:
+                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"last_seed", f"{dataset}_{disease}")
+            else:
+                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}_{disease}")
             os.makedirs(dir, exist_ok=True)
-            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, use_saved_models=True)
+            compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
+            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, use_saved_models=False, compute_ig=compute_ig)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
