@@ -1,6 +1,6 @@
 ,observed_n_in_top_k,fwer_pvalue
-4E-BP1,4,0.6782
-IL10,4,0.6782
+4E-BP1,4,0.6657
+IL10,4,0.6657
 CASP-8,3,0.9999
 CD8A,3,0.9999
 CXCL10,3,0.9999
