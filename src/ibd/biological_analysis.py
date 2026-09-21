@@ -514,14 +514,14 @@ def run_ora(significant_proteins: list, label, min_proteins = 5, seed=SEED, out_
     for db_key, db_name in DATABASES.items():
         print(f"Running ORA for {db_name}")
         time.sleep(2)  # to avoid hitting API rate limits
-        out_dir = os.path.join(out_dir, f"ora_results/{db_name.replace(' ', '_')}")
-        os.makedirs(out_dir, exist_ok=True)
+        new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
+        os.makedirs(new_dir, exist_ok=True)
 
         enr = gp.enrichr(gene_list=protein_list,
                         gene_sets=db_key,
                         organism='human',
                         verbose=False,
-                        outdir=out_dir)  
+                        outdir=new_dir)  
 
         results_df = enr.results.copy()
 
