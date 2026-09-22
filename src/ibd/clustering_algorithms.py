@@ -448,8 +448,9 @@ def construct_latent_space_label_dict(dir):
     labels_df = pd.read_csv(dir + "model_labels.csv")
     model_names = labels_df.columns[1:].to_list() # e.g. ae_kmeans
 
+    latent_dir = os.path.join(dir, "latent_spaces")
     for model in model_names:
-        z_path = dir + f"{model.split('_')[0]}_z.npy"
+        z_path = latent_dir + f"/{model.split('_')[0]}_z.npy"
         labels = labels_df[model].values
 
         if not os.path.exists(z_path):
