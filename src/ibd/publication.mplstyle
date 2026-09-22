@@ -7,8 +7,8 @@ axes.labelsize: 14
 xtick.labelsize: 12
 ytick.labelsize: 12
 legend.fontsize: 12
-axes.spines.top: False
-axes.spines.right: False
+axes.spines.top: True
+axes.spines.right: True
 axes.linewidth: 0.8
 savefig.dpi: 300
 savefig.bbox: tight
