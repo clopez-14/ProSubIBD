@@ -229,7 +229,10 @@ def run_gsea(dataset: str,
                               max_size=max_pathway_size,
                               permutation_num=10000, # 10,000 permutations for more robust results
                                 seed=SEED,
-                              outdir=out_dir)
+                              outdir=None) # only save below
+
+    # save results to csv
+    gsea_results.res2d.to_csv(os.path.join(out_dir, f"gsea_results.csv"), index=False)
 
     return gsea_results
 
@@ -511,17 +514,20 @@ def run_ora(significant_proteins: list, label, min_proteins = 5, seed=SEED, out_
 
     # run ORA
     results = {}
+    full_results_df = pd.DataFrame()
+    sig_results_df = pd.DataFrame()
+
     for db_key, db_name in DATABASES.items():
         print(f"Running ORA for {db_name}")
         time.sleep(2)  # to avoid hitting API rate limits
-        new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
-        os.makedirs(new_dir, exist_ok=True)
+        # new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
+        # os.makedirs(new_dir, exist_ok=True)
 
         enr = gp.enrichr(gene_list=protein_list,
                         gene_sets=db_key,
                         organism='human',
                         verbose=False,
-                        outdir=new_dir)  
+                        outdir=None)  # do not save to disk, we will save manually below
 
         results_df = enr.results.copy()
 
@@ -531,9 +537,11 @@ def run_ora(significant_proteins: list, label, min_proteins = 5, seed=SEED, out_
             .str.replace(r'\s+\(GO:\d+\)', '', regex=True)
             .str.strip()  # Remove leading/trailing whitespace
         )
-
+        full_results_df = pd.concat([full_results_df, results_df], ignore_index=True)
         sig = results_df[results_df['Adjusted P-value'] < 0.05
                          ].sort_values(by='Adjusted P-value', ascending=True)
+
+        sig_results_df = pd.concat([sig_results_df, sig], ignore_index=True)
 
         print(f"{db_name}: {len(sig)} significant terms found")
         
@@ -545,4 +553,83 @@ def run_ora(significant_proteins: list, label, min_proteins = 5, seed=SEED, out_
             print(f"Top term in {db_name}: {top['Term_clean'][:50]} with FDR q-val {top['Adjusted P-value']:.2e}")
 
         results[db_name] = sig
+
+    full_results_df.to_csv(os.path.join(out_dir, f"ora_results.csv"), index=False)
+    sig_results_df.to_csv(os.path.join(out_dir, f"ora_significant_results.csv"), index=False)
     return results
+
+
+# panel figures
+def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05):
+    """
+    Create a panel of volcano plots for the given dataset and list of diseases.
+    """
+    dataset_map = {
+        "ukb": "UK Biobank",
+        "ibdome": "IBDome"
+    }
+
+    fig, axes = plt.subplots(1, len(disease_list), figsize=(10 * len(disease_list), 8))
+
+    for i, disease in enumerate(disease_list):
+        result_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}"
+        limma_path = result_dir / "r_results" / "limma.csv"
+        print(f"Loading limma results for {dataset} {disease} from {limma_path}")
+        limma_results = pd.read_csv(limma_path)
+        ax = axes[i] if len(disease_list) > 1 else axes
+
+        volcano_plot(limma_results, dataset=dataset, disease=disease, 
+                     comparison='C1_vs_C2', log2fc_threshold=log2fc_threshold, alpha=alpha, ax=ax)
+        ax.set_title(f"{disease}", fontweight='bold', fontsize=22)
+        ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
+    fig.suptitle(f"{dataset_map[dataset]} - Volcano Plots", fontsize=24, fontweight='bold')
+    plt.tight_layout()
+    
+    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
+    os.makedirs(fig_dir, exist_ok=True)
+    fig_path = os.path.join(fig_dir, f"volcano_panel.png")
+    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
+    plt.close()
+
+    print(f"Volcano panel saved to {fig_path}")
+
+def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
+    """
+    Create a panel of GSEA dot plots for the given dataset and list of diseases.
+    """
+    dataset_map = {
+        "ukb": "UK Biobank",
+        "ibdome": "IBDome"
+    }
+
+    fig, axes = plt.subplots(1, len(disease_list), figsize=(10 * len(disease_list), 8))
+
+    for i, disease in enumerate(disease_list):
+
+        values = settings[i]
+        gsea_results = run_gsea(dataset=dataset, disease=disease, seed=seed, comparison='C1_vs_C2',
+                                min_pathway_size=values['min_pathway_size'],
+                                max_pathway_size=values['max_pathway_size'])
+
+        ax = axes[i] if len(disease_list) > 1 else axes
+
+
+        gsea_dot_plot(gsea_results, comparison='C1_vs_C2', 
+                      threshold=values['threshold'], 
+                      statistic=values['statistic'], top_n=top_n, 
+                      title=f"{dataset_map[dataset]} - {disease}", dataset=dataset, 
+                      disease=disease, save_dir=None, ax=ax)
+        
+        ax.set_title(f"{disease}", fontweight='bold', fontsize=22)
+        ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
+
+    fig.suptitle(f"{dataset_map[dataset]} - GSEA Dot Plots", fontsize=24, fontweight='bold')
+    plt.tight_layout()
+    
+    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
+    os.makedirs(fig_dir, exist_ok=True)
+    fig_path = os.path.join(fig_dir, f"gsea_dot_panel.png")
+    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
+    plt.close()
+
+    print(f"GSEA dot panel saved to {fig_path}")
