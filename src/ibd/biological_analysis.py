@@ -3,6 +3,7 @@ from ibd.config import SEED, set_seed, PROJECT_ROOT
 import gseapy as gp
 import pandas as pd
 import numpy as np
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from adjustText import adjust_text
@@ -28,6 +29,8 @@ IBDOME_TO_HGNC = {
     'IL-20RA': 'IL20RA', 'IL-10RA': 'IL10RA', 'CASP-8': 'CASP8',
     'MMP-1': 'MMP1', 'MMP-10': 'MMP10', 'FGF-19': 'FGF19', 'FGF-21': 'FGF21', 'FGF-23': 'FGF23',
 }
+
+PALETTE = {0:'#2E7D5B', 1:'#D97B2E'}
 
 def format_terms(terms: pd.Series) -> pd.Series:
     """
@@ -728,8 +731,6 @@ def network_metrics(edges, label):
         print(f'{label}: no network')
         return
 
-    import networkx as nx
-
     G = nx.Graph()
     for _, row in edges.iterrows():
         G.add_edge(
@@ -772,113 +773,495 @@ def network_metrics(edges, label):
 # ── PPI visualisation ─────────────────────────────
 def plot_ppi_network(edges_dict,
                       title, fname):
-    try:
-        import networkx as nx
-        from matplotlib.colors import Normalize
-        import matplotlib.cm as cm
 
-        fig, axes = plt.subplots(
-            1, len(edges_dict),
-            figsize=(10*len(edges_dict), 10))
-        fig.patch.set_facecolor('white')
+    fig, axes = plt.subplots(
+        1, len(edges_dict),
+        figsize=(10*len(edges_dict), 10))
+    fig.patch.set_facecolor('white')
 
-        if len(edges_dict) == 1:
-            axes = [axes]
+    if len(edges_dict) == 1:
+        axes = [axes]
 
-        for ax, (label, edges) in zip(
-                axes, edges_dict.items()):
-            if edges is None or len(edges)==0:
-                ax.text(0.5, 0.5,
-                         'No network',
-                         ha='center',
-                         va='center',
-                         transform=ax.transAxes)
-                continue
+    for ax, (label, edges) in zip(
+            axes, edges_dict.items()):
+        if edges is None or len(edges)==0:
+            ax.text(0.5, 0.5,
+                        'No network',
+                        ha='center',
+                        va='center',
+                        transform=ax.transAxes)
+            continue
 
-            G = nx.Graph()
-            for _, row in edges.iterrows():
-                G.add_edge(
-                    row['preferredName_A'],
-                    row['preferredName_B'],
-                    weight=row['score'])
+        G = nx.Graph()
+        for _, row in edges.iterrows():
+            G.add_edge(
+                row['preferredName_A'],
+                row['preferredName_B'],
+                weight=row['score'])
 
-            # Layout
-            if len(G) < 30:
-                pos = nx.spring_layout(
-                    G, k=2, seed=42)
-            else:
-                pos = nx.kamada_kawai_layout(G)
+        # Layout
+        if len(G) < 30:
+            pos = nx.spring_layout(
+                G, k=2, seed=42)
+        else:
+            pos = nx.kamada_kawai_layout(G)
 
-            # Node size by degree
-            degrees   = dict(G.degree())
-            node_sizes = [
-                500 + degrees[n]*100
-                for n in G.nodes()]
+        # Node size by degree
+        degrees   = dict(G.degree())
+        node_sizes = [
+            500 + degrees[n]*100
+            for n in G.nodes()]
 
-            sorted_degrees = sorted(
-                degrees.items(),
-                key=lambda x:x[1],
-                reverse=True)
-            
-            hub_nodes = {
-                n:n for n,d in sorted_degrees[:5]}
+        sorted_degrees = sorted(
+            degrees.items(),
+            key=lambda x:x[1],
+            reverse=True)
+        
+        hub_nodes = {
+            n:n for n,d in sorted_degrees[:5]}
 
-            node_colors = ['orange' if node in hub_nodes else "skyblue" for node in G.nodes()]
+        node_colors = ['orange' if node in hub_nodes else "skyblue" for node in G.nodes()]
 
-            # Edge width by score
-            weights   = [
-                G[u][v]['weight']
-                for u,v in G.edges()]
+        # Edge width by score
+        weights   = [
+            G[u][v]['weight']
+            for u,v in G.edges()]
 
-            nx.draw_networkx_edges(
-                G, pos, ax=ax,
-                width=weights,
-                alpha=0.4,
-                edge_color="#342B2B")
+        nx.draw_networkx_edges(
+            G, pos, ax=ax,
+            width=weights,
+            alpha=0.4,
+            edge_color="#342B2B")
 
-            nx.draw_networkx_nodes(
-                G, pos, ax=ax,
-                node_size=node_sizes,
-                node_color=node_colors,
-                alpha=1)
+        nx.draw_networkx_nodes(
+            G, pos, ax=ax,
+            node_size=node_sizes,
+            node_color=node_colors,
+            alpha=1)
 
-            # name (degree) for hub nodes
-            labels = {n: f'{n}\n({degrees[n]})' for n in hub_nodes}
-            nx.draw_networkx_labels(
-                G, pos, labels, ax=ax,
-                font_weight='bold',
-                font_color='black')
+        # name (degree) for hub nodes
+        labels = {n: f'{n}\n({degrees[n]})' for n in hub_nodes}
+        nx.draw_networkx_labels(
+            G, pos, labels, ax=ax,
+            font_weight='bold',
+            font_color='black')
 
-            # non hub nodes - all nodes not in hub_nodes
-            non_hub_nodes = {
-                n:n for n in G.nodes()
-                if n not in hub_nodes
-            }
+        # non hub nodes - all nodes not in hub_nodes
+        non_hub_nodes = {
+            n:n for n in G.nodes()
+            if n not in hub_nodes
+        }
 
-            nx.draw_networkx_labels(
-                G, pos, non_hub_nodes, ax=ax,
-                font_weight='normal',
-                font_color='black')
+        nx.draw_networkx_labels(
+            G, pos, non_hub_nodes, ax=ax,
+            font_weight='normal',
+            font_color='black')
 
-            # ax.set_facecolor('#F8F9FA')
-            ax.axis('off')
-            ax.set_title(
-                f'{label}\n'
-                f'{G.number_of_nodes()} nodes | '
-                f'{G.number_of_edges()} edges',
-                fontweight='700',
-                loc='left')
+        # ax.set_facecolor('#F8F9FA')
+        ax.axis('off')
+        ax.set_title(
+            f'{label}\n'
+            f'{G.number_of_nodes()} nodes | '
+            f'{G.number_of_edges()} edges',
+            fontweight='700',
+            loc='left')
 
-        plt.suptitle(title,
-                      fontsize=14,
-                      fontweight='900')
-        plt.tight_layout()
-        plt.savefig(fname, dpi=200,
-                     bbox_inches='tight',
-                     facecolor='white')
-        plt.close()
-        print(f'Saved: {os.path.basename(fname)}')
+    plt.suptitle(title,
+                    fontsize=14,
+                    fontweight='900')
+    plt.tight_layout()
+    plt.savefig(fname, dpi=200,
+                    bbox_inches='tight',
+                    facecolor='white')
+    plt.close()
+    print(f'Saved: {os.path.basename(fname)}')
 
-    except ImportError:
-        print('NetworkX not available '
-              'for visualisation')
+
+def make_hallmark_plot(dataset, disease, seed):
+    ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}" / "ora_results"
+
+    path = os.path.join(ora_dir, "ora_significant_results.csv")
+
+    sig_df = pd.read_csv(path)
+
+    hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+
+    hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
+
+    hallmark_df = hallmark_df.sort_values(by='log_fdr', ascending=True).tail(10)
+
+    fig, ax = plt.subplots(figsize=(12, 9))
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('#FAFAFA')
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['left'].set_visible(False)
+    ax.grid(axis='x', alpha=0.2,
+            linestyle='--', color='#ccc',
+            zorder=0)
+    ax.tick_params(length=0)
+
+    norm   = plt.Normalize(
+        hallmark_df['log_fdr'].min(),
+        hallmark_df['log_fdr'].max())
+    cmap   = mpl.colormaps.get_cmap('YlOrRd')
+    colors = [cmap(0.4+0.5*norm(v))
+                for v in hallmark_df['log_fdr']]
+
+    bars = ax.barh(
+        range(len(hallmark_df)),
+        hallmark_df['log_fdr'],
+        color=colors,
+        height=0.65,
+        edgecolor='white',
+        linewidth=0.8,
+        zorder=3)
+
+    for bar, (_, row) in zip(
+            bars, hallmark_df.iterrows()):
+        ax.text(
+            bar.get_width()+0.1,
+            bar.get_y()+bar.get_height()/2,
+            f'{bar.get_width():.1f}',
+            va='center', fontsize=9.5,
+            color='#444', fontweight='600')
+
+    ax.axvline(-np.log10(0.05),
+                color='#E24B4A',
+                linewidth=1.5,
+                linestyle=':', alpha=0.8,
+                label='FDR=0.05')
+    ax.set_yticks(range(len(hallmark_df)))
+    ax.set_yticklabels(
+        [t[:55] for t in
+            hallmark_df['Term_clean']], fontsize=10)
+    ax.set_xlabel('-log10 (FDR q-value)',
+                    fontsize=12)
+    ax.legend(fontsize=10)
+    ax.set_title(
+        f'{disease.upper()} C1 — '
+        f'Hallmark pathway enrichment\n'
+        f'ORA | {len(hallmark_df)} significant | '
+        f'C1 (up-regulated proteins)',
+        fontsize=12, fontweight='700',
+        loc='left', pad=10)
+
+    plt.tight_layout()
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}' / 'figures'
+    fname = (f'{figures_dir}/'
+                f'hallmark_{disease}.png')
+    plt.savefig(fname, dpi=200,
+                    bbox_inches='tight',
+                    facecolor='white')
+    plt.close()
+    print(f'Saved: hallmark_{disease}.png')
+
+def make_hallmark_panel(dataset, seed):
+    fig, axes = plt.subplots(
+        1, 2, figsize=(18, 9),
+        gridspec_kw={'width_ratios':[1,1]}
+    )
+    fig.patch.set_facecolor('white')
+
+    for ax, disease in zip(axes, ['CD', 'UC']):
+        ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}" / "ora_results"
+        path = os.path.join(ora_dir, "ora_significant_results.csv")
+
+        sig_df = pd.read_csv(path)
+        hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+        hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
+        hallmark_df = hallmark_df.sort_values(by='log_fdr', ascending=True).tail(10)
+
+        ax.set_facecolor('#FAFAFA')
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        ax.spines['left'].set_visible(False)
+        ax.grid(axis='x', alpha=0.2,
+                linestyle='--', color='#ccc',
+                zorder=0)
+        ax.tick_params(length=0)
+
+        norm   = plt.Normalize(
+            hallmark_df['log_fdr'].min(),
+            hallmark_df['log_fdr'].max())
+        cmap   = mpl.colormaps.get_cmap('YlOrRd')
+        colors = [cmap(0.4+0.5*norm(v))
+                    for v in hallmark_df['log_fdr']]
+
+        bars = ax.barh(
+            range(len(hallmark_df)),
+            hallmark_df['log_fdr'],
+            color=colors,
+            height=0.65,
+            edgecolor='white',
+            linewidth=0.8,
+            zorder=3)
+
+        for bar, (_, row) in zip(
+                bars, hallmark_df.iterrows()):
+            ax.text(
+                bar.get_width()+0.1,
+                bar.get_y()+bar.get_height()/2,
+                f'{bar.get_width():.1f}',
+                va='center',
+                color='#444', fontweight='600')
+
+        ax.axvline(-np.log10(0.05),
+                    color='#E24B4A',
+                    linewidth=1.5,
+                    linestyle=':', alpha=0.8,
+                    label='FDR=0.05')
+        ax.set_yticks(range(len(hallmark_df)))
+        ax.set_yticklabels(
+            [t[:55] for t in
+                hallmark_df['Term']])
+        ax.set_xlabel('-log10 (FDR q-value)')
+        ax.legend()
+        ax.set_title(
+            f'{disease.upper()} C1 — '
+            f'Hallmark pathway enrichment\n'
+            f'ORA | {len(hallmark_df)} significant | '
+            f'C1 (up-regulated proteins)', fontweight='700',
+            loc='left', pad=10)
+
+    plt.tight_layout()
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}'
+    fname = (f'{figures_dir}/'
+                f'hallmark_panel.png')
+    plt.savefig(fname, dpi=200,
+                    bbox_inches='tight',
+                    facecolor='white')
+    plt.close()
+    print(f'Saved: hallmark_panel.png')
+
+
+def make_hallmark_panel_v2(dataset, seed):
+    # hallmark panel v2 same axis for CD and UC - cd bar coloured red, uc bar coloured blue
+
+    fig, ax = plt.subplots(figsize=(12, 10))
+    fig.patch.set_facecolor('white')
+
+    dfs = {}
+    for disease in ['CD', 'UC']:
+        ora_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}' / 'ora_results'
+        path = f'{ora_dir}/ora_significant_results.csv'
+
+        full_df = pd.read_csv(path)
+        hallmark_df = full_df[full_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+        hallmark_df['log_fdr'] = -np.log10(hallmark_df['Adjusted P-value'].clip(lower=1e-300))
+        dfs[disease] = hallmark_df[['Term', 'log_fdr']]
+
+    # outer merge -- union of pathways significant in EITHER disease
+    merged = pd.merge(
+        dfs['CD'].rename(columns={'log_fdr': 'CD'}),
+        dfs['UC'].rename(columns={'log_fdr': 'UC'}),
+        on='Term', how='outer'
+    )
+    if merged.empty:
+        print('No significant pathways in either cohort')
+        return
+
+    merged['max_sig'] = merged[['CD', 'UC']].max(axis=1)
+    merged = merged.sort_values('max_sig', ascending=True).reset_index(drop=True)
+
+    ax.set_facecolor('#FAFAFA')
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['left'].set_visible(False)
+    ax.grid(axis='x', alpha=0.2, linestyle='--', color='#ccc', zorder=0)
+    ax.tick_params(length=0, labelsize=14)
+
+    y = np.arange(len(merged))
+    bar_h = 0.35
+    cd_color, uc_color = '#D62728', '#1F77B4'   # red, blue
+
+    bars_cd = ax.barh(y - bar_h/2, merged['CD'].fillna(0), height=bar_h,
+                      color=cd_color, label='CD', edgecolor='white', linewidth=0.8, zorder=3)
+    bars_uc = ax.barh(y + bar_h/2, merged['UC'].fillna(0), height=bar_h,
+                      color=uc_color, label='UC', edgecolor='white', linewidth=0.8, zorder=3)
+
+    for bar, val in zip(bars_cd, merged['CD']):
+        if pd.notna(val):
+            ax.text(bar.get_width()+0.1, bar.get_y()+bar.get_height()/2, f'{val:.1f}',
+                    va='center', color='#444', fontweight='600', fontsize=14)
+    for bar, val in zip(bars_uc, merged['UC']):
+        if pd.notna(val):
+            ax.text(bar.get_width()+0.1, bar.get_y()+bar.get_height()/2, f'{val:.1f}',
+                    va='center', color='#444', fontweight='600', fontsize=14)
+
+    ax.axvline(-np.log10(0.05), color='#E24B4A', linewidth=1.5, linestyle=':', alpha=0.8, label='FDR=0.05')
+    ax.set_yticks(y)
+    ax.set_yticklabels([t[:55] for t in merged['Term']])
+    ax.set_xlabel('-log10 (FDR q-value)')
+    ax.legend()
+    ax.set_title('CD vs UC (C1 up-regulated) — ORA\nHallmark pathway enrichment',
+                 fontweight='700', loc='left', pad=10)
+
+    plt.tight_layout()
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}'
+    fname = f'{figures_dir}/hallmark_panelv2.png'
+    plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+    plt.close()
+    print(f'Saved: hallmark_panelv2.png')
+
+
+def make_heatmap(dataset, disease, seed):
+    limma_path = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}" \
+        / "r_results" / "full_limma.csv"
+
+    limma_df = pd.read_csv(limma_path)
+
+    data_dir = PROJECT_ROOT / 'data' / 'ibdome' / 'preprocessed'
+    meta_dir = PROJECT_ROOT / 'data' / 'ibdome' / 'raw'
+
+    meta = pd.read_csv(
+            f'{meta_dir}/subject_level_metadata.csv')
+    proteomics = pd.read_csv(
+        f'{data_dir}/inverse_normal_transformed.csv')
+
+    p = proteomics.merge(
+        meta[['subject_id','disease']], how='inner', on='subject_id')
+
+    prots = proteomics.columns[1:].tolist()
+    
+    features = p[p['disease']==disease].drop(['subject_id','disease'], axis=1).values
+
+    labels_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}'
+    labels = pd.read_csv(
+        f'{labels_dir}/model_labels.csv')
+    
+    labels = labels['consensus_labels'].values
+    N      = len(labels)
+
+
+    # n_prots = min(len(prots), X.shape[1]) 
+    # X       = X[:,:n_prots]
+    df_idx  = limma_df.set_index('protein')
+
+    logfc_threshold = 0.5
+    fdr_threshold   = 0.05
+
+    # Top 25 C1 + top 5 C2 proteins
+    top_c1 = limma_df[limma_df['logFC'] > logfc_threshold].nsmallest(
+        25,'adj.P.Val')['protein'].tolist()
+    top_c2 = limma_df[limma_df['logFC'] < -logfc_threshold].nsmallest(
+        5,'adj.P.Val')['protein'].tolist()
+    top_all = top_c1 + top_c2
+    # top_all = [p for p in top_all
+    #             if p in prots[:n_prots]]
+
+    # limma protein names . for - 
+    top_all = [p.replace('.', '-') for p in top_all]
+
+    prot_idx = [prots.index(p)
+                    for p in top_all]
+    X_sub    = features[:,prot_idx]
+    # # Z-score
+    # X_z = (X_sub - X_sub.mean(axis=0)) / \
+    #       (X_sub.std(axis=0) + 1e-8)
+
+    # Sort by cluster
+    sort_idx = np.argsort(labels)
+    X_sorted = X_sub[sort_idx].T
+    l_sorted = labels[sort_idx]
+
+    # fig, axes = plt.subplots(
+    #     1, 2, figsize=(18,12),
+    #     gridspec_kw={'width_ratios':[0.04,1]})
+    # fig.patch.set_facecolor('white')
+    fig, ax = plt.subplots(
+        1, 1, figsize=(18,12))
+    fig.patch.set_facecolor('white')
+
+
+    # Colour bar
+    # ax_bar = axes[0]
+    # ax_bar.set_facecolor('white')
+    # for s in ax_bar.spines.values():
+    #     s.set_visible(False)
+    # for yi, c in enumerate(l_sorted):
+    #     ax_bar.barh(yi, 1,
+    #                  color=PALETTE[c],
+    #                  linewidth=0)
+    # ax_bar.set_xlim(0,1)
+    # ax_bar.set_ylim(-0.5, N-0.5)
+    # ax_bar.set_xticks([])
+    # ax_bar.set_yticks([])
+    # boundary = (l_sorted==0).sum() - 0.5
+    # ax_bar.axhline(boundary,
+    #                 color='white',
+    #                 linewidth=2)
+    boundary = (l_sorted==0).sum() - 0.5
+    # Heatmap
+    # ax = ax[0]
+
+    im = ax.imshow(
+        X_sorted, cmap='RdBu_r',
+        vmin=-3, vmax=3,
+        aspect='auto')
+    ax.axvline(boundary,
+                color='white', linewidth=2.5)
+    ax.set_yticks(range(len(top_all)))
+    ax.set_yticklabels(top_all, fontsize=9,
+                        style='italic')
+    ax.set_xticks([])
+    ax.set_xlabel(
+        f'Patients (n={N}) sorted by cluster',
+        fontsize=12)
+    plt.colorbar(im, ax=ax,
+                    label='INT transformed abundance',
+                    shrink=0.5)
+
+    # Cluster labels
+    for c in range(2):
+        mask = l_sorted==c
+        mid  = np.where(mask)[0].mean()
+        ax.text(mid, -1.5,
+                    f'C{c+1}\n'
+                    f'(n={mask.sum()})',
+                    ha='center', va='bottom',
+                    fontsize=11,
+                    fontweight='700',
+                    color=PALETTE[c])
+
+    # vertical line at cluster boundary
+    ax.axvline((l_sorted==0).sum()-0.5,
+                color='black',
+                linewidth=1.5,
+                linestyle='--', alpha=0.5)
+
+    # # Separator
+    # ax.axhline(len(top_c1)-0.5,
+    #             color='black',
+    #             linewidth=1.5,
+    #             linestyle='--', alpha=0.5)
+    # ax.text(N+2, len(top_c1)-3,
+    #          'C1\nmarkers', fontsize=9,
+    #          color=PALETTE[0],
+    #          fontweight='700')
+    # ax.text(N+2, len(top_c1)+1,
+    #          'C2\nmarkers', fontsize=9,
+    #          color=PALETTE[1],
+    #          fontweight='700')
+
+    ax.set_title(
+        f'{disease.upper()} — '
+        'Top DE proteins\n'
+        f'Top 25 C1 + Top {len(top_c2)} C2 '
+        f'| limma (unadjusted) | FDR<0.05',
+        fontsize=12, fontweight='700',
+        loc='left', pad=10)
+
+    plt.suptitle(
+        f'{disease.upper()} proteomic subtypes '
+        '— differential abundance heatmap',
+        fontsize=13, fontweight='900',
+        y=1.01)
+    plt.tight_layout()
+    dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}' / 'figures'
+    fname = f'{dir}/heatmap_{disease}.png'
+    plt.savefig(fname, dpi=200,
+                    bbox_inches='tight',
+                    facecolor='white')
+    plt.close()
+    print(f'Saved: heatmap_{disease}.png')
