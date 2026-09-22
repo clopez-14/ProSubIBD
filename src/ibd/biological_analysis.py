@@ -9,6 +9,7 @@ from adjustText import adjust_text
 import os
 import networkx as nx
 import time
+import requests
 
 set_seed()
 
@@ -196,7 +197,7 @@ def run_gsea(dataset: str,
     
     print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
     dir = str(PROJECT_ROOT) + f"/outputs/model_results/seed_{seed}/{dataset}_{disease}/"
-    file_path = f"r_results/limma.csv"
+    file_path = f"r_results/full_limma.csv"
     file_path = os.path.join(dir, file_path)
     print(f"Loading limma results for {dataset} {disease} from {file_path}")
     limma_results = pd.read_csv(file_path)
@@ -228,7 +229,7 @@ def run_gsea(dataset: str,
                               min_size=min_pathway_size,
                               max_size=max_pathway_size,
                               permutation_num=10000, # 10,000 permutations for more robust results
-                                seed=SEED,
+                                seed=seed,
                               outdir=None) # only save below
 
     # save results to csv
@@ -483,7 +484,7 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     if save_dir:
         plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{direction}_hub_proteins.png"), bbox_inches='tight', dpi=300)
 
-    plt.show()
+
 
     # print proteins in order of degree
     print(f"Top 20 hub proteins:")
@@ -573,7 +574,7 @@ def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05)
 
     for i, disease in enumerate(disease_list):
         result_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}"
-        limma_path = result_dir / "r_results" / "limma.csv"
+        limma_path = result_dir / "r_results" / "full_limma.csv"
         print(f"Loading limma results for {dataset} {disease} from {limma_path}")
         limma_results = pd.read_csv(limma_path)
         ax = axes[i] if len(disease_list) > 1 else axes
@@ -602,10 +603,9 @@ def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
         "ibdome": "IBDome"
     }
 
-    fig, axes = plt.subplots(1, len(disease_list), figsize=(10 * len(disease_list), 8))
+    fig, axes = plt.subplots(len(disease_list), 1, figsize=(16, 8*len(disease_list)))
 
     for i, disease in enumerate(disease_list):
-
         values = settings[i]
         gsea_results = run_gsea(dataset=dataset, disease=disease, seed=seed, comparison='C1_vs_C2',
                                 min_pathway_size=values['min_pathway_size'],
@@ -630,6 +630,255 @@ def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
     os.makedirs(fig_dir, exist_ok=True)
     fig_path = os.path.join(fig_dir, f"gsea_dot_panel.png")
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
-    plt.close()
 
+    plt.close()
     print(f"GSEA dot panel saved to {fig_path}")
+
+
+# PPI
+def get_string_network(proteins, label,
+                       score_threshold=400,
+                       species=9606,  # human
+                       out_dir=None):
+    """
+    Query STRING API for PPI network
+    score_threhsold: 400 = medium confidence, 700 = high confidence
+    """
+    print(f"\n{label}: {len(proteins)} proteins")
+
+    # Map protein names to STRING IDs
+    url_map = ('https://string-db.org/'
+                'api/json/get_string_ids')
+    params  = {
+        'identifiers': '\n'.join(proteins),
+        'species'    : species,
+        'limit'      : 1,
+        'echo_query' : 1,
+    }
+
+    try:
+        r = requests.post(
+            url_map,
+            data=params,
+            timeout=30)
+        r.raise_for_status()
+        mapped = r.json()
+    except Exception as e:
+        print(f'  Mapping failed: {e}')
+        return None, None
+
+    string_ids = [
+        m['stringId'] for m in mapped
+        if 'stringId' in m]
+    mapped_prots = [
+        m['queryItem'] for m in mapped
+        if 'stringId' in m]
+
+    print(f'  Mapped: {len(string_ids)}'
+            f'/{len(proteins)} proteins')
+
+    if len(string_ids) < 3:
+        print('  Too few proteins mapped')
+        return None, None
+
+    time.sleep(1)
+
+    # Get interactions
+    url_net = ('https://string-db.org/'
+                'api/json/network')
+    params2 = {
+        'identifiers'     : '\n'.join(
+            string_ids[:100]),
+        'species'         : species,
+        'required_score'  : score_threshold,
+        'network_type'    : 'functional',
+    }
+
+    try:
+        r2 = requests.post(
+            url_net,
+            data=params2,
+            timeout=60)
+        r2.raise_for_status()
+        interactions = r2.json()
+    except Exception as e:
+        print(f'  Network query failed: {e}')
+        return None, None
+
+    if not interactions:
+        print('  No interactions found')
+        return None, None
+
+    edges = pd.DataFrame(interactions)
+    print(f'  Interactions: {len(edges)}')
+    print(f'  Unique proteins in network: '
+            f'{len(set(edges["preferredName_A"].tolist() + edges["preferredName_B"].tolist()))}')
+
+    if out_dir is not None:
+        edges.to_csv(
+            f'{out_dir}/'
+            f'{label.replace(" ","_")}.csv',
+            index=False)
+
+    return edges, mapped_prots
+
+# ── Network metrics ───────────────────────────────
+def network_metrics(edges, label):
+    if edges is None or len(edges) == 0:
+        print(f'{label}: no network')
+        return
+
+    import networkx as nx
+
+    G = nx.Graph()
+    for _, row in edges.iterrows():
+        G.add_edge(
+            row['preferredName_A'],
+            row['preferredName_B'],
+            weight=row['score'])
+
+    print(f'\n{label} network metrics:')
+    print(f'  Nodes    : {G.number_of_nodes()}')
+    print(f'  Edges    : {G.number_of_edges()}')
+    print(f'  Density  : '
+          f'{nx.density(G):.4f}')
+
+    if nx.is_connected(G):
+        print(f'  Diameter : '
+              f'{nx.diameter(G)}')
+        print(f'  Avg path : '
+              f'{nx.average_shortest_path_length(G):.2f}')
+
+    # Hub proteins (highest degree)
+    degree = dict(G.degree())
+    hubs   = sorted(degree.items(),
+                     key=lambda x: x[1],
+                     reverse=True)[:10]
+    print(f'\n  Hub proteins (top 10):')
+    for prot, deg in hubs:
+        print(f'    {prot}: degree={deg}')
+
+    # Betweenness centrality
+    bc = nx.betweenness_centrality(G)
+    bc_top = sorted(bc.items(),
+                     key=lambda x: x[1],
+                     reverse=True)[:5]
+    print(f'\n  Top betweenness centrality:')
+    for prot, score in bc_top:
+        print(f'    {prot}: {score:.4f}')
+
+    return G
+
+# ── PPI visualisation ─────────────────────────────
+def plot_ppi_network(edges_dict,
+                      title, fname):
+    try:
+        import networkx as nx
+        from matplotlib.colors import Normalize
+        import matplotlib.cm as cm
+
+        fig, axes = plt.subplots(
+            1, len(edges_dict),
+            figsize=(10*len(edges_dict), 10))
+        fig.patch.set_facecolor('white')
+
+        if len(edges_dict) == 1:
+            axes = [axes]
+
+        for ax, (label, edges) in zip(
+                axes, edges_dict.items()):
+            if edges is None or len(edges)==0:
+                ax.text(0.5, 0.5,
+                         'No network',
+                         ha='center',
+                         va='center',
+                         transform=ax.transAxes)
+                continue
+
+            G = nx.Graph()
+            for _, row in edges.iterrows():
+                G.add_edge(
+                    row['preferredName_A'],
+                    row['preferredName_B'],
+                    weight=row['score'])
+
+            # Layout
+            if len(G) < 30:
+                pos = nx.spring_layout(
+                    G, k=2, seed=42)
+            else:
+                pos = nx.kamada_kawai_layout(G)
+
+            # Node size by degree
+            degrees   = dict(G.degree())
+            node_sizes = [
+                500 + degrees[n]*100
+                for n in G.nodes()]
+
+            sorted_degrees = sorted(
+                degrees.items(),
+                key=lambda x:x[1],
+                reverse=True)
+            
+            hub_nodes = {
+                n:n for n,d in sorted_degrees[:5]}
+
+            node_colors = ['orange' if node in hub_nodes else "skyblue" for node in G.nodes()]
+
+            # Edge width by score
+            weights   = [
+                G[u][v]['weight']
+                for u,v in G.edges()]
+
+            nx.draw_networkx_edges(
+                G, pos, ax=ax,
+                width=weights,
+                alpha=0.4,
+                edge_color="#342B2B")
+
+            nx.draw_networkx_nodes(
+                G, pos, ax=ax,
+                node_size=node_sizes,
+                node_color=node_colors,
+                alpha=1)
+
+            # name (degree) for hub nodes
+            labels = {n: f'{n}\n({degrees[n]})' for n in hub_nodes}
+            nx.draw_networkx_labels(
+                G, pos, labels, ax=ax,
+                font_weight='bold',
+                font_color='black')
+
+            # non hub nodes - all nodes not in hub_nodes
+            non_hub_nodes = {
+                n:n for n in G.nodes()
+                if n not in hub_nodes
+            }
+
+            nx.draw_networkx_labels(
+                G, pos, non_hub_nodes, ax=ax,
+                font_weight='normal',
+                font_color='black')
+
+            # ax.set_facecolor('#F8F9FA')
+            ax.axis('off')
+            ax.set_title(
+                f'{label}\n'
+                f'{G.number_of_nodes()} nodes | '
+                f'{G.number_of_edges()} edges',
+                fontweight='700',
+                loc='left')
+
+        plt.suptitle(title,
+                      fontsize=14,
+                      fontweight='900')
+        plt.tight_layout()
+        plt.savefig(fname, dpi=200,
+                     bbox_inches='tight',
+                     facecolor='white')
+        plt.close()
+        print(f'Saved: {os.path.basename(fname)}')
+
+    except ImportError:
+        print('NetworkX not available '
+              'for visualisation')
