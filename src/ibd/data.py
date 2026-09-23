@@ -58,7 +58,7 @@ def prepare_data(dataset: str, disease: str):
 
     Parameters
     ----------
-    dataset (str): The source of the data ('ibdome' or 'ukbb').
+    dataset (str): The source of the data ('ibdome' or 'ukb').
     disease (str): The disease to filter by ('CD' or 'UC').
 
     Returns
@@ -68,12 +68,16 @@ def prepare_data(dataset: str, disease: str):
     if dataset == 'ibdome':
         data_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed"
 
+    elif dataset == 'ukb':
+        data_dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed"
+
     else:
-        raise ValueError("Invalid dataset. Choices: 'ibdome'.")
+        raise ValueError("Invalid dataset. Choices: 'ibdome' or 'ukb'.")
 
     print(f"Loading ComBat-corrected and Uncorrected data for {dataset} | {disease}")
 
-    combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
+    if dataset == 'ibdome':
+        combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
     uncorrected_df = pd.read_csv(data_dir / "inverse_normal_transformed.csv")
 
     # check columns are the same
@@ -82,21 +86,34 @@ def prepare_data(dataset: str, disease: str):
 
     metadata_df = load_metadata(dataset)
 
-    disease_metadata = metadata_df[metadata_df['disease'] == disease].copy()
+    disease_col = 'disease' if dataset == 'ibdome' else 'diagnosis'
 
-    combat_df = combat_df[combat_df['subject_id'].isin(disease_metadata['subject_id'])].copy()
-    uncorrected_df = uncorrected_df[uncorrected_df['subject_id'].isin(disease_metadata['subject_id'])].copy()
+    disease_metadata = metadata_df[metadata_df[disease_col] == disease].copy()
+
+    id_col = 'subject_id' if dataset == 'ibdome' else 'id'
+
+    uncorrected_df = uncorrected_df[uncorrected_df[id_col].isin(disease_metadata[id_col])].copy()
+
+    if dataset == 'ibdome':
+        combat_df = combat_df[combat_df[id_col].isin(disease_metadata[id_col])].copy()
+    else:
+        combat_df = uncorrected_df.copy()  # For UKB, we don't have ComBat-corrected data, so we use uncorrected data as a placeholder
 
     check_alignment(combat_df, uncorrected_df, disease_metadata)
 
-    batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1}
-    batch_labels = disease_metadata['dataset'].map(batch_mapping).values
+    if dataset == 'ibdome':
+        batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1}
+        batch_labels = disease_metadata['dataset'].map(batch_mapping).values
 
-    ids = disease_metadata['subject_id'].values
+    else:
+        # placeholder
+        batch_labels = np.zeros(len(disease_metadata), dtype=int)
+
+    ids = disease_metadata[id_col].values
     proteins = combat_df.columns.tolist()[1:]  # exclude subject_id
 
-    combat_features = combat_df.drop(columns=['subject_id']).values
-    uncorrected_features = uncorrected_df.drop(columns=['subject_id']).values
+    combat_features = combat_df.drop(columns=[id_col]).values
+    uncorrected_features = uncorrected_df.drop(columns=[id_col]).values
 
     print(f"Data extraction complete for {dataset} | {disease}")
     return ids, combat_features, uncorrected_features, proteins, batch_labels
@@ -115,8 +132,8 @@ def load_data(source: str, dataset: str, raw: bool) -> pd.DataFrame:
     pd.DataFrame: The loaded dataset.
     """
 
-    if source not in ['ibdome']:
-        raise ValueError("Invalid source. Choices: 'ibdome'.")
+    if source not in ['ibdome', 'ukb']:
+        raise ValueError("Invalid source. Choices: 'ibdome' or 'ukb'.")
 
     if dataset not in ['proteomics', 'metadata']:
         raise ValueError("Invalid dataset. Choose 'proteomics' or 'metadata'.")
@@ -138,6 +155,19 @@ def load_data(source: str, dataset: str, raw: bool) -> pd.DataFrame:
                 path = str(dir) + "/subject_level_metadata.csv"
         else:
             dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed" 
+            if dataset == 'proteomics':
+                path = str(dir) + "/inverse_normal_transformed.csv"
+
+    if source == 'ukb':
+        if raw:
+            dir = PROJECT_ROOT / "data" / "ukb" / "raw"
+            if dataset == 'proteomics':
+                path = str(dir) + "/raw_proteomics.csv"
+            
+            elif dataset == 'metadata':
+                path = str(dir) + "/metadata.csv"
+        else:
+            dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed" 
             if dataset == 'proteomics':
                 path = str(dir) + "/inverse_normal_transformed.csv"
 
@@ -204,12 +234,16 @@ def load_metadata(dataset: str) -> pd.DataFrame:
     """
     print(f"Loading metadata for dataset: {dataset}")
     dataset = dataset.lower()
-    if dataset not in ['ibdome']:
-        raise ValueError("Invalid dataset. Choices: 'ibdome'.")
+    if dataset not in ['ibdome', 'ukb']:
+        raise ValueError("Invalid dataset. Choices: 'ibdome' or 'ukb'.")
 
     if dataset == 'ibdome':
         print(f"Loading subject-level metadata for {dataset}")
         metadata_path = PROJECT_ROOT / "data" / "ibdome" / "raw" / "subject_level_metadata.csv"
+
+    if dataset == 'ukb':
+        print(f"Loading metadata for {dataset}")
+        metadata_path = PROJECT_ROOT / "data" / "ukb" / "raw" / "metadata.csv"
 
     print(f"Loading metadata CSV from: {metadata_path}")
     metadata = pd.read_csv(metadata_path)
