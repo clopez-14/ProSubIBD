@@ -12,11 +12,10 @@ from ibd.hyperparameter_tuning import (get_cv_edge_splits, optuna_tuning,
                                        tune_hyperparameters_gnn)
 from ibd.model_pipelines import get_data_loaders, batch_leaking_test
 
-from ibd.clustering_algorithms import (MAX_K, three_clustering, form_consensus, 
-                                       construct_latent_space_label_dict,
-                                       consensus_k_selection, rank_models, weighted_coassociation_matrix)
+from ibd.clustering_algorithms import (three_clustering, form_consensus, 
+                                       construct_latent_space_label_dict)
 
-from ibd.utils import is_reproducible, NumpyEncoder
+from ibd.utils import NumpyEncoder
 import torch
 from torch_geometric.transforms import RandomLinkSplit
 from sklearn.metrics import (adjusted_rand_score, normalized_mutual_info_score,
@@ -289,7 +288,9 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                                 dir=hyperparams_dir)
 
         model_lower = model.lower()
-        z_path = os.path.join(out_dir, f"{model_lower}_z.npy")
+        z_dir = os.path.join(out_dir, f"latent_spaces")
+        os.makedirs(z_dir, exist_ok=True)
+        z_path = os.path.join(z_dir, f"{model_lower}_z.npy")
         np.save(z_path, z_np)
 
         # compute ig attributions for feature importance
@@ -311,9 +312,10 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                                                         protein_names=proteins)
 
             # attributions are sorted by aggregated importance (l2 norm) in descending order
-
-            attr_dir = os.path.join(out_dir, f"{model_lower}_ig_attributions.csv")
-            attr_df.to_csv(attr_dir, index=False) 
+            attr_dir = os.path.join(out_dir, f"attribution_analysis")
+            os.makedirs(attr_dir, exist_ok=True)
+            attr_path = os.path.join(attr_dir, f"{model_lower}_ig_attributions.csv")
+            attr_df.to_csv(attr_path, index=False) 
 
             print(f"Top 10 important proteins for {model} model: {attr_df.head(10)['protein'].tolist()}")
 
@@ -370,15 +372,16 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     print(f"\n\nTesting for batch leaking in across model z's...")
     batch_leak_rows = []
+    latent_dir = os.path.join(out_dir, "latent_spaces")
     for model in all_models:
-        z_path = os.path.join(out_dir, f"{model.lower()}_z.npy")
+        z_path = os.path.join(latent_dir, f"{model.lower()}_z.npy")
         if not os.path.exists(z_path):
             print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
             continue
 
         print(f"Testing batch leaking for {model}...")
         batch_leak_results = batch_leaking_test(
-            z_np=np.load(os.path.join(out_dir, f"{model.lower()}_z.npy")),
+            z_np=np.load(os.path.join(latent_dir, f"{model.lower()}_z.npy")),
             batch_labels=batch_labels)
 
         lr_mean_cv_auroc = np.mean(batch_leak_results['lr_cv_aurocs'])
@@ -464,7 +467,8 @@ def main():
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
     # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99, 
+    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99]
+    seeds = seeds + [
              100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
              1234, 2345, 3456, 4567, 5678, 6789, 7890, 8901, 9012, 1010,
              1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999, 10000,
