@@ -168,6 +168,11 @@ int_scaled_df.to_csv(save_dir / 'inverse_normal_transformed.csv', index=False)
 
 print(f"Preprocessing completed. Processed data saved to {save_dir}")
 
+# create new metadata in preprocessed folder containing only samples that passed QC filtering
+metadata = load_metadata(dataset)
+metadata_filtered = metadata[metadata[id_col].isin(vf_df[id_col])]
+metadata_filtered.to_csv(save_dir / 'metadata_filtered.csv', index=False)
+
 """
 5. Batch Correction: ComBat
 """
