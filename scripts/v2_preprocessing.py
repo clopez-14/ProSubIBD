@@ -231,6 +231,12 @@ for disease in ['CD', 'UC']:
     else:
         print(f"Skipping ComBat batch correction for dataset: {dataset}")
 
+    # metadata - filtered to only include samples in the current disease
+    metadata = load_metadata(dataset)
+    disease_metadata = metadata[metadata[id_col].isin(vf_df[id_col])].copy()
+
+    disease_metadata.to_csv(save_dir / 'metadata.csv', index=False)
+
     def panel_hist(ax, data, threshold, xlabel, title, panel_label,
                     threshold_label, direction='above', unit='%'):
         sns.histplot(data, bins=50, kde=True, color=COLOR_MAIN, edgecolor='white',
