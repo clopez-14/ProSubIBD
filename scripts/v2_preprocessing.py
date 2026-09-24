@@ -20,7 +20,7 @@ import os
 set_style()
 
 # load dataset
-dataset = 'ibdome'
+dataset = 'ukb'
 
 
 print(f"Preprocessing: {dataset}")
@@ -51,6 +51,34 @@ vs = {} # variances
 v_thresholds = {} # variance thresholds
 s_missingness = {} # sample missingness
 p_missingness = {} # protein missingness
+
+if dataset == 'ukb':
+    # for UKB, we use the same features used for IBDome
+
+    ibdome_final_features_file = PROJECT_ROOT / "data" / "ibdome" / "preprocessed_v2" / "final_features.txt"
+    with open(ibdome_final_features_file, 'r') as f:
+        final_features = [line.strip() for line in f.readlines()]
+    print(f"Number of final features from IBDome: {len(final_features)}")
+
+    ibdome_to_HGNC = {
+        'IL8': 'CXCL8', 'MCP-1': 'CCL2', 'MCP-2': 'CCL8', 'MCP-3': 'CCL7', 'MCP-4': 'CCL13',
+        '4E-BP1': 'EIF4EBP1', 'ST1A1': 'SULT1A1', 'TRANCE': 'TNFSF11', 'EN-RAGE': 'S100A12',
+        'SCF': 'KITLG', 'TGF-alpha': 'TGFA', 'Flt3L': 'FLT3LG', 'OPG': 'TNFRSF11B', 'IFN-gamma': 'IFNG',
+        'IL-17A': 'IL17A', 'IL-17C': 'IL17C', 'IL-12B': 'IL12B', 'IL-18R1': 'IL18R1',
+        'IL-10RA': 'IL10RA', 'CASP-8': 'CASP8',
+        'MMP-1': 'MMP1', 'MMP-10': 'MMP10', 'FGF-19': 'FGF19', 'FGF-21': 'FGF21', 'FGF-23': 'FGF23',
+    }
+    print(len(ibdome_to_HGNC))
+
+    # Map IBDome features to HGNC symbols
+    final_features = [ibdome_to_HGNC.get(f, f) for f in final_features]
+
+    # For UKB, we will only keep the features that are present in the raw proteomics data
+    all_raw_proteomics = all_raw_proteomics[[id_col] + final_features].copy()
+    missing_features = set(final_features) - set(all_raw_proteomics.columns.tolist())
+    print(f"Missing features in raw ukb: {missing_features}")
+
+    print(f"Shape of raw ukb: {all_raw_proteomics.shape}")
 
 for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
@@ -144,8 +172,11 @@ print(f"{uc_only_features}")
 
 final_features = list(common_features)
 
+# sorted by name for consistency
+sorted_features = sorted(final_features)
+
 with open(PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / 'final_features.txt', 'w') as f:
-    for feature in final_features:
+    for feature in sorted_features:
         f.write(f"{feature}\n")
 
 for disease in ['CD', 'UC']:
