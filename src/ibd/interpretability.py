@@ -1,4 +1,4 @@
-from ibd.config import SEED
+from ibd.config import SEED, DEVICE
 from ibd.models import ProtVGAE, ARVGA, ARGA
 
 import torch
@@ -163,7 +163,7 @@ def get_latent_fn_gnn(model):
         raise ValueError(f"Invalid model type: {type(model)}. Choose from 'VGAE', 'ARVGA', 'ARGA'.")
     
 
-def compute_ig_attributions_gnn(model, X_t, edge_index, variational=True, 
+def compute_ig_attributions_gnn(model, X_t, edge_index, 
                                 n_steps=50, protein_names=None):
     """
     Computes the Integrated Gradients (IG) contributions for a GNN model.
@@ -178,10 +178,6 @@ def compute_ig_attributions_gnn(model, X_t, edge_index, variational=True,
             Input tensor for which to compute IG contributions.
         edge_index: torch.Tensor
             Edge indices for the graph.
-        edge_weight: torch.Tensor, optional
-            Edge weights for the graph.
-        variational: bool
-            Whether the model is variational (e.g., VGAE).
         n_steps: int
             Number of steps for the IG approximation.
         protein_names: list, optional
@@ -193,6 +189,9 @@ def compute_ig_attributions_gnn(model, X_t, edge_index, variational=True,
             DataFrame containing IG contributions with proteins as rows and latent dimensions as columns.
     """
     completeness = False  # flag to check completeness of IG attributions
+    model = model.to(DEVICE)
+    X_t = X_t.to(DEVICE)
+    edge_index = edge_index.to(DEVICE)
     while not completeness:
         model.eval()
         fn = get_latent_fn_gnn(model)
