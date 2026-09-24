@@ -33,48 +33,6 @@ print(f"ID column: {id_col}")
 
 print(f"Project root: {PROJECT_ROOT}")
 
-if dataset == 'ukb':
-    # first filter only columns which are in the ibdome dataset
-    ibdome_proteomics = load_data(source='ibdome', dataset='proteomics', raw=False)
-    ibdome_proteins = set(ibdome_proteomics.columns) - {'subject_id'}
-
-    # write to file for reference
-    ibdome_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed"
-    with open(ibdome_dir / 'ibdome_proteins.txt', 'w') as f:
-        for protein in sorted(ibdome_proteins):
-            f.write(f"{protein}\n")
-
-    # write raw ukb proteomics to file for reference
-    ukb_proteins = set(all_raw_proteomics.columns) - {'id'}
-    ukb_raw_dir = PROJECT_ROOT / "data" / "ukb" / "raw"
-    with open(ukb_raw_dir / 'ukb_proteins.txt', 'w') as f:
-        for protein in sorted(ukb_proteins):
-            f.write(f"{protein}\n")
-
-
-    # dict map
-    ukb_panel = set(line.strip() for line in open(ukb_raw_dir / 'ukb_proteins.txt') if line.strip())
-
-    # Olink display name -> HGNC symbol, only where there's a real naming mismatch
-    olink_to_hgnc = {
-        'IL8': 'CXCL8', 'MCP-1': 'CCL2', 'MCP-2': 'CCL8', 'MCP-3': 'CCL7', 'MCP-4': 'CCL13',
-        '4E-BP1': 'EIF4EBP1', 'ST1A1': 'SULT1A1', 'TRANCE': 'TNFSF11', 'EN-RAGE': 'S100A12',
-        'SCF': 'KITLG', 'TGF-alpha': 'TGFA', 'Flt3L': 'FLT3LG', 'OPG': 'TNFRSF11B', 'IFN-gamma': 'IFNG',
-        'IL-17A': 'IL17A', 'IL-17C': 'IL17C', 'IL-12B': 'IL12B', 'IL-18R1': 'IL18R1',
-        'IL-20RA': 'IL20RA', 'IL-10RA': 'IL10RA', 'CASP-8': 'CASP8',
-        'MMP-1': 'MMP1', 'MMP-10': 'MMP10', 'FGF-19': 'FGF19', 'FGF-21': 'FGF21', 'FGF-23': 'FGF23',
-    }
-    hgnc_mapped = {p: olink_to_hgnc.get(p, p) for p in ibdome_proteins}
-    intersection = {o: h for o, h in hgnc_mapped.items() if h in ukb_panel}
-    missing = {o: h for o, h in hgnc_mapped.items() if h not in ukb_panel}
-
-    print(f"Intersection of processed IBDome and raw UKB proteomics: {len(intersection)} proteins")
-    print(f"Missing from UKB panel (that are in IBDome): {len(missing)} proteins")
-
-    # filter raw_proteomics to only include proteins that are in the intersection
-    raw_proteomics = all_raw_proteomics[[id_col] + list(intersection.values())]
-    print(f"Filtered raw UKB proteomics to only include proteins in the intersection with IBDome: {raw_proteomics.shape[1]-1} proteins")
-
 
 metadata = load_metadata(dataset)
 cd_idx = metadata[metadata['disease'] == 'CD'][id_col].values
@@ -83,6 +41,16 @@ uc_idx = metadata[metadata['disease'] == 'UC'][id_col].values
 print(f"Number of CD samples: {len(cd_idx)}")
 print(f"Number of UC samples: {len(uc_idx)}")
 print(f"Total number of samples: {len(cd_idx) + len(uc_idx)}")
+
+# final step will take the intersection of the features
+cd_features = None
+uc_features = None
+
+after_impute = {}
+vs = {} # variances
+v_thresholds = {} # variance thresholds
+s_missingness = {} # sample missingness
+p_missingness = {} # protein missingness
 
 for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
@@ -142,25 +110,52 @@ for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
     """
     3. Variance filtering: remove features with low variance (bottom 25th percentile)
     """
-    if dataset == 'ukb':
-        # skip variance filtering for UKB dataset, as it has already been filtered to match the IBDome panel
-        print(f"Skipping variance filtering for UKB dataset, as it has already been filtered to match the IBDome panel")
-        final_features = features_after_impute
-        variances = {f: imputed_df[f].var() for f in features_after_impute}
-        variance_threshold = np.percentile(list(variances.values()), 25)
-    else:
-        final_features, variances, variance_threshold = variance_filtering(imputed_df,
-                                                                            features_after_impute,
-                                                                            percentile=25)
+    final_features, variances, variance_threshold = variance_filtering(imputed_df,
+                                                                        features_after_impute,
+                                                                        percentile=25)
+
     vf_df = imputed_df[[id_col] + final_features].copy()  # keep id column and features that passed the threshold
     print(f"Data shape after variance filtering (including id): {vf_df.shape}")
 
 
     vf_df.to_csv(save_dir / 'not_standardized.csv', index=False)
 
-    with open(save_dir / 'final_features.txt', 'w') as f:
-        for feature in final_features:
-            f.write(f"{feature}\n")
+    if disease == 'CD':
+        cd_feautres = final_features
+    elif disease == 'UC':
+        uc_features = final_features
+
+    s_missingness[disease] = sample_missingness
+    p_missingness[disease] = feature_missingness
+    after_impute[disease] = features_after_impute
+    vs[disease] = variances
+    v_thresholds[disease] = variance_threshold
+
+common_features = set(cd_feautres).intersection(set(uc_features))
+print(f"Number of common features between CD and UC: {len(common_features)}")
+
+cd_only_features = set(cd_feautres) - common_features
+print(f"Number of features unique to CD: {len(cd_only_features)}")
+print(f"{cd_only_features}")
+
+uc_only_features = set(uc_features) - common_features
+print(f"Number of features unique to UC: {len(uc_only_features)}")
+print(f"{uc_only_features}")
+
+final_features = list(common_features)
+
+with open(PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / 'final_features.txt', 'w') as f:
+    for feature in final_features:
+        f.write(f"{feature}\n")
+
+for disease in ['CD', 'UC']:
+    # load the not standardized data
+    save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
+    vf_df = pd.read_csv(save_dir / 'not_standardized.csv')
+
+    vf_df = vf_df[[id_col] + final_features].copy()  # keep id column and features that are common to both CD and UC
+
+    print(f"Data shape after keeping only common features following varaince filtering for CD and UC (including id): {vf_df.shape}")
 
     """
     4. Standardization: Two separate methods: Z-score normalization and Inverse Normal Transformation
@@ -196,24 +191,25 @@ for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
             'ibdome_berlin': 0,
             'ibdome_erlangen': 1
         }
-        disease_mapping = {'CD': 0, 'UC': 1}
+        # disease_mapping = {'CD': 0, 'UC': 1}
 
         batch_labels = merged_df['dataset'].map(ibdome_batch_mapping).values
-        disease_labels = merged_df['disease'].map(disease_mapping).values
+        # disease_labels = merged_df['disease'].map(disease_mapping).values
 
-        def combat_correction(df, features, batch_labels, disease_labels):
+        def combat_correction(df, features, batch_labels):
             """
             Apply ComBat batch correction to the data disease labels are used as covariates in the model.
             """
             from inmoose.pycombat import pycombat_norm
             # Prepare data for ComBat
             data = df[features].T  # transpose to have features as rows
-            covar_mod = pd.get_dummies(disease_labels, drop_first=True)
+            # covar_mod = pd.get_dummies(disease_labels, drop_first=True)
 
-            corrected_data = pycombat_norm(data, batch=batch_labels, covar_mod=covar_mod)
+            # corrected_data = pycombat_norm(data, batch=batch_labels, covar_mod=covar_mod)
+            corrected_data = pycombat_norm(data, batch=batch_labels)
             return corrected_data.T # transpose back to original shape (samples x features)
 
-        combat_corrected_df = combat_correction(int_scaled_df, final_features, batch_labels, disease_labels)
+        combat_corrected_df = combat_correction(int_scaled_df, final_features, batch_labels)
         combat_corrected_df.insert(0, id_col, int_scaled_df[id_col])  # add id column back to the corrected dataframe
         combat_corrected_df.to_csv(save_dir / 'combat_corrected.csv', index=False)
 
@@ -242,18 +238,18 @@ for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
 
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
 
-    panel_hist(axes[0], sample_missingness.values * 100, 30.0,
+    panel_hist(axes[0], s_missingness[disease].values * 100, 30.0,
             xlabel='Missingness (%)', title='Sample missingness',
             panel_label='A', threshold_label='QC Threshold\n', direction='above')
 
-    panel_hist(axes[1], feature_missingness.values * 100, 30.0,
+    panel_hist(axes[1], p_missingness[disease].values * 100, 30.0,
             xlabel='Missingness (%)', title='Protein missingness',
             panel_label='B', threshold_label='QC Threshold\n', direction='above')
 
     # convert variance dictionary to a list for plotting
-    variances = [variances[f] for f in features_after_impute]
+    variances = [vs[disease][f] for f in after_impute[disease]]
 
-    panel_hist(axes[2], variances, variance_threshold,
+    panel_hist(axes[2], variances, v_thresholds[disease],
             xlabel='Variance (after imputation)', title='Protein variance',
             panel_label='C', threshold_label='25th percentile\n', direction='below', unit='')
 
