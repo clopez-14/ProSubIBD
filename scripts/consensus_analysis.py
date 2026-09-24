@@ -28,7 +28,7 @@ set_style()
 print(f"Project root: {PROJECT_ROOT}")
 
 seed = 42
-dataset = 'ibdome'  # or 'ukb'
+dataset = 'ukb'  # or 'ukb'
 
 print(f"Seed: {seed}")
 
@@ -50,7 +50,7 @@ gsea_settings = [
 for disease in ['CD', 'UC']:
     print(f"{dataset_map[dataset]} - {disease} Model Results")
 
-    results_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}"
+    results_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}"
     results_path = os.path.join(results_dir, f"{dataset}_{disease}")
 
     print(f"Loading {dataset} | {disease} model results from {results_path}")
@@ -95,6 +95,7 @@ for disease in ['CD', 'UC']:
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
     plt.close(fig)
 
+    exit(0)  # Exit after plotting UMAPs for testing purposes
 
     # limma results
     limma_path = os.path.join(results_path, "r_results/full_limma.csv")
