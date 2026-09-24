@@ -90,8 +90,6 @@ if dataset == 'ukb':
 for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
     os.makedirs(save_dir, exist_ok=True)
-    figure_dir = PROJECT_ROOT /"figures"/ dataset / "preprocessing_v2" / disease
-    os.makedirs(figure_dir, exist_ok=True)
 
     raw_proteomics = all_raw_proteomics[all_raw_proteomics[id_col].isin(idx)].copy()
     # run preprocessing
@@ -198,6 +196,10 @@ for disease in ['CD', 'UC']:
     For UKB, these should be the same as the final features from IBDome, as we are using the same features
     """
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
+    figure_dir = PROJECT_ROOT /"figures"/ dataset / "preprocessing_v2" / disease
+    os.makedirs(save_dir, exist_ok=True)
+    os.makedirs(figure_dir, exist_ok=True)
+    
     vf_df = dfs[disease]
 
     # keep only the features that are common to both CD and UC
@@ -290,5 +292,6 @@ for disease in ['CD', 'UC']:
     fig.tight_layout()
     fig.savefig(figure_dir / 'qc_summary_panel.pdf')   # vector, for the manuscript/submission
     fig.savefig(figure_dir / 'qc_summary_panel.png')   # 300dpi raster, for quick previews/slides
+    plt.close(fig)
 
-    print("COMPLETE")
+    print(f"COMPLETE for {disease}")
