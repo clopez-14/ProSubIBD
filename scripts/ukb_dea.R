@@ -28,7 +28,6 @@ if (dataset == "ukb") {
 # Cluster Phenotypes
 clinical_vars <- c("age", "sex", "bmi", "smoking_status", "smoking_past", "hba1c")
 
-cat_vars <– c("sex", "smoking_status", "smoking_past")
 
 metadata$smoking_past <- na_if(metadata$smoking_past, "")
 metadata$smoking_past <- as.factor(metadata$smoking_past)
@@ -36,7 +35,6 @@ metadata$smoking_past <- as.factor(metadata$smoking_past)
 metadata$smoking_status <- na_if(metadata$smoking_status, "")
 metadata$smoking_status <- as.factor(metadata$smoking_status)
 
-metadata$sex <- na_if(metadata$sex, "")
 metadata$sex <- as.factor(metadata$sex)
 
 
@@ -45,7 +43,7 @@ metadata$sex <- as.factor(metadata$sex)
 dir_name <- file.path(
   "outputs", "model_results", paste0("seed_", seed), 
   paste0(dataset),
-  paste0(dataset, "_", disease),
+  paste0(dataset, "_", disease)
 )
 
 # append seed to directory name
