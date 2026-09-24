@@ -3,7 +3,7 @@ from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
 from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data, save_graph
 
-from ibd.model_pipelines import batch_leaking_test
+from ibd.model_pipelines import batch_leaking_test, data_loaders
 
 from ibd.interpretability import compute_ig_attributions_gnn, compute_ig_contributions
 from ibd.training import (refit_final_model, run_epoch, get_latent_space,
@@ -28,7 +28,7 @@ import argparse
 from datetime import datetime
 import os
 import json
-import subprocess # to run dea.R 
+import subprocess # to run dea from R scripts
 
 from itertools import combinations
 import sys
@@ -49,12 +49,12 @@ PATIENCE = 10
 def parse_args():
     parser = argparse.ArgumentParser(description="Train models on specified dataset and obtain clustering results")
 
-    parser.add_argument("--dataset", type=str, default="ibdome", 
-                        choices=["ibdome"],
+    parser.add_argument("--dataset", type=str, default="ukb", 
+                        choices=["ibdome", "ukb"],
                         help="Dataset to use")
     return parser.parse_args()
 
-def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False, compute_ig: bool = True):
+def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False, compute_ig: bool = True, run_dea: bool = True) -> dict:
     """
     Run the full pipeline for a given dataset.
     """
@@ -64,34 +64,55 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     # make dir for hyperparameters
     os.makedirs(os.path.join(out_dir, "hyperparameters"), exist_ok=True)
+
+    id_col = "subject_id" if dataset == "ibdome" else "id"
     
     # extract uncorrected and batch corrected features for the specific disease
     ids, corrected_features, uncorrected_features, proteins, batch_labels = prepare_data(dataset=dataset, disease=disease)
+    # for dataset "ukb", corrected_features will be the same as uncorrected_features, as we don't have ComBat-corrected data for UKB
 
-    labels_df = pd.DataFrame({"subject_id": ids})
+    labels_df = pd.DataFrame({f"{id_col}": ids})
 
-    all_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE', 'VGAE', 'ARVGA']
-    gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
-    ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
+    if dataset == "ibdome":
+        all_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE', 'VGAE', 'ARVGA']
+        gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
+        ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
+        bc_loaders, u_loaders, n_batches, in_dim = get_data_loaders(
+                            batch_corrected_features=corrected_features,
+                            uncorrected_features=uncorrected_features,
+                            batch_labels=batch_labels,
+                            batch_size=BATCH_SIZE
+                        )
+        # batch-corrected loaders for AE models, uncorrected loaders for BatchVAE
+        bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
+        u_fold_loaders, u_test_dl, u_trainval_dl = u_loaders
+    
+        ae_model_loaders = {
+            'AE': (bc_fold_loaders, bc_trainval_dl),
+            'DAE': (bc_fold_loaders, bc_trainval_dl),
+            'VAE': (bc_fold_loaders, bc_trainval_dl),
+            'BetaVAE': (bc_fold_loaders, bc_trainval_dl),
+            'BatchVAE': (u_fold_loaders, u_trainval_dl)
+        }
+    
 
-    bc_loaders, u_loaders, n_batches, in_dim = get_data_loaders(
-        batch_corrected_features=corrected_features,
-        uncorrected_features=uncorrected_features,
-        batch_labels=batch_labels,
-        batch_size=BATCH_SIZE
-    )
+    elif dataset == "ukb": # no need for batch-corrected models for UKB, as we don't have ComBat-corrected 
+        all_models = ['AE', 'DAE', 'BetaVAE', 'VGAE', 'ARVGA']
+        gnn_models = {'VGAE', 'ARVGA'}.union({'vgae', 'arvga'})
+        ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE'}.union({'ae', 'dae', 'vae', 'betavae'})
 
-    # batch-corrected loaders for AE models, uncorrected loaders for BatchVAE
-    bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
-    u_fold_loaders, u_test_dl, u_trainval_dl = u_loaders
+        fold_loaders, test_dl, trainval_dl, in_dim = data_loaders(
+            features=uncorrected_features
+        )
 
-    ae_model_loaders = {
-        'AE': (bc_fold_loaders, bc_trainval_dl),
-        'DAE': (bc_fold_loaders, bc_trainval_dl),
-        'VAE': (bc_fold_loaders, bc_trainval_dl),
-        'BetaVAE': (bc_fold_loaders, bc_trainval_dl),
-        'BatchVAE': (u_fold_loaders, u_trainval_dl)
-    }
+        ae_model_loaders = {
+            'AE': (fold_loaders, trainval_dl),
+            'DAE': (fold_loaders, trainval_dl),
+            'VAE': (fold_loaders, trainval_dl),
+            'BetaVAE': (fold_loaders, trainval_dl)
+        }
+        n_batches = 0
+
 
     # gnn data preparation
     k = 5
@@ -125,7 +146,11 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         if model in ae_models:
             
             fold_loaders, trainval_dl = ae_model_loaders[model]
-            test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
+            if dataset == "ibdome":
+                test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
+            else:
+                test_dl = test_dl
+
             if model == 'BatchVAE':
                 print(f"Using uncorrected data for {model} model.")
             else:
@@ -134,9 +159,22 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
             
 
             if use_saved_models:
-                print(f"Using saved hyperparameters for {model} model...")
                 parameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
-                best_model_params = load_hyperparameters(parameters_path)
+                if not os.path.exists(parameters_path):
+                    print(f"Not found: {parameters_path}. Tuning hyperparameters for {model} model...")
+                    best_model_params, best_score = optuna_tuning(
+                        model_type=model,
+                        fold_loaders=fold_loaders,
+                        n_batches=n_batches,
+                        input_dim=in_dim,
+                        n_trials=30 if model in ['AE', 'DAE', 'VAE'] else 100,
+                        epochs=EPOCHS,
+                        patience=PATIENCE,
+                        show_info=False
+                    )
+                else:
+                    print(f"Using saved hyperparameters for {model} model...")
+                    best_model_params = load_hyperparameters(parameters_path)
             else:
                 print(f"Hyperparameter tuning for {model} model...")
                 
@@ -199,9 +237,22 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
         elif model in gnn_models:
             if use_saved_models:
-                print(f"Using saved hyperparameters for {model} model...")
                 parameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
-                best_model_params = load_hyperparameters(parameters_path)
+                if not os.path.exists(parameters_path):
+                    print(f"Not found: {parameters_path}. Tuning hyperparameters for {model} model...")
+                    best_model_params, best_score = tune_hyperparameters_gnn(
+                        model_type=model,
+                        data=train_data,
+                        fold_splits=train_fold_splits,
+                        in_dim=pyg_data.num_features,
+                        n_trials = 100,
+                        epochs=EPOCHS,
+                        patience=PATIENCE,
+                        show_info=False
+                    )
+                else:
+                    print(f"Using saved hyperparameters for {model} model...")
+                    best_model_params = load_hyperparameters(parameters_path)
             else:
 
                 best_model_params, best_score = tune_hyperparameters_gnn(
@@ -370,56 +421,62 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     print(f"Consensus Clustering for {dataset} | {disease} results saved to: {out_dir}")
 
-    print(f"\n\nTesting for batch leaking in across model z's...")
-    batch_leak_rows = []
-    latent_dir = os.path.join(out_dir, "latent_spaces")
-    for model in all_models:
-        z_path = os.path.join(latent_dir, f"{model.lower()}_z.npy")
-        if not os.path.exists(z_path):
-            print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
-            continue
+    if dataset == "ibdome":
+        print(f"\n\nTesting for batch leaking in across model z's...")
+        batch_leak_rows = []
+        latent_dir = os.path.join(out_dir, "latent_spaces")
+        for model in all_models:
+            z_path = os.path.join(latent_dir, f"{model.lower()}_z.npy")
+            if not os.path.exists(z_path):
+                print(f"Latent space for {model} not found at {z_path}. Skipping batch leaking test.")
+                continue
 
-        print(f"Testing batch leaking for {model}...")
-        batch_leak_results = batch_leaking_test(
-            z_np=np.load(os.path.join(latent_dir, f"{model.lower()}_z.npy")),
-            batch_labels=batch_labels)
+            print(f"Testing batch leaking for {model}...")
+            batch_leak_results = batch_leaking_test(
+                z_np=np.load(os.path.join(latent_dir, f"{model.lower()}_z.npy")),
+                batch_labels=batch_labels)
 
-        lr_mean_cv_auroc = np.mean(batch_leak_results['lr_cv_aurocs'])
-        lr_mean_cv_auprc = np.mean(batch_leak_results['lr_cv_auprs'])
-        rf_mean_cv_auroc = np.mean(batch_leak_results['rf_cv_aurocs'])
-        rf_mean_cv_auprc = np.mean(batch_leak_results['rf_cv_auprs'])
+            lr_mean_cv_auroc = np.mean(batch_leak_results['lr_cv_aurocs'])
+            lr_mean_cv_auprc = np.mean(batch_leak_results['lr_cv_auprs'])
+            rf_mean_cv_auroc = np.mean(batch_leak_results['rf_cv_aurocs'])
+            rf_mean_cv_auprc = np.mean(batch_leak_results['rf_cv_auprs'])
 
-        batch_leak_rows.append({
-            'model': model,
-            'lr_mean_cv_auroc': round(lr_mean_cv_auroc, 4),
-            'lr_std_cv_auroc': round(np.std(batch_leak_results['lr_cv_aurocs']), 4),
-            'lr_mean_cv_aupr': round(lr_mean_cv_auprc, 4),
-            'lr_std_cv_aupr': round(np.std(batch_leak_results['lr_cv_auprs']), 4),
+            batch_leak_rows.append({
+                'model': model,
+                'lr_mean_cv_auroc': round(lr_mean_cv_auroc, 4),
+                'lr_std_cv_auroc': round(np.std(batch_leak_results['lr_cv_aurocs']), 4),
+                'lr_mean_cv_aupr': round(lr_mean_cv_auprc, 4),
+                'lr_std_cv_aupr': round(np.std(batch_leak_results['lr_cv_auprs']), 4),
 
-            'lr_test_auroc': round(batch_leak_results['lr_test_auroc'], 4),
-            'lr_test_aupr': round(batch_leak_results['lr_test_aupr'], 4),
+                'lr_test_auroc': round(batch_leak_results['lr_test_auroc'], 4),
+                'lr_test_aupr': round(batch_leak_results['lr_test_aupr'], 4),
 
-            'rf_mean_cv_auroc': round(rf_mean_cv_auroc, 4),
-            'rf_std_cv_auroc': round(np.std(batch_leak_results['rf_cv_aurocs']), 4),
-            'rf_mean_cv_aupr': round(rf_mean_cv_auprc, 4),
-            'rf_std_cv_aupr': round(np.std(batch_leak_results['rf_cv_auprs']), 4),
+                'rf_mean_cv_auroc': round(rf_mean_cv_auroc, 4),
+                'rf_std_cv_auroc': round(np.std(batch_leak_results['rf_cv_aurocs']), 4),
+                'rf_mean_cv_aupr': round(rf_mean_cv_auprc, 4),
+                'rf_std_cv_aupr': round(np.std(batch_leak_results['rf_cv_auprs']), 4),
 
-            'rf_test_auroc': round(batch_leak_results['rf_test_auroc'], 4),
-            'rf_test_aupr': round(batch_leak_results['rf_test_aupr'], 4)
-        })
+                'rf_test_auroc': round(batch_leak_results['rf_test_auroc'], 4),
+                'rf_test_aupr': round(batch_leak_results['rf_test_aupr'], 4)
+            })
 
-        print()
+            print()
 
-    batch_leak = pd.DataFrame(batch_leak_rows)
-    batch_leak.to_csv(os.path.join(out_dir, f"batch_leak.csv"), index=False)
+        batch_leak = pd.DataFrame(batch_leak_rows)
+        batch_leak.to_csv(os.path.join(out_dir, f"batch_leak.csv"), index=False)
 
-    print("\n")
+        print("\n")
 
-    print(f"ARI and NMI between consensus labels and batch labels:")
-    ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
-    nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
-    print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
-    print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
+        print(f"ARI and NMI between consensus labels and batch labels:")
+        ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
+        nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
+        print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
+        print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
+
+    else:
+        print(f"Skipping batch leaking test for {dataset} - no batch labels available.")
+        ari_consensus_batch = -2
+        nmi_consensus_batch = -2
 
 
     distance_matrix = 1 - coassociation_matrix
@@ -440,11 +497,22 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         json.dump(consensus_summary, f, indent=4, cls=NumpyEncoder)
 
     # run DEA in R script for this disease 
-    r_script_path = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
-    subprocess.run(["Rscript", r_script_path, dataset, disease, str(seed)], check=True)
-    print(f"DEA completed for {dataset} | {disease}")
+    if run_dea:
+        if dataset == 'ibdome':
+            r_script_path = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
+            subprocess.run(["Rscript", r_script_path, dataset, disease, str(seed)], check=True)
+            print(f"DEA completed for {dataset} | {disease}")
+        
+            print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
+        else:
+            r_script_path = os.path.join(PROJECT_ROOT, "scripts", "ukb_dea.R")
+            subprocess.run(["Rscript", r_script_path, dataset, disease, str(seed)], check=True)
+            print(f"DEA completed for {dataset} | {disease}")
 
-    print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
+            print(f"Consensus clustering and DEA completed for {dataset} dataset.")
+    else:
+        print(f"Skipping DEA for {dataset} | {disease} as run_dea is set to False.")
+        print(f"Consensus clustering completed for {dataset} | {disease}.")
 
     return {
         'consensus_k': consensus_k,
@@ -461,7 +529,7 @@ def main():
 
     dataset = args.dataset
 
-    if dataset not in ['ibdome']:
+    if dataset not in ['ibdome', 'ukb']:
         raise ValueError(f"Dataset {dataset} not supported. Please choose from: ibdome")
 
     print(f"Running consensus clustering on {dataset.upper()} dataset")
@@ -480,19 +548,22 @@ def main():
              1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
 
     # seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
-    seeds = [42]
+    seeds = [42, 1, 20, 30, 50] # 5 seeds
 
     for disease in ['CD', 'UC']:
         runs = []
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
             if seed != 42:
-                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"last_seed", f"{dataset}_{disease}")
+                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             else:
-                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}_{disease}")
+                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             os.makedirs(dir, exist_ok=True)
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
-            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, use_saved_models=False, compute_ig=compute_ig)
+            run_dea = True if seed == 42 else False  # only run DEA for the first seed to save time
+            run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
+                                           use_saved_models=True, compute_ig=False,
+                                           run_dea=False)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
