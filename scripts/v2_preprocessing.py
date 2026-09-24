@@ -16,8 +16,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 import os
+import re
 
 set_style()
+
+def sort_key(name):
+    return [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', name)]
 
 # load dataset
 dataset = 'ibdome'
@@ -179,10 +183,10 @@ print(f"{uc_only_features}")
 final_features = list(common_features)
 
 # sorted by name for consistency
-sorted_features = sorted(final_features)
+final_features = sorted(final_features, key=sort_key)
 
 with open(PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / 'final_features.txt', 'w') as f:
-    for feature in sorted_features:
+    for feature in final_features:
         f.write(f"{feature}\n")
 
 for disease in ['CD', 'UC']:
@@ -193,6 +197,7 @@ for disease in ['CD', 'UC']:
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
     vf_df = dfs[disease]
 
+    # keep only the features that are common to both CD and UC
     vf_df = vf_df[[id_col] + final_features].copy()  # keep id column and features that are common to both CD and UC
     vf_df.to_csv(save_dir / 'pre_combat.csv', index=False)
     print(f"Data shape after keeping only common features following varaince filtering for CD and UC (including id): {vf_df.shape}")
