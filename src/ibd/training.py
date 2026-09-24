@@ -431,6 +431,13 @@ def run_epoch_gnn(model, x, message_edge_index, pos_edge_index, neg_edge_index,
     model.train() if is_training else model.eval()
     num_nodes = x.size(0)
 
+    model = model.to(DEVICE)
+    x = x.to(DEVICE)
+    message_edge_index = message_edge_index.to(DEVICE)
+    pos_edge_index = pos_edge_index.to(DEVICE)
+    if neg_edge_index is not None:
+        neg_edge_index = neg_edge_index.to(DEVICE)
+
     if isinstance(model, ARGA):
         if is_training:
             if hasattr(model, 'kl_loss'):
@@ -520,7 +527,8 @@ def train_model_gnn(model_type, x, fold_splits, in_dim, hidden_dims, latent_dim,
         np.random.seed(SEED + fold_idx)
         
         model = get_gnn(model_type, in_dim, hidden_dims, latent_dim, heads, dropout, discriminator_hidden_dim).to(DEVICE)
-
+        model = model.to(DEVICE)
+        x = x.to(DEVICE)
         if model_type == "ARVGA" or model_type == "ARGA":
             optimizer = torch.optim.Adam(model.parameters(), lr=lr)
             disc_optimizer = torch.optim.Adam(model.discriminator.parameters(), lr=disc_lr)
@@ -558,7 +566,8 @@ def refit_final_gnn(model_type, train_data, in_dim, best_params, epochs=100, pat
 
     model = get_gnn(model_type, in_dim, best_params['hidden_dims'], best_params['latent_dim'],
                           best_params['heads'], best_params['dropout'], best_params.get('discriminator_hidden_dim')).to(DEVICE)
-
+    model = model.to(DEVICE)
+    train_data = train_data.to(DEVICE)
     if model_type in ['ARVGA', 'ARGA']:
         optimizer = torch.optim.Adam(model.parameters(), lr=best_params['lr'])
         disc_optimizer = torch.optim.Adam(model.discriminator.parameters(), lr=best_params['disc_lr'])
@@ -580,6 +589,8 @@ def refit_final_gnn(model_type, train_data, in_dim, best_params, epochs=100, pat
     return model
 
 def test_gnn(model, test_data, beta=None):
+    model = model.to(DEVICE)
+    test_data = test_data.to(DEVICE)
     model.eval()
     with torch.no_grad():
         loss, recon_loss, kl_loss, test_auc, test_ap = run_epoch_gnn(model, test_data.x, 
@@ -599,6 +610,9 @@ def get_gnn_latent_space(model, x, edge_index):
     Use mu (not a stochastic z-sample)
     
     """
+    model = model.to(DEVICE)
+    x = x.to(DEVICE)
+    edge_index = edge_index.to(DEVICE)
     model.eval()
     with torch.no_grad():
         if isinstance(model, ProtVGAE):
