@@ -20,7 +20,7 @@ import os
 set_style()
 
 # load dataset
-dataset = 'ukb'
+dataset = 'ibdome'
 
 
 print(f"Preprocessing: {dataset}")
@@ -51,6 +51,7 @@ vs = {} # variances
 v_thresholds = {} # variance thresholds
 s_missingness = {} # sample missingness
 p_missingness = {} # protein missingness
+dfs = {} # dataframes
 
 if dataset == 'ukb':
     # for UKB, we use the same features used for IBDome
@@ -138,15 +139,20 @@ for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
     """
     3. Variance filtering: remove features with low variance (bottom 25th percentile)
     """
-    final_features, variances, variance_threshold = variance_filtering(imputed_df,
-                                                                        features_after_impute,
-                                                                        percentile=25)
+    if dataset == 'ukb':
+        # For UKB, we will use the same variance threshold as IBDome (25th percentile)
+        variance_threshold = 0.25
+        variances = imputed_df[features_after_impute].var(axis=0)
+        final_features = variances[variances > variances.quantile(variance_threshold)].index.tolist()
+    else:
+        final_features, variances, variance_threshold = variance_filtering(imputed_df,
+                                                                            features_after_impute,
+                                                                            percentile=25)
 
     vf_df = imputed_df[[id_col] + final_features].copy()  # keep id column and features that passed the threshold
     print(f"Data shape after variance filtering (including id): {vf_df.shape}")
 
-
-    vf_df.to_csv(save_dir / 'not_standardized.csv', index=False)
+    dfs[disease] = vf_df
 
     if disease == 'CD':
         cd_feautres = final_features
@@ -181,67 +187,45 @@ with open(PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / 'final_features.
 
 for disease in ['CD', 'UC']:
     # load the not standardized data
+    """
+    4. Intersection of features between CD and UC after variance filtering, and save to pre_combat.csv for ComBat batch correction
+    """
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
-    vf_df = pd.read_csv(save_dir / 'not_standardized.csv')
+    vf_df = dfs[disease]
 
     vf_df = vf_df[[id_col] + final_features].copy()  # keep id column and features that are common to both CD and UC
-
+    vf_df.to_csv(save_dir / 'pre_combat.csv', index=False)
     print(f"Data shape after keeping only common features following varaince filtering for CD and UC (including id): {vf_df.shape}")
 
-    """
-    4. Standardization: Two separate methods: Z-score normalization and Inverse Normal Transformation
-    """
-    print(f"Standardizing data...")
-
-    # z-score normalization
-    z_scaled_df = z_score_normalization(vf_df, final_features)
-    print(f"Data shape after z-score normalization (including id): {z_scaled_df.shape}")
-    z_scaled_df.to_csv(save_dir / 'z_score_normalized.csv', index=False)
-
-    # inverse normal transformation
-    int_scaled_df = int_normalization(vf_df, final_features)
-    print(f"Data shape after inverse normal transformation (including id): {int_scaled_df.shape}")
-    int_scaled_df.to_csv(save_dir / 'inverse_normal_transformed.csv', index=False)
-
-    print(f"Preprocessing completed. Processed data saved to {save_dir}")
-
-    # create new metadata in preprocessed folder containing only samples that passed QC filtering
-    metadata = load_metadata(dataset)
-    metadata_filtered = metadata[metadata[id_col].isin(vf_df[id_col])]
-    metadata_filtered.to_csv(save_dir / 'metadata_filtered.csv', index=False)
-
+    # combat correction
     """
     5. Batch Correction: ComBat
     """
     if dataset == 'ibdome':
-        print(f"Applying ComBat batch correction on INT data...")
-        # load metadata for batch correction
         metadata = load_metadata(dataset)
-        merged_df = int_scaled_df.merge(metadata[[id_col, 'disease', 'dataset']], on=id_col, how='inner')
+
+        merged_df = vf_df.merge(metadata[[id_col, 'dataset']], on=id_col, how='inner')
+
         ibdome_batch_mapping = {
             'ibdome_berlin': 0,
             'ibdome_erlangen': 1
         }
-        # disease_mapping = {'CD': 0, 'UC': 1}
 
         batch_labels = merged_df['dataset'].map(ibdome_batch_mapping).values
-        # disease_labels = merged_df['disease'].map(disease_mapping).values
 
         def combat_correction(df, features, batch_labels):
             """
-            Apply ComBat batch correction to the data disease labels are used as covariates in the model.
+            Apply ComBat batch correction to the data
             """
             from inmoose.pycombat import pycombat_norm
             # Prepare data for ComBat
             data = df[features].T  # transpose to have features as rows
-            # covar_mod = pd.get_dummies(disease_labels, drop_first=True)
 
-            # corrected_data = pycombat_norm(data, batch=batch_labels, covar_mod=covar_mod)
             corrected_data = pycombat_norm(data, batch=batch_labels)
             return corrected_data.T # transpose back to original shape (samples x features)
 
-        combat_corrected_df = combat_correction(int_scaled_df, final_features, batch_labels)
-        combat_corrected_df.insert(0, id_col, int_scaled_df[id_col])  # add id column back to the corrected dataframe
+        combat_corrected_df = combat_correction(vf_df, final_features, batch_labels)
+        combat_corrected_df.insert(0, id_col, vf_df[id_col])  # add id column back to the corrected dataframe
         combat_corrected_df.to_csv(save_dir / 'combat_corrected.csv', index=False)
 
     else:
