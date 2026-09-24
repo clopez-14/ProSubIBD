@@ -18,3 +18,7 @@ data/ibdome/*.pdf
 scripts/__pycache__/*
 outputs/model_results/seed_*/
 !outputs/model_results/seed_42
+data/ukb/raw/
+data/ukb/preprocessed/
+sh_scripts/
+slurm_outputs/
