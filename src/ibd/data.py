@@ -27,6 +27,10 @@ def check_alignment(corrected_df, uncorrected_df, metadata_df):
         bool:
             True if the data and metadata are aligned, False otherwise.
     """
+    # check if subject_id column exists in all dataframes
+    id_col = 'subject_id'
+    if id_col not in corrected_df.columns:
+        id_col = 'id'
 
     # check if number of samples match
     if corrected_df.shape[0] != uncorrected_df.shape[0]:
@@ -35,18 +39,18 @@ def check_alignment(corrected_df, uncorrected_df, metadata_df):
     if corrected_df.shape[0] != metadata_df.shape[0]:
         raise ValueError(f"Number of samples in corrected data ({corrected_df.shape[0]}) does not match metadata ({metadata_df.shape[0]}).")
 
-    if not (corrected_df['subject_id'].values == uncorrected_df['subject_id'].values).all():
+    if not (corrected_df[id_col].values == uncorrected_df[id_col].values).all():
         raise ValueError("Subject IDs in corrected data do not match those in uncorrected data.")
 
-    if not (corrected_df['subject_id'].values == metadata_df['subject_id'].values).all():
+    if not (corrected_df[id_col].values == metadata_df[id_col].values).all():
         raise ValueError("Subject IDs in corrected data do not match those in metadata.")
 
-    if not (uncorrected_df['subject_id'].values == metadata_df['subject_id'].values).all():
+    if not (uncorrected_df[id_col].values == metadata_df[id_col].values).all():
         raise ValueError("Subject IDs in uncorrected data do not match those in metadata.")
 
     # check features of corrected and uncorrected data match
-    corrected_features = corrected_df.drop(columns=['subject_id']).columns
-    uncorrected_features = uncorrected_df.drop(columns=['subject_id']).columns
+    corrected_features = corrected_df.drop(columns=[id_col]).columns
+    uncorrected_features = uncorrected_df.drop(columns=[id_col]).columns
     if not (corrected_features == uncorrected_features).all():
         raise ValueError("Features in corrected data do not match those in uncorrected data.")
 
@@ -78,6 +82,8 @@ def prepare_data(dataset: str, disease: str):
 
     if dataset == 'ibdome':
         combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
+    else:
+        combat_df = pd.read_csv(data_dir / "inverse_normal_transformed.csv")  # For UKB, we don't have ComBat-corrected data, so we use uncorrected data as a placeholder
     uncorrected_df = pd.read_csv(data_dir / "inverse_normal_transformed.csv")
 
     # check columns are the same
@@ -165,7 +171,7 @@ def load_data(source: str, dataset: str, raw: bool) -> pd.DataFrame:
                 path = str(dir) + "/raw_proteomics.csv"
             
             elif dataset == 'metadata':
-                path = str(dir) + "/metadata.csv"
+                path = str(dir) + "/raw_metadata.csv"
         else:
             dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed" 
             if dataset == 'proteomics':
@@ -243,7 +249,7 @@ def load_metadata(dataset: str) -> pd.DataFrame:
 
     if dataset == 'ukb':
         print(f"Loading metadata for {dataset}")
-        metadata_path = PROJECT_ROOT / "data" / "ukb" / "raw" / "metadata.csv"
+        metadata_path = PROJECT_ROOT / "data" / "ukb" / "preprocessed" / "metadata_filtered.csv"
 
     print(f"Loading metadata CSV from: {metadata_path}")
     metadata = pd.read_csv(metadata_path)
