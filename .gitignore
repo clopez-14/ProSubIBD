@@ -22,3 +22,8 @@ data/ukb/raw/
 data/ukb/preprocessed/
 sh_scripts/
 slurm_outputs/
+outputs/model_results/last_seed/*
+src/ibd/dec.py
+src/ibd/daegc_phases.py
+src/ibd/modelling.py
+scripts/*.ipynb
