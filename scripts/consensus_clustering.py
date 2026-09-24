@@ -548,7 +548,7 @@ def main():
              1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
 
     # seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
-    seeds = [42, 1, 20, 30, 50] # 5 seeds
+    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99] # 10 seeds
 
     for disease in ['CD', 'UC']:
         runs = []
