@@ -1,0 +1,215 @@
+id,sex,age,bmi,smoking_status,smoking_past,hba1c,ibd_status,diagnosis
+124,1,43,28.5659,Never,I have never smoked,29.1,1,CD
+357,0,61,24.2533,Previous,Smoked on most or all days,56.5,1,CD
+474,0,69,23.0915,Never,I have never smoked,30.1,1,CD
+605,0,60,23.3671,Previous,Smoked on most or all days,36.7,1,CD
+940,1,50,33.6425,Current,,39.7,1,CD
+1343,1,61,28.7013,Previous,Smoked on most or all days,37.3,1,CD
+1710,1,45,28.5059,Never,I have never smoked,33.1,1,CD
+2031,0,41,22.8984,Never,I have never smoked,25.3,1,CD
+2107,0,69,30.1783,Previous,Smoked on most or all days,46.5,1,CD
+2118,0,58,20.4164,Never,I have never smoked,37.4,1,CD
+2236,0,44,22.3945,Never,I have never smoked,29.7,1,CD
+2899,1,66,30.0408,Never,I have never smoked,37.7,1,CD
+4066,0,62,27.9967,Previous,Smoked on most or all days,33.9,1,CD
+4129,1,66,31.1788,Never,I have never smoked,,1,CD
+4274,1,59,28.2669,Current,,38.1,1,CD
+4312,0,59,20.9191,Previous,Smoked on most or all days,23.7,1,CD
+4833,0,64,25.2444,Never,I have never smoked,33.4,1,CD
+4917,1,55,29.2901,Previous,Smoked occasionally,40.1,1,CD
+4941,1,58,30.2367,Never,I have never smoked,30.6,1,CD
+5166,1,48,27.128,Previous,Smoked occasionally,28.1,1,CD
+5385,0,57,17.1102,Never,I have never smoked,33.2,1,CD
+5920,1,64,25.9167,Never,I have never smoked,32.9,1,CD
+6123,1,44,20.4511,Never,I have never smoked,29.3,1,CD
+6189,0,68,29.6665,Never,I have never smoked,44.2,1,CD
+6235,0,67,23.1133,Previous,Smoked occasionally,,1,CD
+6597,1,51,30.3682,Previous,Smoked on most or all days,36.4,1,CD
+6984,1,63,28.3419,Previous,Smoked occasionally,29.8,1,CD
+7070,1,62,31.4568,Never,I have never smoked,33.3,1,CD
+7872,1,57,21.2031,Current,,38.4,1,CD
+7962,0,58,39.571,Never,I have never smoked,35.0,1,CD
+8028,1,51,21.0427,Current,,32.3,1,CD
+8180,1,67,29.1154,Previous,Smoked occasionally,32.3,1,CD
+8351,0,49,36.4645,Previous,Smoked on most or all days,31.7,1,CD
+8656,0,59,23.2244,Previous,Smoked occasionally,34.1,1,CD
+8964,1,54,26.569,Current,Smoked on most or all days,42.2,1,CD
+8977,1,66,26.5887,Previous,Smoked on most or all days,34.6,1,CD
+9188,1,57,24.8241,Never,I have never smoked,34.6,1,CD
+9385,1,57,27.1769,Never,Just tried once or twice,29.2,1,CD
+9832,0,55,23.988,Never,Just tried once or twice,35.3,1,CD
+10113,1,45,26.821,Previous,Smoked occasionally,37.1,1,CD
+10218,1,41,27.0721,Previous,Smoked occasionally,30.1,1,CD
+10636,1,68,26.2204,Never,I have never smoked,,1,CD
+10813,1,44,25.5181,Never,I have never smoked,32.0,1,CD
+10891,0,59,25.5656,Never,I have never smoked,31.9,1,CD
+10998,0,59,23.2602,Never,I have never smoked,,1,CD
+11044,1,62,21.0937,Previous,Smoked occasionally,39.9,1,CD
+11084,0,50,29.4356,Never,I have never smoked,44.2,1,CD
+11573,1,52,31.1765,Never,I have never smoked,39.5,1,CD
+11676,1,67,17.3683,Previous,Smoked occasionally,33.0,1,CD
+11965,0,54,25.2622,Never,I have never smoked,,1,CD
+12410,0,59,28.0612,Never,Just tried once or twice,40.6,1,CD
+12454,0,42,30.9642,Never,I have never smoked,34.2,1,CD
+12468,0,48,24.8127,Never,I have never smoked,16.5,1,CD
+13048,0,52,25.4687,Previous,Smoked on most or all days,30.1,1,CD
+13754,1,50,29.0346,Never,Just tried once or twice,35.3,1,CD
+13845,1,68,27.5938,Previous,Smoked occasionally,35.8,1,CD
+13911,1,46,25.7716,Previous,Smoked occasionally,35.3,1,CD
+14182,1,59,23.255,Current,,34.8,1,CD
+14291,1,41,29.2024,Never,Just tried once or twice,35.2,1,CD
+14302,1,64,26.2951,Previous,Smoked on most or all days,31.7,1,CD
+14789,0,44,19.8505,Never,I have never smoked,27.3,1,CD
+14846,1,52,18.4458,Never,I have never smoked,31.2,1,CD
+15089,1,55,28.4585,Current,Smoked occasionally,28.3,1,CD
+15122,0,60,26.3545,Never,I have never smoked,40.8,1,CD
+15567,1,62,27.702,Current,,38.3,1,CD
+15587,0,56,31.2394,Previous,Smoked on most or all days,40.7,1,CD
+16343,1,61,29.7431,Never,I have never smoked,45.2,1,CD
+16748,0,49,38.0127,Never,I have never smoked,38.4,1,CD
+16954,0,57,29.0884,Never,I have never smoked,32.3,1,CD
+17054,0,58,47.8972,Previous,Smoked on most or all days,37.1,1,CD
+17404,0,46,23.9446,Never,Just tried once or twice,35.5,1,CD
+17704,1,69,25.1559,Previous,Smoked on most or all days,39.2,1,CD
+17795,0,46,21.7969,Previous,Smoked on most or all days,29.7,1,CD
+18127,0,47,25.4234,Current,,,1,CD
+18380,0,44,27.6163,Never,I have never smoked,32.1,1,CD
+18950,0,67,20.3493,Never,I have never smoked,36.7,1,CD
+19224,0,64,26.1176,Previous,Smoked occasionally,32.3,1,CD
+20003,1,55,38.4628,Current,,40.7,1,CD
+20309,0,59,30.3906,Current,,48.3,1,CD
+20330,1,48,28.407,Never,I have never smoked,28.4,1,CD
+20582,0,62,21.0925,Never,I have never smoked,35.7,1,CD
+20808,1,65,25.9795,Previous,Smoked on most or all days,36.4,1,CD
+20924,0,60,26.5582,Previous,Smoked on most or all days,35.1,1,CD
+20965,0,58,25.6059,Never,I have never smoked,27.9,1,CD
+21161,1,57,27.0903,Never,Just tried once or twice,35.3,1,CD
+21306,1,41,23.1837,Previous,Smoked on most or all days,33.3,1,CD
+21680,1,68,26.9714,Previous,Smoked on most or all days,36.1,1,CD
+22178,1,53,22.0703,Current,,21.4,1,CD
+22188,1,58,24.589,Never,I have never smoked,,1,CD
+22190,1,67,28.4275,Previous,Smoked on most or all days,44.0,1,CD
+23022,0,49,30.3997,Never,I have never smoked,33.0,1,CD
+23181,0,63,22.8378,Never,I have never smoked,31.8,1,CD
+23225,0,58,29.8233,Previous,Smoked on most or all days,42.5,1,CD
+24141,1,51,29.8575,Previous,Smoked on most or all days,62.6,1,CD
+24239,0,65,25.0386,Previous,Smoked occasionally,31.1,1,CD
+24424,0,63,21.797,Never,I have never smoked,33.8,1,CD
+24451,0,54,19.0952,Current,,34.6,1,CD
+24616,1,41,20.1122,Previous,Smoked on most or all days,32.2,1,CD
+24692,0,62,28.9971,Never,Just tried once or twice,33.7,1,CD
+24895,1,69,24.7567,Never,I have never smoked,37.8,1,CD
+25552,1,63,25.6966,Previous,Smoked on most or all days,34.5,1,CD
+25892,1,41,28.9506,Never,I have never smoked,33.9,1,CD
+25999,1,44,29.6891,Current,,41.9,1,CD
+26173,0,43,22.7127,Previous,Smoked on most or all days,28.0,1,CD
+26351,0,49,28.947,Previous,Smoked on most or all days,36.6,1,CD
+26989,1,45,26.6953,Never,Just tried once or twice,36.5,1,CD
+27020,0,59,24.9919,Never,Just tried once or twice,35.4,1,CD
+27131,1,65,29.6017,Previous,Smoked on most or all days,33.6,1,CD
+27504,0,50,34.4388,Never,Just tried once or twice,32.8,1,CD
+27523,0,66,31.28,Previous,Smoked occasionally,32.7,1,CD
+28424,0,45,27.7015,Never,Just tried once or twice,29.8,1,CD
+28433,0,59,27.9322,Current,,31.7,1,CD
+28807,0,49,21.7009,Previous,Smoked occasionally,30.8,1,CD
+28811,0,49,20.9155,Never,I have never smoked,32.7,1,CD
+29026,1,49,32.4567,Never,Just tried once or twice,37.8,1,CD
+29964,0,62,30.6701,Previous,Smoked on most or all days,34.3,1,CD
+30231,0,47,24.0766,Never,Just tried once or twice,28.9,1,CD
+30249,1,54,25.7756,Never,Just tried once or twice,46.9,1,CD
+30876,0,69,26.5117,Previous,Smoked on most or all days,37.6,1,CD
+32248,0,54,22.1484,Never,I have never smoked,35.6,1,CD
+32427,1,54,27.0242,Never,I have never smoked,36.8,1,CD
+32624,1,51,25.4321,Current,,33.2,1,CD
+32920,1,53,25.0567,Never,I have never smoked,28.2,1,CD
+33039,0,57,24.2288,Never,I have never smoked,33.0,1,CD
+33089,1,69,24.8783,Previous,Smoked on most or all days,33.7,1,CD
+33289,0,62,28.0661,Never,I have never smoked,44.7,1,CD
+33619,1,58,28.0219,Current,,76.8,1,CD
+33629,0,53,24.6244,Previous,Smoked on most or all days,36.1,1,CD
+33839,0,54,20.2153,Current,,39.9,1,CD
+34148,1,53,28.1214,Previous,Smoked on most or all days,43.6,1,CD
+34214,0,68,22.3569,Never,I have never smoked,38.4,1,CD
+34591,1,69,19.2549,Previous,Smoked on most or all days,38.4,1,CD
+34676,1,46,24.9077,Never,Just tried once or twice,30.3,1,CD
+35443,0,66,24.3717,Current,,34.8,1,CD
+35489,0,55,18.8062,Never,I have never smoked,24.1,1,CD
+35637,1,46,27.4931,Never,I have never smoked,30.1,1,CD
+35688,0,60,24.6484,Never,Just tried once or twice,43.0,1,CD
+35830,1,57,30.3288,Previous,Smoked on most or all days,40.5,1,CD
+36027,0,60,21.8549,Current,,40.4,1,CD
+36317,0,56,25.4297,Previous,Smoked occasionally,33.9,1,CD
+36837,1,42,21.6216,Never,Just tried once or twice,27.5,1,CD
+36910,1,60,32.7964,Previous,Smoked on most or all days,41.1,1,CD
+36962,1,59,32.526,Previous,Smoked on most or all days,34.0,1,CD
+37191,1,62,24.1306,Previous,Smoked on most or all days,37.9,1,CD
+38866,1,51,27.7651,Current,,31.3,1,CD
+38875,0,47,22.1519,Never,I have never smoked,37.0,1,CD
+39172,1,64,26.462,Previous,Smoked on most or all days,40.5,1,CD
+39388,0,41,26.928,Never,Just tried once or twice,31.2,1,CD
+39502,0,47,24.1869,Never,I have never smoked,30.9,1,CD
+39545,1,66,22.1768,Previous,Smoked on most or all days,54.8,1,CD
+39749,0,58,25.9635,Never,Just tried once or twice,37.5,1,CD
+40195,1,65,25.7439,Previous,Smoked on most or all days,49.2,1,CD
+40272,0,52,25.0386,Previous,Smoked on most or all days,37.4,1,CD
+40366,0,62,22.6052,Previous,Smoked on most or all days,32.5,1,CD
+40371,0,55,29.7595,Never,Just tried once or twice,38.3,1,CD
+40468,1,61,25.6,Never,I have never smoked,33.3,1,CD
+40741,1,58,25.5805,Never,I have never smoked,35.2,1,CD
+40756,1,47,25.6941,Current,,38.7,1,CD
+40958,0,45,23.5172,Current,Smoked on most or all days,34.7,1,CD
+41001,0,62,21.1556,Never,I have never smoked,32.8,1,CD
+41083,1,45,27.4074,Previous,Smoked on most or all days,,1,CD
+41405,1,56,20.4082,Previous,Smoked on most or all days,35.3,1,CD
+41662,0,63,23.3196,Never,Just tried once or twice,37.0,1,CD
+41668,1,69,26.6413,Never,I have never smoked,35.7,1,CD
+41970,0,63,21.7187,Previous,Smoked on most or all days,32.1,1,CD
+41972,0,67,39.595,Previous,Smoked on most or all days,42.7,1,CD
+42018,1,64,36.4976,Previous,Smoked occasionally,84.2,1,CD
+42426,0,55,27.4395,Previous,Smoked on most or all days,34.2,1,CD
+42667,0,49,21.2049,Never,I have never smoked,33.4,1,CD
+43503,1,42,19.3523,Current,,32.8,1,CD
+43619,0,69,31.2102,Previous,Smoked on most or all days,34.7,1,CD
+43786,0,64,27.3258,Current,,33.6,1,CD
+43832,1,60,26.7299,Previous,Smoked occasionally,33.6,1,CD
+43885,1,68,27.3438,Previous,Smoked occasionally,34.6,1,CD
+44184,1,62,26.0634,Never,I have never smoked,32.1,1,CD
+44264,0,55,22.5312,Current,,38.7,1,CD
+44461,0,66,26.3574,Previous,Smoked on most or all days,37.0,1,CD
+44630,0,49,30.3906,Current,,28.1,1,CD
+44703,0,45,26.7109,Current,,38.2,1,CD
+44842,1,69,30.7564,Previous,Smoked on most or all days,43.2,1,CD
+45249,1,68,25.2577,Previous,Smoked on most or all days,29.5,1,CD
+45382,0,62,35.8836,Never,I have never smoked,,1,CD
+45602,0,48,21.511,Current,,32.2,1,CD
+46373,1,65,28.2553,Previous,Smoked on most or all days,34.7,1,CD
+46410,1,41,24.5551,Never,I have never smoked,38.0,1,CD
+46546,1,60,28.5704,Previous,Smoked on most or all days,36.3,1,CD
+47405,0,61,22.507,Current,,43.2,1,CD
+47634,0,59,28.394,Never,I have never smoked,32.9,1,CD
+47735,1,41,40.9371,Previous,Smoked on most or all days,32.6,1,CD
+47769,0,56,24.1187,Previous,Smoked on most or all days,34.2,1,CD
+47880,1,51,28.3108,Previous,Smoked on most or all days,32.2,1,CD
+48085,1,47,32.7336,Previous,Smoked on most or all days,30.3,1,CD
+48243,0,51,21.797,Never,I have never smoked,30.8,1,CD
+48294,1,60,26.493,Never,I have never smoked,34.7,1,CD
+48297,1,60,31.4102,Previous,Smoked on most or all days,34.9,1,CD
+48337,0,63,30.4076,Never,I have never smoked,40.1,1,CD
+48595,0,58,21.5022,Never,I have never smoked,31.2,1,CD
+48640,0,41,25.4808,Never,I have never smoked,34.2,1,CD
+48645,0,59,33.7539,Never,I have never smoked,39.6,1,CD
+48872,0,53,27.1745,Never,I have never smoked,29.7,1,CD
+49130,0,44,35.994,Previous,Smoked on most or all days,79.0,1,CD
+49398,0,41,32.4955,Current,,,1,CD
+49911,1,52,25.4671,Previous,Smoked on most or all days,34.1,1,CD
+50061,1,66,24.1347,Never,I have never smoked,38.6,1,CD
+50225,0,58,28.2298,Previous,Smoked on most or all days,49.3,1,CD
+50400,1,53,25.6931,Current,,98.5,1,CD
+50497,0,42,28.7687,Never,I have never smoked,30.4,1,CD
+50818,1,62,30.4862,Never,I have never smoked,64.7,1,CD
+50877,0,56,24.2578,Previous,Smoked on most or all days,29.0,1,CD
+50935,0,59,23.1849,Current,,40.7,1,CD
+51160,0,59,29.5703,Current,,35.2,1,CD
+51401,1,68,26.4163,Previous,Smoked on most or all days,45.9,1,CD
+51598,0,69,17.7791,Never,I have never smoked,42.4,1,CD
+51898,0,58,29.207,Current,,36.7,1,CD
