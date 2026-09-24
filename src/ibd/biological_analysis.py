@@ -1111,27 +1111,34 @@ def make_heatmap(dataset, disease, seed):
 
     limma_df = pd.read_csv(limma_path)
 
-    data_dir = PROJECT_ROOT / 'data' / 'ibdome' / 'preprocessed'
-    meta_dir = PROJECT_ROOT / 'data' / 'ibdome' / 'raw'
+    data_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'preprocessed'
+    meta_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'raw'
 
-    meta = pd.read_csv(
-            f'{meta_dir}/subject_level_metadata.csv')
+    id_col = 'subject_id' if dataset =='ibdome' else 'id'
+    disease_col = 'disease' if dataset =='ibdome' else 'diagnosis'
+
+    if dataset == 'ibdome':
+        meta = pd.read_csv(
+                f'{meta_dir}/subject_level_metadata.csv')
+    elif dataset == 'ukb':
+        meta = pd.read_csv(
+                f'{data_dir}/metadata_filtered.csv')
     proteomics = pd.read_csv(
         f'{data_dir}/inverse_normal_transformed.csv')
 
     p = proteomics.merge(
-        meta[['subject_id','disease']], how='inner', on='subject_id')
+        meta[[id_col, disease_col]], how='inner', on=id_col)
 
     prots = proteomics.columns[1:].tolist()
     
-    features = p[p['disease']==disease].drop(['subject_id','disease'], axis=1).values
+    features = p[p[disease_col]==disease].drop([id_col, disease_col], axis=1).values
 
     labels_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}'
     labels = pd.read_csv(
         f'{labels_dir}/model_labels.csv')
     
     labels = labels['consensus_labels'].values
-    N      = len(labels)
+    N = len(labels)
 
 
     # n_prots = min(len(prots), X.shape[1]) 
