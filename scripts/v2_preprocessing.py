@@ -24,7 +24,7 @@ def sort_key(name):
     return [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', name)]
 
 # load dataset
-dataset = 'ibdome'
+dataset = 'ukb'
 
 
 print(f"Preprocessing: {dataset}")
@@ -32,15 +32,17 @@ print(f"Project root: {PROJECT_ROOT}")
 all_raw_proteomics = load_data(source=dataset, dataset='proteomics', raw=True)
 
 id_col = 'subject_id' if dataset == 'ibdome' else 'id'
+disease_col = 'disease' if dataset == 'ibdome' else 'diagnosis'
 print(f"ID column: {id_col}")
 
+print(f"Disease column: {disease_col}")
 
 print(f"Project root: {PROJECT_ROOT}")
 
 
 metadata = load_metadata(dataset)
-cd_idx = metadata[metadata['disease'] == 'CD'][id_col].values
-uc_idx = metadata[metadata['disease'] == 'UC'][id_col].values
+cd_idx = metadata[metadata[disease_col] == 'CD'][id_col].values
+uc_idx = metadata[metadata[disease_col] == 'UC'][id_col].values
 
 print(f"Number of CD samples: {len(cd_idx)}")
 print(f"Number of UC samples: {len(uc_idx)}")
@@ -144,10 +146,10 @@ for disease, idx in zip(['CD', 'UC'], [cd_idx, uc_idx]):
     3. Variance filtering: remove features with low variance (bottom 25th percentile)
     """
     if dataset == 'ukb':
-        # For UKB, we will use the same variance threshold as IBDome (25th percentile)
-        variance_threshold = 0.25
-        variances = imputed_df[features_after_impute].var(axis=0)
-        final_features = variances[variances > variances.quantile(variance_threshold)].index.tolist()
+        # For UKB, do not perform variance filtering, as we are using the same features as IBDome
+        variances = {f: imputed_df[f].var() for f in features_after_impute}
+        variance_threshold = np.percentile(list(variances.values()), 25)
+        final_features = features_after_impute
     else:
         final_features, variances, variance_threshold = variance_filtering(imputed_df,
                                                                             features_after_impute,
@@ -193,6 +195,7 @@ for disease in ['CD', 'UC']:
     # load the not standardized data
     """
     4. Intersection of features between CD and UC after variance filtering, and save to pre_combat.csv for ComBat batch correction
+    For UKB, these should be the same as the final features from IBDome, as we are using the same features
     """
     save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
     vf_df = dfs[disease]
@@ -202,11 +205,12 @@ for disease in ['CD', 'UC']:
     vf_df.to_csv(save_dir / 'pre_combat.csv', index=False)
     print(f"Data shape after keeping only common features following varaince filtering for CD and UC (including id): {vf_df.shape}")
 
-    # combat correction
-    """
-    5. Batch Correction: ComBat
-    """
     if dataset == 'ibdome':
+       
+        # combat correction
+        """
+        5. Batch Correction: ComBat
+        """
         metadata = load_metadata(dataset)
 
         merged_df = vf_df.merge(metadata[[id_col, 'dataset']], on=id_col, how='inner')
@@ -234,7 +238,10 @@ for disease in ['CD', 'UC']:
         combat_corrected_df.to_csv(save_dir / 'combat_corrected.csv', index=False)
 
     else:
-        print(f"Skipping ComBat batch correction for dataset: {dataset}")
+        save_dir = PROJECT_ROOT / "data" / dataset / "preprocessed_v2" / disease
+        vf_df = dfs[disease]
+
+        vf_df.to_csv(save_dir / 'pre_combat.csv', index=False)
 
     # metadata - filtered to only include samples in the current disease
     metadata = load_metadata(dataset)
