@@ -20,9 +20,6 @@ import os
 
 from typing import NamedTuple
 
-BATCH_SIZE = 32
-EPOCHS = 100
-PATIENCE = 10
 
 def make_data_loader(dataset: TensorDataset, batch_size: int, shuffle: bool = True, drop_last: bool = True):
     """
@@ -87,7 +84,7 @@ def apply_scaler(X, mean, std):
     """
     return (X - mean) / std
 
-def to_loader(X, B, batch_size=BATCH_SIZE, shuffle=True, drop_last=True):
+def to_loader(X, B, batch_size, shuffle, drop_last):
     """
     Function to convert numpy arrays to a PyTorch DataLoader.
 
@@ -109,7 +106,7 @@ def to_loader(X, B, batch_size=BATCH_SIZE, shuffle=True, drop_last=True):
     
     return make_data_loader(ds, batch_size=batch_size, shuffle=shuffle, drop_last=drop_last)
 
-def build_loader(X, B, trainval_idx, test_idx, folds=5, batch_size=BATCH_SIZE):
+def build_loader(X, B, trainval_idx, test_idx, folds, batch_size):
     """
     Function to build a data loader for the given data and labels.
 
@@ -152,12 +149,14 @@ def build_loader(X, B, trainval_idx, test_idx, folds=5, batch_size=BATCH_SIZE):
     X_trainval_scaled = apply_scaler(X_tv, *scaler)
     X_test_scaled = apply_scaler(X[test_idx], *scaler)
     # Create the data loaders
-    trainval_loader = to_loader(X_trainval_scaled, B_tv, batch_size=batch_size)
-    test_loader = to_loader(X_test_scaled, B[test_idx], batch_size=batch_size)
+    trainval_loader = to_loader(X_trainval_scaled, B_tv, batch_size=batch_size, shuffle=True, drop_last=True)
+    test_loader = to_loader(X_test_scaled, B[test_idx], batch_size=batch_size, shuffle=False, drop_last=False)
+
+    print(f"Train+Val loader length: {len(trainval_loader.dataset)}, Test loader length: {len(test_loader.dataset)}")
 
     return LoaderSet(folds=fold_loaders, test=test_loader, trainval=trainval_loader, scaler=scaler)
 
-def get_data_loaders(feature_sets: dict, batch_labels=None, batch_size=BATCH_SIZE):
+def get_data_loaders(feature_sets: dict, batch_labels=None, batch_size: int = 32):
     """
     Function to get data loaders for the given feature sets and batch labels.
 
