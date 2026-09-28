@@ -250,10 +250,9 @@ for disease in ['CD', 'UC']:
     make_heatmap(dataset=dataset, disease=disease, seed=seed)
 
 
-
-
-
-
+"""
+Cross-disease Analysis - CD vs UC
+"""
 # cross disease comparison of significant proteins
 overlap_up = set(sig_proteins['CD_up']).intersection(set(sig_proteins['UC_up']))
 overlap_down = set(sig_proteins['CD_down']).intersection(set(sig_proteins['UC_down']))
