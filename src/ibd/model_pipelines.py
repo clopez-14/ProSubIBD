@@ -18,11 +18,11 @@ import numpy as np
 import pandas as pd
 import os
 
+from typing import NamedTuple
+
 BATCH_SIZE = 32
 EPOCHS = 100
 PATIENCE = 10
-
-set_seed()
 
 def make_data_loader(dataset: TensorDataset, batch_size: int, shuffle: bool = True, drop_last: bool = True):
     """
@@ -33,158 +33,176 @@ def make_data_loader(dataset: TensorDataset, batch_size: int, shuffle: bool = Tr
     return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, 
                       drop_last=drop_last, generator=generator)
 
-# make data loaders with uncorrected features only for datasets that don't require batch correction
-def data_loaders(features: np.ndarray):
+
+class LoaderSet(NamedTuple):
     """
-    Function to create data loaders for datasets that don't require batch correction.
+    Named tuple to hold data loaders for training, validation, and testing.
+    """
+    folds: list # [(train_loader, val_loader), ...] for cross-validation
+    test: DataLoader # for final testing of model on held-out test set
+    trainval: DataLoader # for final refituning of model on train+val before testing
+    scaler: tuple # (mean, std) of train+val only - for full dataset scaling
+
+def fit_scaler(X, ddof=0):
+    """
+    Function to fit a StandardScaler to the data.
 
     Parameters
     ----------
-        features (np.ndarray):
-            Feature matrix.
+        X (np.ndarray):
+            Input data to fit the scaler
+
+        ddof (int):
+            Delta Degrees of Freedom for standard deviation calculation. Default is 0
     
     Returns
     -------
-        train_dl (DataLoader):
-            DataLoader for training set.
+        mean (np.ndarray):
+            Mean of the features.
+        std (np.ndarray):
+            Standard deviation of the features
+    
+    """
+    mean, std = X.mean(axis=0), X.std(axis=0, ddof=ddof)
+    return mean, np.where(std == 0, 1, std)  # Avoid division by zero
 
-        val_dl (DataLoader):
-            DataLoader for validation set.
+def apply_scaler(X, mean, std):
+    """
+    Function to apply a fitted StandardScaler to the data.
 
-        test_dl (DataLoader):
-            DataLoader for test set.
+    Parameters
+    ----------
+        X (np.ndarray):
+            Input data to scale.
+        mean (np.ndarray):
+            Mean of the features from the fitted scaler.
+        std (np.ndarray):
+            Standard deviation of the features from the fitted scaler.
+
+    Returns
+    -------
+        X_scaled (np.ndarray):
+            Scaled data.
+    
+    """
+    return (X - mean) / std
+
+def to_loader(X, B, batch_size=BATCH_SIZE, shuffle=True, drop_last=True):
+    """
+    Function to convert numpy arrays to a PyTorch DataLoader.
+
+    Parameters
+    ----------
+        X (np.ndarray):
+            Input data.
+        B (np.ndarray):
+            Input labels.
+
+    Returns
+    -------
+        loader (DataLoader):
+            PyTorch DataLoader.
 
     """
-    X_t = torch.tensor(features, dtype=torch.float32).to(DEVICE)
-    n_samples = X_t.shape[0]
+    ds = TensorDataset(torch.tensor(X, dtype=torch.float32, device=DEVICE), 
+                       torch.tensor(B, dtype=torch.float32, device=DEVICE))
+    
+    return make_data_loader(ds, batch_size=batch_size, shuffle=shuffle, drop_last=drop_last)
 
-    # 20% for testing
-    indices = np.arange(n_samples)
-    trainval_idx, test_idx = train_test_split(indices,
-                                        test_size=0.2,
-                                        random_state=SEED)
+def build_loader(X, B, trainval_idx, test_idx, folds=5, batch_size=BATCH_SIZE):
+    """
+    Function to build a data loader for the given data and labels.
 
-    X_test = X_t[test_idx]
-    X_trainval = X_t[trainval_idx]
+    Parameters
+    ----------
+        X (np.ndarray):
+            Input data.
+        B (np.ndarray):
+            Input labels.
+        trainval_idx (np.ndarray):
+            Indices for the training and validation sets.
+        test_idx (np.ndarray):
+            Indices for the test set.
+        folds (int):
+            Number of cross-validation folds.
+        batch_size (int):
+            Batch size for the data loader.
 
-    kf = KFold(n_splits=5, shuffle=True, random_state=SEED)
+    Returns
+    -------
+        data_loaders (DataLoaders):
+            Named tuple containing the data loaders for each set.
+
+    """
+    # Split the data into training/validation and test sets
+    X_tv, B_tv = X[trainval_idx], B[trainval_idx]
 
     fold_loaders = []
+    for tr, val in folds:
+        scaler = fit_scaler(X_tv[tr])
+        X_tr_scaled = apply_scaler(X_tv[tr], *scaler)
+        X_val_scaled = apply_scaler(X_tv[val], *scaler)
 
-    # set B_t to be a placeholder tensor of zeros since we don't have batch labels for datasets that don't require batch correction
-    B_t = torch.zeros((n_samples, 1)).to(DEVICE)
+        fold_loaders.append((
+            to_loader(X_tr_scaled, B_tv[tr], batch_size=batch_size, shuffle=True, drop_last=True),
+            to_loader(X_val_scaled, B_tv[val], batch_size=batch_size, shuffle=False, drop_last=False),
+        ))
 
-    for fold, (train_idx, val_idx) in enumerate(kf.split(X_trainval)):
-        train_ds = TensorDataset(X_trainval[train_idx], B_t[trainval_idx][train_idx])
-        val_ds = TensorDataset(X_trainval[val_idx], B_t[trainval_idx][val_idx]) 
-        train_dl = make_data_loader(train_ds, batch_size=BATCH_SIZE, shuffle=True, drop_last=True)
-        val_dl = make_data_loader(val_ds, batch_size=BATCH_SIZE, shuffle=False, drop_last=False)
+    scaler = fit_scaler(X_tv)
+    X_trainval_scaled = apply_scaler(X_tv, *scaler)
+    X_test_scaled = apply_scaler(X[test_idx], *scaler)
+    # Create the data loaders
+    trainval_loader = to_loader(X_trainval_scaled, B_tv, batch_size=batch_size)
+    test_loader = to_loader(X_test_scaled, B[test_idx], batch_size=batch_size)
 
-        fold_loaders.append((train_dl, val_dl))
+    return LoaderSet(folds=fold_loaders, test=test_loader, trainval=trainval_loader, scaler=scaler)
 
-    # test loader
-    test_ds = TensorDataset(X_test, B_t[test_idx])
-    test_dl = make_data_loader(test_ds, batch_size=BATCH_SIZE, shuffle=False, drop_last=False)
-
-
-    # trainval loader for refitting the final model
-    trainval_ds = TensorDataset(X_trainval, B_t[trainval_idx])
-    trainval_dl = make_data_loader(trainval_ds, batch_size=BATCH_SIZE, shuffle=True, drop_last=True)
-    return fold_loaders, test_dl, trainval_dl, X_t.shape[1]
-
-def get_data_loaders(batch_corrected_features: np.ndarray,
-                     uncorrected_features: np.ndarray,
-                     batch_labels: np.ndarray,
-                     batch_size: int):
+def get_data_loaders(feature_sets: dict, batch_labels=None, batch_size=BATCH_SIZE):
     """
-    Function to create data loaders for AE models.
+    Function to get data loaders for the given feature sets and batch labels.
 
-    All AE models except BatchVAE will use batch-corrected features, while BatchVAE will use uncorrected features and batch labels.
+    Parameters
+    ----------
+        feature_sets (dict):
+            Dictionary containing the feature sets.
+        batch_labels (np.ndarray):
+            Batch labels corresponding to the samples.
+
+
     """
-    # for batch vae
-    if batch_labels is not None:
-        n_batches = len(np.unique(batch_labels))
-        B_t = torch.FloatTensor(
-            np.eye(n_batches)[batch_labels]
-        ).to(DEVICE)
+
+    n_samples = len(next(iter(feature_sets.values())))
+
+    assert all(len(v) == n_samples for v in feature_sets.values()), "All feature sets must have the same number of samples."
+
+    if batch_labels is None:
+        n_batches, B = 1, np.zeros((n_samples,1), dtype=np.float32) # placeholder for batch labels
+
     else:
-        print(f"Batch labels are None")
-        n_batches = None
-        B_t = None
+        n_batches = len(np.unique(batch_labels))
+        batch_labels = np.asarray(batch_labels)
 
-    X_t = torch.tensor(batch_corrected_features, dtype=torch.float32).to(DEVICE)
-    UX_t = torch.tensor(uncorrected_features, dtype=torch.float32).to(DEVICE)
-    empty_tensor = torch.empty(0).to(DEVICE)
+        B = np.eye(n_batches, dtype=np.float32)[batch_labels]
 
-    n_samples = X_t.shape[0]
+    # one split, shared by every feature set
+    trainval_idx, test_idx = train_test_split(np.arange(n_samples), test_size=0.2, 
+                                              random_state=SEED, stratify=batch_labels)
 
-    # 20% for testing
-    indices = np.arange(n_samples)
-    trainval_idx, test_idx = train_test_split(indices,
-                                        test_size=0.2,
-                                        random_state=SEED,
-                                        stratify=batch_labels)
+    splitter = (KFold if batch_labels is None else StratifiedKFold)(n_splits=5, shuffle=True, random_state=SEED)
+    strat_key = None if batch_labels is None else batch_labels[trainval_idx]
 
-    X_test, UX_test, B_test = X_t[test_idx], UX_t[test_idx], B_t[test_idx]
+    folds = list(splitter.split(trainval_idx, strat_key))
 
-    X_trainval, UX_trainval, B_trainval = X_t[trainval_idx], UX_t[trainval_idx], B_t[trainval_idx]
-    strat_key_trainval = batch_labels[trainval_idx]
+    loaders = {
+        name: build_loader(np.asarray(X, dtype=np.float32), B, trainval_idx, test_idx, folds=folds, batch_size=batch_size)
+        for name, X in feature_sets.items()
+    }
 
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED) # since we are stratifying by batch labels, we can use StratifiedKFold to ensure that each fold has a similar distribution of batches
+    in_dims = set(X.shape[1] for X in feature_sets.values())
 
-    bc_fold_loaders = [] # batch-corrected fold loaders
-    u_fold_loaders = [] # uncorrected fold loaders
-    for fold, (train_idx, val_idx) in enumerate(skf.split(X_trainval, strat_key_trainval)): 
-        bc_train_ds = TensorDataset(X_trainval[train_idx], B_trainval[train_idx])
-        bc_val_ds = TensorDataset(X_trainval[val_idx], B_trainval[val_idx]) 
-        train_dl = make_data_loader(bc_train_ds, batch_size=batch_size, shuffle=True, drop_last=True)
-        val_dl = make_data_loader(bc_val_ds, batch_size=batch_size, shuffle=False, drop_last=False)
+    assert len(in_dims) == 1, "All feature sets must have the same number of features."
 
-        u_train_ds = TensorDataset(UX_trainval[train_idx], B_trainval[train_idx])
-        u_val_ds = TensorDataset(UX_trainval[val_idx], B_trainval[val_idx])
-        u_train_dl = make_data_loader(u_train_ds, batch_size=batch_size, shuffle=True, drop_last=True)
-        u_val_dl = make_data_loader(u_val_ds, batch_size=batch_size, shuffle=False, drop_last=False)
-
-
-        bc_fold_loaders.append((train_dl, val_dl))
-        u_fold_loaders.append((u_train_dl, u_val_dl))
-
-    # test loaders
-    bc_test_ds = TensorDataset(X_test, B_test) # batch info not needed for batch-corrected data
-    bc_test_dl = make_data_loader(bc_test_ds, batch_size=batch_size, shuffle=False, drop_last=False)
-
-    u_test_ds = TensorDataset(UX_test, B_test) # batch info not needed for uncorrected data
-    u_test_dl = make_data_loader(u_test_ds, batch_size=batch_size, shuffle=False, drop_last=False)
-
-    # for refitting the final model, use the entire trainval set
-    bc_trainval_ds = TensorDataset(X_trainval, B_trainval) # batch info not needed for batch-corrected data
-    bc_trainval_dl = make_data_loader(bc_trainval_ds, batch_size=batch_size, shuffle=True, drop_last=True)
-
-    u_trainval_ds = TensorDataset(UX_trainval, B_trainval)
-    u_trainval_dl = make_data_loader(u_trainval_ds, batch_size=batch_size, shuffle=True, drop_last=True)
-
-    in_dim = X_t.shape[1]
-
-    print(f"Batch-corrected features shape: {batch_corrected_features.shape}")
-    print(f"Uncorrected features shape: {uncorrected_features.shape}")
-    print(f"Number of unique batches: {n_batches}")
-    print(f"Input dimension: {in_dim}")
-    print(f"Batch size (for tuning): {batch_size}")
-    print(f"Number of samples: {n_samples}")
-    print(f"Train+Val samples: {len(trainval_idx)}")
-    print(f"Test samples: {len(test_idx)}")
-
-    # with open(os.path.join(results_dir, "INFO.txt"), "a") as f:
-    #     f.write(f"Batch-corrected features shape: {batch_corrected_features.shape}\n")
-    #     f.write(f"Uncorrected features shape: {uncorrected_features.shape}\n")
-    #     f.write(f"Number of unique batches: {n_batches}\n")
-    #     f.write(f"Input dimension: {in_dim}\n")
-    #     f.write(f"Batch size (for tuning): {batch_size}\n")
-    #     f.write(f"Number of samples: {n_samples}\n")
-    #     f.write(f"Train+Val samples: {len(trainval_idx)}\n")
-    #     f.write(f"Test samples: {len(test_idx)}\n")
-
-    return (bc_fold_loaders, bc_test_dl, bc_trainval_dl), (u_fold_loaders, u_test_dl, u_trainval_dl), n_batches, in_dim
+    return loaders, n_batches, in_dims.pop()
 
 
 def batch_leaking_test(z_np: np.ndarray, batch_labels: np.ndarray):
