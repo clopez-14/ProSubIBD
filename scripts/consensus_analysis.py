@@ -28,7 +28,7 @@ set_style()
 print(f"Project root: {PROJECT_ROOT}")
 
 seed = 42
-dataset = 'ukb'  # or 'ukb'
+dataset = 'ibdome'  # or 'ukb'
 
 print(f"Seed: {seed}")
 
@@ -95,7 +95,7 @@ for disease in ['CD', 'UC']:
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
     plt.close(fig)
 
-    exit(0)  # Exit after plotting UMAPs for testing purposes
+    # exit(0)  # Exit after plotting UMAPs for testing purposes
 
     # limma results
     limma_path = os.path.join(results_path, "r_results/full_limma.csv")
@@ -280,7 +280,7 @@ v = venn2([set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], set_labels=(
 label_venn_regions(v, [set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], ['10', '01', '11'], font_size=8)
 plt.title('Overlap of Upregulated Proteins between CD and UC', fontsize=16, fontweight='bold')
 plt.tight_layout()
-fig_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"overlap_upregulated_proteins_venn.png")
+fig_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"overlap_upregulated_proteins_venn.png")
 plt.savefig(fig_path, dpi=300, bbox_inches='tight')
 plt.close()
 

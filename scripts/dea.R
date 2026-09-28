@@ -78,7 +78,7 @@ ibdome_metadata <- ibdome_metadata %>%
 # Extract labels
 # dir name is outputs/model_results/seed_<seed>/ibdome_<disease>
 dir_name <- file.path(
-  "outputs", "model_results", paste0("seed_", seed),
+  "outputs", "model_results", paste0("seed_", seed), paste0(dataset),
   paste0("ibdome_", disease)
 )
 

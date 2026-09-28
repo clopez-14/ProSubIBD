@@ -3,7 +3,7 @@ from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
 from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data, save_graph
 
-from ibd.model_pipelines import batch_leaking_test, data_loaders
+from ibd.model_pipelines import batch_leaking_test, fit_scaler, apply_scaler
 
 from ibd.interpretability import compute_ig_attributions_gnn, compute_ig_contributions
 from ibd.training import (refit_final_model, run_epoch, get_latent_space,
@@ -44,12 +44,14 @@ BATCH_SIZE = 32
 EPOCHS = 100
 PATIENCE = 10
 
+AE_MODELS = ['AE', 'DAE', 'BetaVAE', 'BatchVAE']
+GNN_MODELS = ['VGAE', 'ARVGA']
 
 # CLI arguments
 def parse_args():
     parser = argparse.ArgumentParser(description="Train models on specified dataset and obtain clustering results")
 
-    parser.add_argument("--dataset", type=str, default="ukb", 
+    parser.add_argument("--dataset", type=str, default="ibdome", 
                         choices=["ibdome", "ukb"],
                         help="Dataset to use")
     return parser.parse_args()
@@ -74,58 +76,59 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     labels_df = pd.DataFrame({f"{id_col}": ids})
 
     if dataset == "ibdome":
-        all_models = ['AE', 'DAE', 'BetaVAE', 'BatchVAE', 'VGAE', 'ARVGA']
-        gnn_models = {'VGAE', 'ARVGA', 'DAEGC'}.union({'vgae', 'arvga', 'daegc'})
-        ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE', 'BatchVAE'}.union({'ae', 'dae', 'vae', 'betavae', 'batchvae'})
-        bc_loaders, u_loaders, n_batches, in_dim = get_data_loaders(
-                            batch_corrected_features=corrected_features,
-                            uncorrected_features=uncorrected_features,
-                            batch_labels=batch_labels,
-                            batch_size=BATCH_SIZE
-                        )
-        # batch-corrected loaders for AE models, uncorrected loaders for BatchVAE
-        bc_fold_loaders, bc_test_dl, bc_trainval_dl = bc_loaders
-        u_fold_loaders, u_test_dl, u_trainval_dl = u_loaders
+        dataset_dict = {
+            'bc': corrected_features,
+            'u': uncorrected_features}
     
-        ae_model_loaders = {
-            'AE': (bc_fold_loaders, bc_trainval_dl),
-            'DAE': (bc_fold_loaders, bc_trainval_dl),
-            'VAE': (bc_fold_loaders, bc_trainval_dl),
-            'BetaVAE': (bc_fold_loaders, bc_trainval_dl),
-            'BatchVAE': (u_fold_loaders, u_trainval_dl)
+        loaders, n_batches, in_dim = get_data_loaders(dataset_dict, 
+                                                        batch_labels, # np.zeros if none
+                                                        batch_size=BATCH_SIZE)
+    
+        bc_fold_loaders, bc_test_dl, bc_trainval_dl, bc_scaler = loaders['bc']
+        u_fold_loaders, u_test_dl, u_trainval_dl, u_scaler = loaders['u']
+
+        views = {
+            'bc': (corrected_features, *loaders['bc']),
+            'u': (uncorrected_features, *loaders['u'])
+        }
+
+        model_view = {
+            'AE': 'bc', 'DAE': 'bc', 'BetaVAE': 'bc', 
+            'BatchVAE': 'u',
         }
     
 
     elif dataset == "ukb": # no need for batch-corrected models for UKB, as we don't have ComBat-corrected 
-        all_models = ['AE', 'DAE', 'BetaVAE', 'VGAE', 'ARVGA']
-        gnn_models = {'VGAE', 'ARVGA'}.union({'vgae', 'arvga'})
-        ae_models = {'AE', 'DAE', 'VAE', 'BetaVAE'}.union({'ae', 'dae', 'vae', 'betavae'})
+        dataset_dict = {
+            'u': uncorrected_features}
 
-        fold_loaders, test_dl, trainval_dl, in_dim = data_loaders(
-            features=uncorrected_features
-        )
+        loaders, _, in_dim = get_data_loaders(dataset_dict, None, batch_size=BATCH_SIZE)
+        fold_loaders, test_dl, trainval_dl, scaler = loaders['u']
 
-        ae_model_loaders = {
-            'AE': (fold_loaders, trainval_dl),
-            'DAE': (fold_loaders, trainval_dl),
-            'VAE': (fold_loaders, trainval_dl),
-            'BetaVAE': (fold_loaders, trainval_dl)
-        }
-        n_batches = 0
+        views = {'u': (uncorrected_features, *loaders['u'])}
+        model_view = {m: 'u' for m in ['AE', 'DAE', 'BetaVAE']}
+
+    print(f"in_dim: {in_dim}, n_batches: {n_batches}")
 
 
     # gnn data preparation
     k = 5
-    knn_metric = 'cosine'
+    knn_metric = 'pearson' # or cosine
     normalise = False
     self_loops = False
-    adj = create_graph(data=corrected_features, k=k, metric=knn_metric, normalise=normalise, self_loops=self_loops)
+
+    feat_np = np.asarray(corrected_features, dtype=np.float32)
+    gnn_sacler = fit_scaler(feat_np)
+    gnn_features = apply_scaler(feat_np, *gnn_sacler)
+    adj = create_graph(data=gnn_features, k=k, metric=knn_metric, normalise=normalise, self_loops=self_loops)
     print(f"Graph adjacency matrix shape: {adj.shape}")
 
-    pyg_data = to_pyg_data(adj, features=corrected_features)
+    pyg_data = to_pyg_data(adj, features=gnn_features)
     print(f"PyG data shape: {pyg_data.size}")
 
-    save_graph(adj, pyg_data, subject_ids=ids, feature_source="combat",
+    feature_source = "combat" if dataset == "ibdome" else "uncorrected"
+
+    save_graph(adj, pyg_data, subject_ids=ids, feature_source=feature_source,
                save_dir=out_dir)
 
     transform = RandomLinkSplit(num_val=0,
@@ -140,17 +143,13 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                                             n_folds=5,
                                             show_info=False)
 
-
+    all_models = list(model_view.keys()) + GNN_MODELS
     for model in all_models:
         print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
-        if model in ae_models:
+        if model in AE_MODELS:
             
-            fold_loaders, trainval_dl = ae_model_loaders[model]
-            if dataset == "ibdome":
-                test_dl = bc_test_dl if model != 'BatchVAE' else u_test_dl
-            else:
-                test_dl = test_dl
-
+            features, fold_loaders, test_dl, trainval_dl, scaler = views[model_view[model]]
+            print(f"Features shape: {features.shape}")
             if model == 'BatchVAE':
                 print(f"Using uncorrected data for {model} model.")
             else:
@@ -226,16 +225,16 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
             elif model == 'BatchVAE':
                 print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f} | MMD: {test_mmd_loss:.4f}")
 
-            if model == 'BatchVAE':
-                X_t = torch.tensor(uncorrected_features, dtype=torch.float32).to(DEVICE)
-                B_t = torch.FloatTensor(np.eye(n_batches)[batch_labels]).to(DEVICE)
-            else:
-                X_t = torch.tensor(corrected_features, dtype=torch.float32).to(DEVICE)
-                B_t = None
+            X_t = np.asarray(features, dtype=np.float32)
+            X_t = apply_scaler(X_t, *scaler)  # apply the same scaler used for training
+            X_t = torch.tensor(X_t, dtype=torch.float32).to(DEVICE)
+
+            B_t = torch.FloatTensor(
+                np.eye(n_batches, dtype=np.float32)[batch_labels]).to(DEVICE) if model == 'BatchVAE' else None
 
             z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
 
-        elif model in gnn_models:
+        elif model in GNN_MODELS:
             if use_saved_models:
                 parameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
                 if not os.path.exists(parameters_path):
@@ -347,14 +346,14 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         # compute ig attributions for feature importance
         if compute_ig:
             print(f"Computing IG attributions for {model}...")
-            if model in ae_models:
+            if model in AE_MODELS:
                 attr_df = compute_ig_contributions(best_model,
                                                     model,
                                                     X_t, 
                                                     B_t, 
                                                     n_steps=50, # 100 causes warning
                                                     protein_names=proteins)
-            elif model in gnn_models:
+            elif model in GNN_MODELS:
                 attr_df = compute_ig_attributions_gnn(model=best_model,
                                                         X_t=pyg_data.x,
                                                         edge_index=pyg_data.edge_index,
@@ -535,35 +534,46 @@ def main():
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
     # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99]
-    seeds = seeds + [
-             100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
-             1234, 2345, 3456, 4567, 5678, 6789, 7890, 8901, 9012, 1010,
-             1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999, 10000,
-             12345, 23456, 34567, 45678, 56789, 67890, 78901, 89012, 90123, 10101,
-             11111, 22222, 33333, 44444, 55555, 66666, 77777, 88888, 99999, 100000,
-             123456, 234567, 345678, 456789, 567890, 678901, 789012, 890123, 901234, 101010,
-             111111, 222222, 333333, 444444, 555555, 666666, 777777, 888888, 999999, 1000000,
-             1234567, 2345678, 3456789, 4567890, 5678901, 6789012, 7890123, 8901234, 9012345, 1010101,
-             1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
+    n_seeds = 10 # 1, 5, 10, 100
 
-    # seeds = [42, 123] # for testing purposes, can be changed back to the full list of seeds
-    seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99] # 10 seeds
+
+    if n_seeds == 1:
+        seeds = [42] # for testing purposes, can be changed back to the full list of seeds
+    elif n_seeds == 5:
+        seeds = [1, 42, 20, 30, 50]
+    elif n_seeds == 10:
+        seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99]
+    elif n_seeds == 100:
+        seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99,
+                100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
+                1234, 2345, 3456, 4567, 5678, 6789, 7890, 8901, 9012, 1010,
+                1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999, 10000,
+                12345, 23456, 34567, 45678, 56789, 67890, 78901, 89012, 90123, 10101,
+                11111, 22222, 33333, 44444, 55555, 66666, 77777, 88888, 99999, 100000,
+                123456, 234567, 345678, 456789, 567890, 678901, 789012, 890123, 901234, 101010,
+                111111, 222222, 333333, 444444, 555555, 666666, 777777, 888888, 999999, 1000000,
+                1234567, 2345678, 3456789, 4567890, 5678901, 6789012, 7890123, 8901234, 9012345, 1010101,
+                1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
+
 
     for disease in ['CD', 'UC']:
         runs = []
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
-            if seed != 42:
+            if seed == 42:
                 dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             else:
-                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
+                if len(seeds) > 5:
+                    # overwriting same directory for all other seeds
+                    dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"last_seed", f"{dataset}", f"{dataset}_{disease}")
+                else:
+                    dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             os.makedirs(dir, exist_ok=True)
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
             run_dea = True if seed == 42 else False  # only run DEA for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
                                            use_saved_models=True, compute_ig=False,
-                                           run_dea=False)
+                                           run_dea=run_dea)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
