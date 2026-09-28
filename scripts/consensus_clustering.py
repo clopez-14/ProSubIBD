@@ -84,8 +84,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                                                         batch_labels, # np.zeros if none
                                                         batch_size=BATCH_SIZE)
     
-        bc_fold_loaders, bc_test_dl, bc_trainval_dl, bc_scaler = loaders['bc']
-        u_fold_loaders, u_test_dl, u_trainval_dl, u_scaler = loaders['u']
+        # bc_fold_loaders, bc_test_dl, bc_trainval_dl, bc_scaler = loaders['bc']
+        # u_fold_loaders, u_test_dl, u_trainval_dl, u_scaler = loaders['u']
 
         views = {
             'bc': (corrected_features, *loaders['bc']),
@@ -118,8 +118,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     self_loops = False
 
     feat_np = np.asarray(corrected_features, dtype=np.float32)
-    gnn_sacler = fit_scaler(feat_np)
-    gnn_features = apply_scaler(feat_np, *gnn_sacler)
+    gnn_scaler = fit_scaler(feat_np)
+    gnn_features = apply_scaler(feat_np, *gnn_scaler)
     adj = create_graph(data=gnn_features, k=k, metric=knn_metric, normalise=normalise, self_loops=self_loops)
     print(f"Graph adjacency matrix shape: {adj.shape}")
 
@@ -154,7 +154,6 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                 print(f"Using uncorrected data for {model} model.")
             else:
                 print(f"Using batch-corrected (ComBat) data for {model} model.")
-
             
 
             if use_saved_models:
@@ -219,7 +218,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
             if model in ['AE', 'DAE']:
                 print(f"Test (Reconstruction) Loss: {total_test_loss:.4f}")
 
-            elif model in ['VAE', 'BetaVAE']:
+            elif model in ['BetaVAE']:
                 print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f}")
 
             elif model == 'BatchVAE':
@@ -408,10 +407,6 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     labels_df['consensus_labels'] = consensus_labels
 
-
-
-
-
     labels_df.to_csv(label_path, index=False)
     consensus_info_df.to_csv(os.path.join(out_dir, "consensus_info.csv"), index=False)
     np.save(os.path.join(out_dir, "coassociation_matrix.npy"), coassociation_matrix)
@@ -522,6 +517,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         'model_labels_df': labels_df
     }
 
+    return {}
+
 def main():
 
     args = parse_args()
@@ -534,7 +531,7 @@ def main():
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
     # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    n_seeds = 10 # 1, 5, 10, 100
+    n_seeds = 1 # 1, 5, 10, 100
 
 
     if n_seeds == 1:
@@ -572,7 +569,7 @@ def main():
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
             run_dea = True if seed == 42 else False  # only run DEA for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
-                                           use_saved_models=True, compute_ig=False,
+                                           use_saved_models=False, compute_ig=False,
                                            run_dea=run_dea)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
