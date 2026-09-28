@@ -70,10 +70,10 @@ def prepare_data(dataset: str, disease: str):
     tuple: A tuple containing the ComBat-corrected features, Uncorrected features, list of protein names, batch labels
     """
     if dataset == 'ibdome':
-        data_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed"
+        data_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed_v2" / f"{disease.upper()}"
 
     elif dataset == 'ukb':
-        data_dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed"
+        data_dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed_v2" / f"{disease.upper()}"
 
     else:
         raise ValueError("Invalid dataset. Choices: 'ibdome' or 'ukb'.")
@@ -83,8 +83,8 @@ def prepare_data(dataset: str, disease: str):
     if dataset == 'ibdome':
         combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
     else:
-        combat_df = pd.read_csv(data_dir / "inverse_normal_transformed.csv")  # For UKB, we don't have ComBat-corrected data, so we use uncorrected data as a placeholder
-    uncorrected_df = pd.read_csv(data_dir / "inverse_normal_transformed.csv")
+        combat_df = pd.read_csv(data_dir / "pre_combat.csv")  # For UKB, we don't have ComBat-corrected data, so we use uncorrected data as a placeholder
+    uncorrected_df = pd.read_csv(data_dir / "pre_combat.csv")
 
     # check columns are the same
     if not combat_df.columns.equals(uncorrected_df.columns):
