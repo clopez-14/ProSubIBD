@@ -199,7 +199,7 @@ def run_gsea(dataset: str,
     """
     
     print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
-    dir = str(PROJECT_ROOT) + f"/outputs/model_results/seed_{seed}/{dataset}_{disease}/"
+    dir = str(PROJECT_ROOT) + f"/outputs/model_results/seed_{seed}/{dataset}/{dataset}_{disease}/"
     file_path = f"r_results/full_limma.csv"
     file_path = os.path.join(dir, file_path)
     print(f"Loading limma results for {dataset} {disease} from {file_path}")
@@ -576,7 +576,7 @@ def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05)
     fig, axes = plt.subplots(1, len(disease_list), figsize=(10 * len(disease_list), 8))
 
     for i, disease in enumerate(disease_list):
-        result_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}"
+        result_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}"
         limma_path = result_dir / "r_results" / "full_limma.csv"
         print(f"Loading limma results for {dataset} {disease} from {limma_path}")
         limma_results = pd.read_csv(limma_path)
@@ -589,7 +589,7 @@ def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05)
     fig.suptitle(f"{dataset_map[dataset]} - Volcano Plots", fontsize=24, fontweight='bold')
     plt.tight_layout()
     
-    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
+    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}")
     os.makedirs(fig_dir, exist_ok=True)
     fig_path = os.path.join(fig_dir, f"volcano_panel.png")
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
@@ -629,7 +629,7 @@ def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
     fig.suptitle(f"{dataset_map[dataset]} - GSEA Dot Plots", fontsize=24, fontweight='bold')
     plt.tight_layout()
     
-    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
+    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}")
     os.makedirs(fig_dir, exist_ok=True)
     fig_path = os.path.join(fig_dir, f"gsea_dot_panel.png")
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
@@ -878,7 +878,8 @@ def plot_ppi_network(edges_dict,
 
 
 def make_hallmark_plot(dataset, disease, seed):
-    ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}" / "ora_results"
+    ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" \
+        / f"{dataset}_{disease}" / "ora_results"
 
     path = os.path.join(ora_dir, "ora_significant_results.csv")
 
@@ -947,7 +948,7 @@ def make_hallmark_plot(dataset, disease, seed):
         loc='left', pad=10)
 
     plt.tight_layout()
-    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}' / 'figures'
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
     fname = (f'{figures_dir}/'
                 f'hallmark_{disease}.png')
     plt.savefig(fname, dpi=200,
@@ -964,7 +965,7 @@ def make_hallmark_panel(dataset, seed):
     fig.patch.set_facecolor('white')
 
     for ax, disease in zip(axes, ['CD', 'UC']):
-        ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}" / "ora_results"
+        ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}" / "ora_results"
         path = os.path.join(ora_dir, "ora_significant_results.csv")
 
         sig_df = pd.read_csv(path)
@@ -1025,7 +1026,7 @@ def make_hallmark_panel(dataset, seed):
             loc='left', pad=10)
 
     plt.tight_layout()
-    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}'
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f"{dataset}"
     fname = (f'{figures_dir}/'
                 f'hallmark_panel.png')
     plt.savefig(fname, dpi=200,
@@ -1043,7 +1044,7 @@ def make_hallmark_panel_v2(dataset, seed):
 
     dfs = {}
     for disease in ['CD', 'UC']:
-        ora_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}' / 'ora_results'
+        ora_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'ora_results'
         path = f'{ora_dir}/ora_significant_results.csv'
 
         full_df = pd.read_csv(path)
@@ -1098,7 +1099,7 @@ def make_hallmark_panel_v2(dataset, seed):
                  fontweight='700', loc='left', pad=10)
 
     plt.tight_layout()
-    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}'
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}'
     fname = f'{figures_dir}/hallmark_panelv2.png'
     plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
     plt.close()
@@ -1265,7 +1266,7 @@ def make_heatmap(dataset, disease, seed):
         fontsize=13, fontweight='900',
         y=1.01)
     plt.tight_layout()
-    dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}' / 'figures'
+    dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
     fname = f'{dir}/heatmap_{disease}.png'
     plt.savefig(fname, dpi=200,
                     bbox_inches='tight',
