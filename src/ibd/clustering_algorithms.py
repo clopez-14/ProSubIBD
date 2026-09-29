@@ -537,6 +537,7 @@ def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
     """
 
     distance_matrix = 1 - coassociation_matrix
+    distance_matrix = np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
     k_from_merge_gap, Z = largest_merge_gap_k(distance_matrix, max_k=max(k_range))
 
     sc_scores = {}
