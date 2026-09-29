@@ -18,7 +18,11 @@ seed <- command_args[3]
 
 # FOR ukb
 if (dataset == "ukb") {
-  metadata <- read.csv("data/ukb/preprocessed/metadata_filtered.csv")
+  metadata_path <- file.path(
+    "data", "ukb", "preprocessed_v2",
+    disease, "metadata_filtered.csv"
+  )
+  metadata <- read.csv(metadata_path)
 } else {
   stop("This script is only configured to run for the UKB dataset.")
 }
@@ -41,7 +45,7 @@ metadata$sex <- as.factor(metadata$sex)
 # Extract labels
 # dir name is outputs/model_results/seed_<seed>/<dataset>/<dataset>_<disease>
 dir_name <- file.path(
-  "outputs", "model_results", paste0("seed_", seed), 
+  "outputs", "model_results", paste0("seed_", seed),
   paste0(dataset),
   paste0(dataset, "_", disease)
 )
@@ -73,7 +77,11 @@ metadata$consensus_label <- factor(metadata$consensus_labels,
 )
 
 # load proteomics data of these patients
-proteomics <- read.csv("data/ukb/preprocessed/not_standardized.csv")
+proteomics_path <- file.path(
+  "data", "ukb", "preprocessed_v2",
+  disease, "combat_corrected.csv"
+)
+proteomics <- read.csv(proteomics_path)
 
 proteomics <- proteomics %>%
   filter(id %in% idx)
