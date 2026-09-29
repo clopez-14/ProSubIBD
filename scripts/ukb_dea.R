@@ -20,7 +20,7 @@ seed <- command_args[3]
 if (dataset == "ukb") {
   metadata_path <- file.path(
     "data", "ukb", "preprocessed_v2",
-    disease, "metadata_filtered.csv"
+    disease, "metadata.csv"
   )
   metadata <- read.csv(metadata_path)
 } else {

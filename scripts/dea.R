@@ -21,7 +21,7 @@ if (dataset == "ibdome") {
   cat("Running DEA for IBDome dataset and disease:", disease, "\n")
   metadata_path <- file.path(
     "data", "ibdome", "preprocessed_v2",
-    disease, "filtered_metadata.csv"
+    disease, "metadata.csv"
   )
   ibdome_metadata <- read.csv(metadata_path)
 } else {
