@@ -583,6 +583,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     print(f"Shape of coassociation matrix {coassociation_matrix.shape}")
 
     distance_matrix = 1 - coassociation_matrix
+    distance_matrix = np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
 
     k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K))
 
