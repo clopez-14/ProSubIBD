@@ -101,11 +101,14 @@ for disease in ['CD', 'UC']:
     limma_path = os.path.join(results_path, "r_results/full_limma.csv")
     limma_results = pd.read_csv(limma_path)
 
-    # volcano plot
-    volcano_plot(limma_results, dataset=dataset, disease=disease,
-                  comparison='C1_vs_C2', log2fc_threshold=log2fc_threshold, alpha=alpha,
-                save_dir=fig_dir)
-    plt.close()
+    comparisons = limma_results['comparison'].unique()
+
+    # volcano plots
+    for comparison in comparisons:
+        volcano_plot(limma_results, dataset=dataset, disease=disease,
+                     comparison=comparison, log2fc_threshold=log2fc_threshold, alpha=alpha,
+                     save_dir=fig_dir)
+        plt.close()
 
     # ora
     c1_up = get_significant_proteins(limma_results, 
@@ -155,36 +158,37 @@ for disease in ['CD', 'UC']:
     
     # gsea
     settings = gsea_settings[['CD', 'UC'].index(disease)]
-    gsea_results = run_gsea(dataset=dataset,
+    for comparison in comparisons:
+        gsea_results = run_gsea(dataset=dataset,
+                                disease=disease,
+                                seed=seed,
+                                comparison=comparison,
+                                min_pathway_size=settings['min_pathway_size'],
+                                max_pathway_size=settings['max_pathway_size'])
+
+
+        gsea_dot_plot(gsea_results, 
+                    comparison=comparison,
+                    threshold=settings['threshold'],
+                    statistic=settings['statistic'],
+                    top_n=10,
+                    title=f"{dataset_map[dataset]} - {disease} GSEA Dot Plot",
+                    dataset=dataset,
+                    disease=disease,
+                    save_dir = fig_dir)
+        plt.close()
+
+        # hub proteins from gsea pathways
+        plot_hub_proteins(gsea_results,
+                        direction='up',
+                        threshold=settings['threshold'],
+                        statistic=settings['statistic'],
+                        top_n=5,
+                        title=f"Hub Proteins for C1 pathways in IBDome {disease}",
+                        dataset=dataset,
                             disease=disease,
-                            seed=seed,
-                            comparison='C1_vs_C2',
-                            min_pathway_size=settings['min_pathway_size'],
-                            max_pathway_size=settings['max_pathway_size'])
-
-
-    gsea_dot_plot(gsea_results, 
-                  comparison='C1_vs_C2',
-                  threshold=settings['threshold'],
-                statistic=settings['statistic'],
-                top_n=10,
-                title=f"{dataset_map[dataset]} - {disease} GSEA Dot Plot",
-                dataset=dataset,
-                disease=disease,
-                save_dir = fig_dir)
-    plt.close()
-
-    # hub proteins from gsea pathways
-    plot_hub_proteins(gsea_results,
-                      direction='up',
-                      threshold=settings['threshold'],
-                      statistic=settings['statistic'],
-                      top_n=5,
-                      title=f"Hub Proteins for C1 pathways in IBDome {disease}",
-                      dataset=dataset,
-                        disease=disease,
-                        save_dir=fig_dir)
-    plt.close()
+                            save_dir=fig_dir)
+        plt.close()
 
     # ppi network using STRING database
     ppi_dir = os.path.join(results_path, "ppi_networks")
