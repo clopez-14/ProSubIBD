@@ -90,7 +90,9 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     }
 
     comparison_map = {
-        'C1_vs_C2': 'C1 vs C2'
+        'C1_vs_C2': 'C1 vs C2',
+        'C1_vs_C3': 'C1 vs C3',
+        'C2_vs_C3': 'C2 vs C3'
     }
 
     dataset_map = {
@@ -119,9 +121,15 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     # label top n significant up and down
     top_n = 5
     for direction in ['up', 'down']:
-        top_subset = (subset[subset['regulation'] == direction]
-                      .sort_values(by='logFC', ascending=False)
-                      .head(top_n))
+        if direction == 'up':
+            top_subset = (subset[subset['regulation'] == direction]
+                          .sort_values(by='logFC', ascending=False)
+                          .head(top_n))
+
+        else:
+            top_subset = (subset[subset['regulation'] == direction]
+                          .sort_values(by='logFC', ascending=True)
+                            .head(top_n))
         if not top_subset.empty:
             texts = []
             for _, row in top_subset.iterrows():
@@ -498,7 +506,7 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     return [protein for protein, degree in sorted_degree if protein in largest_cc]
 
 
-def run_ora(significant_proteins: list, label, min_proteins = 5, seed=SEED, out_dir=None):
+def run_ora(significant_proteins: list, label, min_proteins = 2, seed=SEED, out_dir=None):
     """
     Run Over-Representation Analysis (ORA) on the list of significant proteins.
     """
@@ -883,6 +891,10 @@ def make_hallmark_plot(dataset, disease, seed):
 
     path = os.path.join(ora_dir, "ora_significant_results.csv")
 
+    if not os.path.exists(path):
+        print(f"No significant ORA results found for {dataset} {disease}")
+        return
+
     sig_df = pd.read_csv(path)
 
     hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
@@ -968,6 +980,10 @@ def make_hallmark_panel(dataset, seed):
         ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}" / "ora_results"
         path = os.path.join(ora_dir, "ora_significant_results.csv")
 
+        if not os.path.exists(path):
+            print(f"ORA results not found for {dataset} {disease} at {path}")
+            continue
+
         sig_df = pd.read_csv(path)
         hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
         hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
@@ -1046,6 +1062,11 @@ def make_hallmark_panel_v2(dataset, seed):
     for disease in ['CD', 'UC']:
         ora_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'ora_results'
         path = f'{ora_dir}/ora_significant_results.csv'
+
+        if not os.path.exists(path):
+            print(f"ORA results not found for {dataset} {disease} at {path}")
+            dfs[disease] = pd.DataFrame(columns=['Term', 'log_fdr'])
+            continue
 
         full_df = pd.read_csv(path)
         hallmark_df = full_df[full_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
