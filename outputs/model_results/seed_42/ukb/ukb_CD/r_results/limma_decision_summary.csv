@@ -1,10 +1,10 @@
 "","Var1","Var2","Freq"
 "1","Down","C1_vs_C2",15
-"2","NotSig","C1_vs_C2",33
+"2","NotSig","C1_vs_C2",30
 "3","Up","C1_vs_C2",10
-"4","Down","C1_vs_C3",9
-"5","NotSig","C1_vs_C3",38
+"4","Down","C1_vs_C3",7
+"5","NotSig","C1_vs_C3",37
 "6","Up","C1_vs_C3",11
 "7","Down","C2_vs_C3",7
-"8","NotSig","C2_vs_C3",39
+"8","NotSig","C2_vs_C3",36
 "9","Up","C2_vs_C3",12
