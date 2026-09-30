@@ -474,6 +474,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
 
     distance_matrix = 1 - coassociation_matrix
+    np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
     sc = silhouette_score(distance_matrix, consensus_labels, metric='precomputed')
     chi = calinski_harabasz_score(distance_matrix, consensus_labels)
     dbi = davies_bouldin_score(distance_matrix, consensus_labels)
@@ -560,7 +561,7 @@ def main():
             if seed == 42:
                 dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             else:
-                if len(seeds) > 5:
+                if len(seeds) > 10:
                     # overwriting same directory for all other seeds
                     dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"last_seed", f"{dataset}", f"{dataset}_{disease}")
                 else:
@@ -569,7 +570,7 @@ def main():
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
             run_dea = True if seed == 42 else False  # only run DEA for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
-                                           use_saved_models=False, compute_ig=False,
+                                           use_saved_models=True, compute_ig=False,
                                            run_dea=run_dea)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
