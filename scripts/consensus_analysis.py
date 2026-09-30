@@ -23,6 +23,7 @@ from umap import UMAP
 import networkx as nx
 
 import argparse
+import subprocess
 
 set_style()
 
@@ -60,6 +61,16 @@ def main():
     ]
 
     for disease in ['CD', 'UC']:
+        # perform limma
+        if dataset == 'ukb':
+            r_script = os.path.join(PROJECT_ROOT, "scripts", "ukb_dea.R")
+            subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
+        elif dataset == 'ibdome':
+            r_script = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
+            subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
+
+        print(f"Completed DEA for {dataset} | {disease} with seed {seed}")
+
         print(f"{dataset_map[dataset]} - {disease} Model Results")
 
         results_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}"
@@ -93,7 +104,7 @@ def main():
             latent_space = latent_spaces[z]
             labels = consensus_labels
             # UMAP projection
-            z_umap = UMAP(n_components=2, random_state=SEED, n_jobs=1).fit_transform(latent_space)
+            z_umap = UMAP(n_components=2, random_state=seed, n_jobs=1).fit_transform(latent_space)
             sns.scatterplot(x=z_umap[:, 0], y=z_umap[:, 1], hue=labels.flatten(), palette="Set2", ax=ax[i])
             ax[i].set_title(f"{z.upper()}", fontsize=14, fontweight='bold')
             ax[i].set_xlabel("UMAP 1")
@@ -190,17 +201,18 @@ def main():
                         save_dir = fig_dir)
             plt.close()
 
-            # hub proteins from gsea pathways
-            plot_hub_proteins(gsea_results,
-                            direction='up',
-                            threshold=settings['threshold'],
-                            statistic=settings['statistic'],
-                            top_n=5,
-                            title=f"Hub Proteins for C1 pathways in IBDome {disease}",
-                            dataset=dataset,
-                                disease=disease,
-                                save_dir=fig_dir)
-            plt.close()
+            # # hub proteins from gsea pathways
+            # plot_hub_proteins(gsea_results,
+            #                 direction='up',
+            #                 threshold=settings['threshold'],
+            #                 statistic=settings['statistic'],
+            #                 top_n=5,
+            #                 title=f"Hub Proteins for C1 pathways in IBDome {disease}",
+            #                 dataset=dataset,
+            #                     disease=disease,
+            #                     seed=seed,
+            #                     save_dir=fig_dir)
+            # plt.close()
 
         # ppi network using STRING database
         ppi_dir = os.path.join(results_path, "ppi_networks")
