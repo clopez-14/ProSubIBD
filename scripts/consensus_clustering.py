@@ -63,6 +63,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     ibd.config.SEED = seed
     set_seed(seed)
     print(f"Running pipeline (Consensus Model + DEA) for {dataset} | {disease} with seed {seed}...")
+    print(f"DEVICE: {DEVICE}")
 
     # make dir for hyperparameters
     os.makedirs(os.path.join(out_dir, "hyperparameters"), exist_ok=True)
@@ -107,6 +108,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
         views = {'u': (uncorrected_features, *loaders['u'])}
         model_view = {m: 'u' for m in ['AE', 'DAE', 'BetaVAE']}
+
+        n_batches = 1
 
     print(f"in_dim: {in_dim}, n_batches: {n_batches}")
 
@@ -165,7 +168,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                         fold_loaders=fold_loaders,
                         n_batches=n_batches,
                         input_dim=in_dim,
-                        n_trials=30 if model in ['AE', 'DAE', 'VAE'] else 100,
+                        n_trials=30 if model in ['AE', 'DAE'] else 100,
                         epochs=EPOCHS,
                         patience=PATIENCE,
                         show_info=False
@@ -176,7 +179,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
             else:
                 print(f"Hyperparameter tuning for {model} model...")
                 
-                if model in ['AE', 'DAE', 'VAE']:
+                if model in ['AE', 'DAE']:
                     n_trials = 30
                 elif model in ['BetaVAE', 'BatchVAE']:
                     n_trials = 100
@@ -532,7 +535,7 @@ def main():
     print(f"Running consensus clustering on {dataset.upper()} dataset")
 
     # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    n_seeds = 1 # 1, 5, 10, 100
+    n_seeds = 10 # 1, 5, 10, 100
 
 
     if n_seeds == 1:
