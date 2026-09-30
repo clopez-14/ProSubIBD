@@ -96,7 +96,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     }
 
     dataset_map = {
-        "ukbb": "UK Biobank",
+        "ukb": "UK Biobank",
         "ibdome": "IBDome"
     }
 
@@ -1128,7 +1128,7 @@ def make_hallmark_panel_v2(dataset, seed):
 
 
 def make_heatmap(dataset, disease, seed):
-    limma_path = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}_{disease}" \
+    limma_path = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}"/ f"{dataset}_{disease}" \
         / "r_results" / "full_limma.csv"
 
     limma_df = pd.read_csv(limma_path)
@@ -1155,7 +1155,7 @@ def make_heatmap(dataset, disease, seed):
     
     features = p[p[disease_col]==disease].drop([id_col, disease_col], axis=1).values
 
-    labels_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}_{disease}'
+    labels_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}'
     labels = pd.read_csv(
         f'{labels_dir}/model_labels.csv')
     
