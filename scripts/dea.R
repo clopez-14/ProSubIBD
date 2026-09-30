@@ -117,7 +117,7 @@ proteomics_path <- file.path(
   "data", "ibdome", "preprocessed_v2",
   disease, "combat_corrected.csv"
 )
-ibdome_proteomics <- read.csv(proteomics_path)
+ibdome_proteomics <- read.csv(proteomics_path, check.names = FALSE)
 
 proteomics <- ibdome_proteomics %>%
   filter(subject_id %in% idx)

@@ -79,9 +79,9 @@ metadata$consensus_label <- factor(metadata$consensus_labels,
 # load proteomics data of these patients
 proteomics_path <- file.path(
   "data", "ukb", "preprocessed_v2",
-  disease, "combat_corrected.csv"
+  disease, "pre_combat.csv"
 )
-proteomics <- read.csv(proteomics_path)
+proteomics <- read.csv(proteomics_path, check.names = FALSE)
 
 proteomics <- proteomics %>%
   filter(id %in% idx)
