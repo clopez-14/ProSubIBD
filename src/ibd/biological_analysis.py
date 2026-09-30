@@ -147,7 +147,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
                 
             adjust_text(texts,
                          ax=axes, 
-                         arrowprops=dict(arrowstyle='->', color='black', lw=1),
+                         arrowprops=dict(arrowstyle='-', color='black', lw=1),
                          expand_points=(4, 4), # push labels away from points
                          expand_text=(4, 4), # push labels away from each other
                          fore_points=(0.5, 0.8), # stronger repulsion from points
@@ -389,7 +389,7 @@ def gsea_dot_plot(
                     facecolor='white')
 
 
-def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, title, dataset, disease, save_dir):
+def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, title, dataset, disease, seed,save_dir):
     """
     Construct a co-pathway network from enriched/exploratory pathways found using GSEA results.
 
@@ -451,7 +451,7 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     H = G.subgraph(top_20_hub_proteins).copy() # for plotting only the top 20 hub proteins
 
     # layout
-    pos = nx.spring_layout(H, seed=SEED, k=2.5, iterations=150)
+    pos = nx.spring_layout(H, seed=seed, k=2.5, iterations=150)
 
     # degree-scaled node sizes
     degrees = dict(H.degree())
@@ -506,7 +506,7 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     return [protein for protein, degree in sorted_degree if protein in largest_cc]
 
 
-def run_ora(significant_proteins: list, label, min_proteins = 2, seed=SEED, out_dir=None):
+def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
     """
     Run Over-Representation Analysis (ORA) on the list of significant proteins.
     """
