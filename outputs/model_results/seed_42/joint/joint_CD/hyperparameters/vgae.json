@@ -1,0 +1,19 @@
+{
+    "model": "VGAE",
+    "dataset": "joint",
+    "disease": "CD",
+    "run_seed": 42,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "heads": 2,
+        "dropout": 0.17558500672135763,
+        "lr": 0.008752578106244042,
+        "beta": 0.0010996518735421838,
+        "discriminator_hidden_dim": -1,
+        "disc_lr": -1,
+        "n_disc_steps": -1
+    }
+}
