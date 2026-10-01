@@ -1,0 +1,17 @@
+{
+    "model": "BetaVAE",
+    "dataset": "joint",
+    "disease": "UC",
+    "run_seed": 42,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "dropout": 0.10061341210900605,
+        "lr": 0.0029749911180284028,
+        "beta": 1.5125326020170123e-05,
+        "noise_factor": -1,
+        "mmd_weight": -1
+    }
+}
