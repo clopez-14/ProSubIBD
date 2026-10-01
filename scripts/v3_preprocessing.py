@@ -33,6 +33,8 @@ def main():
 
     # rename ukb id and disease column to match ibdome
     ukb_metadata = ukb_metadata.rename(columns={"id": "subject_id", "diagnosis": "disease"})
+    # convert ukb id to string to match ibdome
+    ukb_metadata["subject_id"] = ukb_metadata["subject_id"].astype(str)
     # ukb 0: female, 1: male
     ukb_metadata["sex"] = ukb_metadata['sex'].map({0: "female", 1: "male"}) # match ibdome sex column
 
@@ -62,8 +64,8 @@ def main():
     print(f"UC samples by dataset:\n{uc_dataset_counts.to_string()}")
 
     DATA_DIR = PROJECT_ROOT / "data" / "ibdome_ukb" 
-    raw_cd_dir = DATA_DIR / "cd" / "raw"
-    raw_uc_dir = DATA_DIR / "uc" / "raw"
+    raw_cd_dir = DATA_DIR / "CD" / "raw"
+    raw_uc_dir = DATA_DIR / "UC" / "raw"
 
     os.makedirs(raw_cd_dir, exist_ok=True)
     os.makedirs(raw_uc_dir, exist_ok=True)
@@ -78,6 +80,7 @@ def main():
     ibdome_proteomics = load_data(source="ibdome", dataset="proteomics", raw=True)
     ukb_proteomics = load_data(source="ukb", dataset="proteomics", raw=True)
     ukb_proteomics = ukb_proteomics.rename(columns={"id": "subject_id"})
+    ukb_proteomics["subject_id"] = ukb_proteomics["subject_id"].astype(str)  # ensure subject_id is string
 
     IBDOME92_TO_HGNC = {
         'IL8': 'CXCL8', 'MCP-1': 'CCL2', 'MCP-2': 'CCL8', 'MCP-3': 'CCL7', 'MCP-4': 'CCL13',
@@ -288,21 +291,22 @@ def main():
         combined_corrected.insert(0, "subject_id", combined["subject_id"].values)
 
         # new processed directory for each disease
-        procesed_dir = DATA_DIR / disease / "processed"
-        os.makedirs(procesed_dir, exist_ok=True)
+        processed_dir = DATA_DIR / f"{disease.upper()}" / "processed"
+        os.makedirs(processed_dir, exist_ok=True)
 
 
-        combined_corrected.to_csv(procesed_dir / "proteomics.csv", index=False)
-        print(f"Saved {disease.upper()} processed proteomics data to {DATA_DIR / disease}")
+        combined_corrected.to_csv(processed_dir / "proteomics.csv", index=False)
+        print(f"Saved {disease.upper()} processed proteomics data to {DATA_DIR / f'{disease.upper()}'}")
         print(f"Shape of {disease.upper()} processed proteomics data: {combined_corrected.shape}")
 
 
         # metadata for processed data
-        disease_metadata = pd.read_csv(DATA_DIR / "ibdome_ukb" / disease / "raw" / "metadata.csv")
+        disease_metadata = pd.read_csv(DATA_DIR / f"{disease.upper()}" / "raw" / "metadata.csv")
+        print(f"Shape of {disease.upper()} raw metadata: {disease_metadata.shape}")
         disease_metadata = disease_metadata[disease_metadata["subject_id"].isin(combined_corrected["subject_id"])].copy()
-        disease_metadata.to_csv(procesed_dir / "metadata.csv", index=False)
+        disease_metadata.to_csv(processed_dir / "metadata.csv", index=False)
         print(f"Shape of {disease.upper()} processed metadata: {disease_metadata.shape}")
-        print(f"Saved {disease.upper()} processed metadata to {DATA_DIR / disease}")
+        print(f"Saved {disease.upper()} processed metadata to {DATA_DIR / f'{disease.upper()}'}")
 
     print(f"Preprocessing completed") 
 
