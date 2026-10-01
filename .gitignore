@@ -18,8 +18,7 @@ data/ibdome/*.pdf
 scripts/__pycache__/*
 outputs/model_results/seed_*/
 !outputs/model_results/seed_42
-data/ukb/raw/
-data/ukb/preprocessed/
+data/ukb/
 sh_scripts/
 slurm_outputs/
 outputs/model_results/last_seed/*
@@ -27,3 +26,4 @@ src/ibd/dec.py
 src/ibd/daegc_phases.py
 src/ibd/modelling.py
 scripts/*.ipynb
+data/ibdome_ukb/
