@@ -494,23 +494,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     with open(os.path.join(out_dir, "consensus_summary.json"), "w") as f:
         json.dump(consensus_summary, f, indent=4, cls=NumpyEncoder)
 
-    # run DEA in R script for this disease 
-    if run_dea:
-        if dataset == 'ibdome':
-            r_script_path = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
-            subprocess.run(["Rscript", r_script_path, dataset, disease, str(seed)], check=True)
-            print(f"DEA completed for {dataset} | {disease}")
-        
-            print(f"Consensus clustering and DEA completed for both diseases in {dataset} dataset.")
-        else:
-            r_script_path = os.path.join(PROJECT_ROOT, "scripts", "ukb_dea.R")
-            subprocess.run(["Rscript", r_script_path, dataset, disease, str(seed)], check=True)
-            print(f"DEA completed for {dataset} | {disease}")
-
-            print(f"Consensus clustering and DEA completed for {dataset} dataset.")
-    else:
-        print(f"Skipping DEA for {dataset} | {disease} as run_dea is set to False.")
-        print(f"Consensus clustering completed for {dataset} | {disease}.")
+    print(f"Consensus clustering completed for {dataset} | {disease}.")
 
     return {
         'consensus_k': consensus_k,
