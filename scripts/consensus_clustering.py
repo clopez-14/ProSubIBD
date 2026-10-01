@@ -23,15 +23,12 @@ from sklearn.metrics import (adjusted_rand_score, normalized_mutual_info_score,
 
 import numpy as np
 import pandas as pd
+from itertools import combinations
 
 import argparse
 from datetime import datetime
 import os
 import json
-import subprocess # to run dea from R scripts
-
-from itertools import combinations
-import sys
 from pathlib import Path
 
 set_seed()
@@ -51,12 +48,17 @@ GNN_MODELS = ['VGAE', 'ARVGA']
 def parse_args():
     parser = argparse.ArgumentParser(description="Train models on specified dataset and obtain clustering results")
 
-    parser.add_argument("--dataset", type=str, default="ibdome", 
-                        choices=["ibdome", "ukb"],
+    parser.add_argument("--dataset", type=str, default="joint", 
+                        choices=["joint", "ibdome", "ukb"],
                         help="Dataset to use")
+
+    parser.add_argument("--n_seeds", type=int, default=1,
+                        choices=[1, 5, 10, 100],
+                        help="Number of random seeds to use")
+    
     return parser.parse_args()
 
-def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False, compute_ig: bool = True, run_dea: bool = True) -> dict:
+def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_saved_models: bool = False, compute_ig: bool = True) -> dict:
     """
     Run the full pipeline for a given dataset.
     """
@@ -68,7 +70,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     # make dir for hyperparameters
     os.makedirs(os.path.join(out_dir, "hyperparameters"), exist_ok=True)
 
-    id_col = "subject_id" if dataset == "ibdome" else "id"
+    id_col = "subject_id" if dataset == "ibdome" or dataset == "joint" else "id"
     
     # extract uncorrected and batch corrected features for the specific disease
     ids, corrected_features, uncorrected_features, proteins, batch_labels = prepare_data(dataset=dataset, disease=disease)
@@ -84,9 +86,6 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         loaders, n_batches, in_dim = get_data_loaders(dataset_dict, 
                                                         batch_labels, # np.zeros if none
                                                         batch_size=BATCH_SIZE)
-    
-        # bc_fold_loaders, bc_test_dl, bc_trainval_dl, bc_scaler = loaders['bc']
-        # u_fold_loaders, u_test_dl, u_trainval_dl, u_scaler = loaders['u']
 
         views = {
             'bc': (corrected_features, *loaders['bc']),
@@ -111,6 +110,20 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
         n_batches = 1
 
+    elif dataset == "joint":
+        dataset_dict = {
+            'bc': corrected_features}
+
+        loaders, _, in_dim = get_data_loaders(dataset_dict, None, batch_size=BATCH_SIZE)
+
+        fold_loaders, test_dl, trainval_dl, scaler = loaders['bc']
+
+        views = {'bc': (corrected_features, *loaders['bc'])}
+        model_view = {m: 'bc' for m in ['AE', 'DAE', 'BetaVAE']} # wont use batchvae for now
+
+        n_batches = 1
+
+
     print(f"in_dim: {in_dim}, n_batches: {n_batches}")
 
 
@@ -129,7 +142,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     pyg_data = to_pyg_data(adj, features=gnn_features)
     print(f"PyG data shape: {pyg_data.size}")
 
-    feature_source = "combat" if dataset == "ibdome" else "uncorrected"
+    feature_source = "combat" if dataset == "ibdome" or dataset == "joint" else "uncorrected"
 
     save_graph(adj, pyg_data, subject_ids=ids, feature_source=feature_source,
                save_dir=out_dir)
@@ -470,6 +483,24 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
         print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
 
+    elif dataset == 'joint':
+        # metadata for disease 
+        metadata_path = os.path.join(PROJECT_ROOT, "data", "ibdome_ukb", disease, "processed", "metadata.csv")
+        metadata_df = pd.read_csv(metadata_path)
+
+        mapping = {
+            "ibdome_berlin": 0,
+            "ibdome_erlangen": 1,
+            "ukb": 2
+        }
+
+        print(f"ARI and NMI between consensus labels and batch labels:")
+        batch_labels = metadata_df['batch'].map(mapping).values
+        ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
+        nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
+        print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
+        print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
+
     else:
         print(f"Skipping batch leaking test for {dataset} - no batch labels available.")
         ari_consensus_batch = -2
@@ -494,7 +525,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     with open(os.path.join(out_dir, "consensus_summary.json"), "w") as f:
         json.dump(consensus_summary, f, indent=4, cls=NumpyEncoder)
 
-    print(f"Consensus clustering completed for {dataset} | {disease}.")
+    print(f"Consensus clustering completed for {dataset} | {disease}. \n\n\n")
 
     return {
         'consensus_k': consensus_k,
@@ -512,14 +543,12 @@ def main():
     args = parse_args()
 
     dataset = args.dataset
+    n_seeds = args.n_seeds
 
-    if dataset not in ['ibdome', 'ukb']:
-        raise ValueError(f"Dataset {dataset} not supported. Please choose from: ibdome")
+    if dataset not in ['ibdome', 'ukb', 'joint']:
+        raise ValueError(f"Dataset {dataset} not supported. Please choose from: ibdome, ukb, joint.")
 
     print(f"Running consensus clustering on {dataset.upper()} dataset")
-
-    # 5-10 seeds for reproducibility, can be adjusted as needed 4 digit seeds for reproducibility, can be adjusted as needed
-    n_seeds = 10 # 1, 5, 10, 100
 
 
     if n_seeds == 1:
@@ -555,10 +584,8 @@ def main():
                     dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             os.makedirs(dir, exist_ok=True)
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
-            run_dea = True if seed == 42 else False  # only run DEA for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
-                                           use_saved_models=True, compute_ig=False,
-                                           run_dea=run_dea)
+                                           use_saved_models=False, compute_ig=False)
             runs.append(run_result)
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
