@@ -954,7 +954,7 @@ def make_hallmark_plot(dataset, disease, seed):
     ax.set_title(
         f'{disease.upper()} C1 — '
         f'Hallmark pathway enrichment\n'
-        f'ORA | {len(hallmark_df)} significant | '
+        f'ORA | {len(hallmark_df)} significant pathways | '
         f'C1 (up-regulated proteins)',
         fontsize=12, fontweight='700',
         loc='left', pad=10)
