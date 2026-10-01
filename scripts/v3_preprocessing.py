@@ -298,9 +298,10 @@ def main():
 
 
         # metadata for processed data
-        disease_metadata = pd.read_csv(DATA_DIR / disease / "raw" / "metadata.csv")
+        disease_metadata = pd.read_csv(DATA_DIR / "ibdome_ukb" / disease / "raw" / "metadata.csv")
         disease_metadata = disease_metadata[disease_metadata["subject_id"].isin(combined_corrected["subject_id"])].copy()
         disease_metadata.to_csv(procesed_dir / "metadata.csv", index=False)
+        print(f"Shape of {disease.upper()} processed metadata: {disease_metadata.shape}")
         print(f"Saved {disease.upper()} processed metadata to {DATA_DIR / disease}")
 
     print(f"Preprocessing completed") 
