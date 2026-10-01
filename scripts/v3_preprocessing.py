@@ -287,7 +287,11 @@ def main():
 
         combined_corrected.insert(0, "subject_id", combined["subject_id"].values)
 
+        # new processed directory for each disease
         procesed_dir = DATA_DIR / disease / "processed"
+        os.makedirs(procesed_dir, exist_ok=True)
+
+
         combined_corrected.to_csv(procesed_dir / "proteomics.csv", index=False)
         print(f"Saved {disease.upper()} processed proteomics data to {DATA_DIR / disease}")
         print(f"Shape of {disease.upper()} processed proteomics data: {combined_corrected.shape}")
@@ -295,7 +299,6 @@ def main():
 
         # metadata for processed data
         disease_metadata = pd.read_csv(DATA_DIR / disease / "raw" / "metadata.csv")
-
         disease_metadata = disease_metadata[disease_metadata["subject_id"].isin(combined_corrected["subject_id"])].copy()
         disease_metadata.to_csv(procesed_dir / "metadata.csv", index=False)
         print(f"Saved {disease.upper()} processed metadata to {DATA_DIR / disease}")
