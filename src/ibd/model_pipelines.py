@@ -1,4 +1,4 @@
-from ibd.config import PROJECT_ROOT, set_seed, DEVICE, SEED
+from ibd.config import DEVICE
 
 import torch
 from torch.utils.data import DataLoader, TensorDataset
@@ -10,22 +10,17 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 
 
-# from ibd.dec import run_dec_ae
-
-from sklearn.metrics import silhouette_score
-
 import numpy as np
-import pandas as pd
-import os
+
 
 from typing import NamedTuple
 
 
-def make_data_loader(dataset: TensorDataset, batch_size: int, shuffle: bool = True, drop_last: bool = True):
+def make_data_loader(dataset: TensorDataset, batch_size: int, shuffle: bool, drop_last: bool, seed: int) -> DataLoader:
     """
     Function to create a data loader for a given dataset.
     """
-    generator = torch.Generator().manual_seed(SEED)
+    generator = torch.Generator().manual_seed(seed)
 
     return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, 
                       drop_last=drop_last, generator=generator)
@@ -156,7 +151,7 @@ def build_loader(X, B, trainval_idx, test_idx, folds, batch_size):
 
     return LoaderSet(folds=fold_loaders, test=test_loader, trainval=trainval_loader, scaler=scaler)
 
-def get_data_loaders(feature_sets: dict, batch_labels=None, batch_size: int = 32):
+def get_data_loaders(feature_sets: dict, batch_labels: np.ndarray, batch_size: int, seed: int):
     """
     Function to get data loaders for the given feature sets and batch labels.
 
@@ -185,9 +180,14 @@ def get_data_loaders(feature_sets: dict, batch_labels=None, batch_size: int = 32
 
     # one split, shared by every feature set
     trainval_idx, test_idx = train_test_split(np.arange(n_samples), test_size=0.2, 
-                                              random_state=SEED, stratify=batch_labels)
+                                              random_state=seed, stratify=batch_labels)
 
-    splitter = (KFold if batch_labels is None else StratifiedKFold)(n_splits=5, shuffle=True, random_state=SEED)
+    if batch_labels is None:
+        print(f"Using KFold - no batch labels provided.")
+    else:
+        print(f"Using StratifiedKFold - batch labels provided with {n_batches} unique batches.")
+
+    splitter = (KFold if batch_labels is None else StratifiedKFold)(n_splits=5, shuffle=True, random_state=seed)
     strat_key = None if batch_labels is None else batch_labels[trainval_idx]
 
     folds = list(splitter.split(trainval_idx, strat_key))
@@ -204,7 +204,7 @@ def get_data_loaders(feature_sets: dict, batch_labels=None, batch_size: int = 32
     return loaders, n_batches, in_dims.pop()
 
 
-def batch_leaking_test(z_np: np.ndarray, batch_labels: np.ndarray):
+def batch_leaking_test(z_np: np.ndarray, batch_labels: np.ndarray, seed: int):
     """
     Function to test if batch information is leaking into the latent space representations.
 
@@ -225,10 +225,10 @@ def batch_leaking_test(z_np: np.ndarray, batch_labels: np.ndarray):
     """
 
     # testing if BATCH can be predicted from z - is batch leaking in latent space?
-    z_train, z_test, b_train, b_test = train_test_split(z_np, batch_labels, test_size=0.2, random_state=SEED, stratify=batch_labels)
+    z_train, z_test, b_train, b_test = train_test_split(z_np, batch_labels, test_size=0.2, random_state=seed, stratify=batch_labels)
 
     print(f"Logistic Regression:")
-    lr = LogisticRegression(max_iter=1000, random_state=SEED)
+    lr = LogisticRegression(max_iter=1000, random_state=seed)
     lr_aucrocs = cross_val_score(lr, z_train, b_train, cv=5, scoring='roc_auc')
     lr_auprs = cross_val_score(lr, z_train, b_train, cv=5, scoring='average_precision')
     print(f"CV-Scores -- AUROC = {np.mean(lr_aucrocs):.4f} +/- {np.std(lr_aucrocs):.4f} | AUPR = {np.mean(lr_auprs):.4f} +/- {np.std(lr_auprs):.4f}")
@@ -242,7 +242,7 @@ def batch_leaking_test(z_np: np.ndarray, batch_labels: np.ndarray):
 
     # Random Forest Classifier
     print(f"Random Forest Classifier:")
-    rf = RandomForestClassifier(n_estimators=100, random_state=SEED)
+    rf = RandomForestClassifier(n_estimators=100, random_state=seed)
     rf_aucrocs = cross_val_score(rf, z_train, b_train, cv=5, scoring='roc_auc') 
     rf_auprs = cross_val_score(rf, z_train, b_train, cv=5, scoring='average_precision')
     print(f"CV-Scores -- AUROC = {np.mean(rf_aucrocs):.4f} +/- {np.std(rf_aucrocs):.4f} | AUPR = {np.mean(rf_auprs):.4f} +/- {np.std(rf_auprs):.4f}")
