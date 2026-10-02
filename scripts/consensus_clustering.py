@@ -191,18 +191,13 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                     best_model_params = load_hyperparameters(parameters_path)
             else:
                 print(f"Hyperparameter tuning for {model} model...")
-                
-                if model in ['AE', 'DAE']:
-                    n_trials = 30
-                elif model in ['BetaVAE', 'BatchVAE']:
-                    n_trials = 100
 
                 best_model_params, best_score = optuna_tuning(
                     model_type=model,
                     fold_loaders=fold_loaders,
                     n_batches=n_batches,
                     input_dim=in_dim,
-                    n_trials=n_trials,
+                    n_trials=30 if model in ['AE', 'DAE'] else 100,
                     epochs=EPOCHS,
                     patience=PATIENCE,
                     show_info=False
