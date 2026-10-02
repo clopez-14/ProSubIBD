@@ -127,7 +127,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         views = {'bc': (corrected_features, *loaders['bc'])}
         model_view = {m: 'bc' for m in ['AE', 'DAE', 'BetaVAE']} # wont use batchvae for now
 
-        n_batches = 1
+        n_batches = len(np.unique(batch_labels))
 
 
     print(f"in_dim: {in_dim}, n_batches: {n_batches}")
