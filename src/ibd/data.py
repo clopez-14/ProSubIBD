@@ -75,28 +75,41 @@ def prepare_data(dataset: str, disease: str):
     elif dataset == 'ukb':
         data_dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed_v2" / f"{disease.upper()}"
 
+    elif dataset == 'joint':
+        data_dir = PROJECT_ROOT / "data" / "ibdome_ukb" / f"{disease.upper()}" / "processed"
+
     else:
-        raise ValueError("Invalid dataset. Choices: 'ibdome' or 'ukb'.")
+        raise ValueError("Invalid dataset. Choices: 'ibdome', 'ukb', or 'joint'.")
 
     print(f"Loading ComBat-corrected and Uncorrected data for {dataset} | {disease}")
 
     if dataset == 'ibdome':
         combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
-    else:
+    elif dataset == 'ukb':
         combat_df = pd.read_csv(data_dir / "pre_combat.csv")  # For UKB, we don't have ComBat-corrected data, so we use uncorrected data as a placeholder
-    uncorrected_df = pd.read_csv(data_dir / "pre_combat.csv")
+    elif dataset == 'joint':
+        combat_df = pd.read_csv(data_dir / "proteomics.csv")  # For joint dataset, we use ComBat-corrected data
+
+
+    if dataset == 'ibdome' or dataset == 'ukb':
+        uncorrected_df = pd.read_csv(data_dir / "pre_combat.csv")
+    elif dataset == 'joint':
+        uncorrected_df = pd.read_csv(data_dir / "proteomics.csv")  # For joint dataset, we use ComBat-corrected data as a placeholder for uncorrected data
 
     # check columns are the same
     if not combat_df.columns.equals(uncorrected_df.columns):
         raise ValueError("Columns of ComBat-corrected and Uncorrected dataframes do not match.")
 
-    metadata_df = load_metadata(dataset)
+    if dataset == 'joint':
+        metadata_df = pd.read_csv(data_dir / "metadata.csv")
+    else:
+        metadata_df = load_metadata(dataset)
 
-    disease_col = 'disease' if dataset == 'ibdome' else 'diagnosis'
+    disease_col = 'disease' if dataset == 'ibdome' or dataset == 'joint' else 'diagnosis'
 
     disease_metadata = metadata_df[metadata_df[disease_col] == disease].copy()
 
-    id_col = 'subject_id' if dataset == 'ibdome' else 'id'
+    id_col = 'subject_id' if dataset == 'ibdome' or dataset == 'joint' else 'id'
 
     uncorrected_df = uncorrected_df[uncorrected_df[id_col].isin(disease_metadata[id_col])].copy()
 
