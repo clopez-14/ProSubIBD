@@ -495,7 +495,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         }
 
         print(f"ARI and NMI between consensus labels and batch labels:")
-        batch_labels = metadata_df['batch'].map(mapping).values
+        batch_labels = metadata_df['dataset'].map(mapping).values
         ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
         nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
         print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
