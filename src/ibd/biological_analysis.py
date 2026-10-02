@@ -1,4 +1,4 @@
-from ibd.config import SEED, set_seed, PROJECT_ROOT
+from ibd.config import set_seed, PROJECT_ROOT
 
 import gseapy as gp
 import pandas as pd
@@ -31,6 +31,12 @@ IBDOME_TO_HGNC = {
 }
 
 PALETTE = {0:'#2E7D5B', 1:'#D97B2E'}
+
+DATASET_MAP = {
+    "ukb": "UK Biobank",
+    "ibdome": "IBDome",
+    "joint": "Joint (IBDome + UK Biobank)"
+}
 
 def format_terms(terms: pd.Series) -> pd.Series:
     """
@@ -93,11 +99,6 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
         'C1_vs_C2': 'C1 vs C2',
         'C1_vs_C3': 'C1 vs C3',
         'C2_vs_C3': 'C2 vs C3'
-    }
-
-    dataset_map = {
-        "ukb": "UK Biobank",
-        "ibdome": "IBDome"
     }
 
     subset = limma_results[limma_results['comparison'] == comparison].copy()
@@ -167,7 +168,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     if down_count > 0:
         axes.text(0, -np.log10(alpha) + 5, f"Down: {down_count}", fontsize=18, ha='center', color='blue')
     
-    axes.set_title(f"Volcano Plot for {dataset_map[dataset]} - {disease} {comparison_map[comparison]}", fontsize=20, fontweight='bold')
+    axes.set_title(f"Volcano Plot for {DATASET_MAP[dataset]} - {disease} {comparison_map[comparison]}", fontsize=20, fontweight='bold')
     axes.set_xlabel("Log2 Fold Change", fontsize=20)
     axes.set_ylabel("-Log10 Adjusted P-Value", fontsize=20)
 
@@ -576,10 +577,6 @@ def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05)
     """
     Create a panel of volcano plots for the given dataset and list of diseases.
     """
-    dataset_map = {
-        "ukb": "UK Biobank",
-        "ibdome": "IBDome"
-    }
 
     fig, axes = plt.subplots(1, len(disease_list), figsize=(10 * len(disease_list), 8))
 
@@ -594,7 +591,7 @@ def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05)
                      comparison='C1_vs_C2', log2fc_threshold=log2fc_threshold, alpha=alpha, ax=ax)
         ax.set_title(f"{disease}", fontweight='bold', fontsize=22)
         ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
-    fig.suptitle(f"{dataset_map[dataset]} - Volcano Plots", fontsize=24, fontweight='bold')
+    fig.suptitle(f"{DATASET_MAP[dataset]} - Volcano Plots", fontsize=24, fontweight='bold')
     plt.tight_layout()
     
     fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}")
@@ -609,10 +606,6 @@ def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
     """
     Create a panel of GSEA dot plots for the given dataset and list of diseases.
     """
-    dataset_map = {
-        "ukb": "UK Biobank",
-        "ibdome": "IBDome"
-    }
 
     fig, axes = plt.subplots(len(disease_list), 1, figsize=(16, 8*len(disease_list)))
 
@@ -628,13 +621,13 @@ def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
         gsea_dot_plot(gsea_results, comparison='C1_vs_C2', 
                       threshold=values['threshold'], 
                       statistic=values['statistic'], top_n=top_n, 
-                      title=f"{dataset_map[dataset]} - {disease}", dataset=dataset, 
+                      title=f"{DATASET_MAP[dataset]} - {disease}", dataset=dataset, 
                       disease=disease, save_dir=None, ax=ax)
         
         ax.set_title(f"{disease}", fontweight='bold', fontsize=22)
         ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
 
-    fig.suptitle(f"{dataset_map[dataset]} - GSEA Dot Plots", fontsize=24, fontweight='bold')
+    fig.suptitle(f"{DATASET_MAP[dataset]} - GSEA Dot Plots", fontsize=24, fontweight='bold')
     plt.tight_layout()
     
     fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}")
@@ -1136,8 +1129,8 @@ def make_heatmap(dataset, disease, seed):
     data_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'preprocessed'
     meta_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'raw'
 
-    id_col = 'subject_id' if dataset =='ibdome' else 'id'
-    disease_col = 'disease' if dataset =='ibdome' else 'diagnosis'
+    id_col = 'subject_id' if dataset =='ibdome' or dataset == 'joint' else 'id'
+    disease_col = 'disease' if dataset =='ibdome' or dataset == 'joint' else 'diagnosis'
 
     if dataset == 'ibdome':
         meta = pd.read_csv(
@@ -1145,8 +1138,16 @@ def make_heatmap(dataset, disease, seed):
     elif dataset == 'ukb':
         meta = pd.read_csv(
                 f'{data_dir}/metadata_filtered.csv')
-    proteomics = pd.read_csv(
-        f'{data_dir}/inverse_normal_transformed.csv')
+    elif dataset == 'joint':
+        meta_path = PROJECT_ROOT / 'data' / 'ibdome_ukb' / f"{disease}" / 'processed' / 'metadata.csv'
+        meta = pd.read_csv(meta_path)
+
+    if dataset == 'joint':
+        proteomics_path = PROJECT_ROOT / 'data' / 'ibdome_ukb' / f"{disease}" / 'processed' / 'proteomics.csv'
+        proteomics = pd.read_csv(proteomics_path)
+    else:
+        proteomics = pd.read_csv(
+            f'{data_dir}/inverse_normal_transformed.csv')
 
     p = proteomics.merge(
         meta[[id_col, disease_col]], how='inner', on=id_col)
