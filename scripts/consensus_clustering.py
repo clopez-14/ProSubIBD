@@ -108,7 +108,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         dataset_dict = {
             'u': uncorrected_features}
 
-        loaders, _, in_dim = get_data_loaders(dataset_dict, batch_labels, batch_size=BATCH_SIZE)
+        loaders, _, in_dim = get_data_loaders(dataset_dict, batch_labels, batch_size=BATCH_SIZE, seed=seed)
         fold_loaders, test_dl, trainval_dl, scaler = loaders['u']
 
         views = {'u': (uncorrected_features, *loaders['u'])}
@@ -120,7 +120,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         dataset_dict = {
             'bc': corrected_features}
         
-        loaders, _, in_dim = get_data_loaders(dataset_dict, batch_labels, batch_size=BATCH_SIZE)
+        loaders, _, in_dim = get_data_loaders(dataset_dict, batch_labels, batch_size=BATCH_SIZE, seed=seed)
 
         fold_loaders, test_dl, trainval_dl, scaler = loaders['bc']
 
