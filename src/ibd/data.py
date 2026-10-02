@@ -124,6 +124,10 @@ def prepare_data(dataset: str, disease: str):
         batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1}
         batch_labels = disease_metadata['dataset'].map(batch_mapping).values
 
+    elif dataset == 'joint':
+        batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1, 'ukb': 2}
+        batch_labels = disease_metadata['dataset'].map(batch_mapping).values
+
     else:
         # placeholder
         batch_labels = np.zeros(len(disease_metadata), dtype=int)
