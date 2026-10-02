@@ -79,7 +79,7 @@ def apply_scaler(X, mean, std):
     """
     return (X - mean) / std
 
-def to_loader(X, B, batch_size, shuffle, drop_last):
+def to_loader(X, B, batch_size, shuffle, drop_last, seed):
     """
     Function to convert numpy arrays to a PyTorch DataLoader.
 
@@ -99,9 +99,9 @@ def to_loader(X, B, batch_size, shuffle, drop_last):
     ds = TensorDataset(torch.tensor(X, dtype=torch.float32, device=DEVICE), 
                        torch.tensor(B, dtype=torch.float32, device=DEVICE))
     
-    return make_data_loader(ds, batch_size=batch_size, shuffle=shuffle, drop_last=drop_last)
+    return make_data_loader(ds, batch_size=batch_size, shuffle=shuffle, drop_last=drop_last, seed=seed)
 
-def build_loader(X, B, trainval_idx, test_idx, folds, batch_size):
+def build_loader(X, B, trainval_idx, test_idx, folds, batch_size, seed):
     """
     Function to build a data loader for the given data and labels.
 
@@ -136,16 +136,16 @@ def build_loader(X, B, trainval_idx, test_idx, folds, batch_size):
         X_val_scaled = apply_scaler(X_tv[val], *scaler)
 
         fold_loaders.append((
-            to_loader(X_tr_scaled, B_tv[tr], batch_size=batch_size, shuffle=True, drop_last=True),
-            to_loader(X_val_scaled, B_tv[val], batch_size=batch_size, shuffle=False, drop_last=False),
+            to_loader(X_tr_scaled, B_tv[tr], batch_size=batch_size, shuffle=True, drop_last=True, seed=seed),
+            to_loader(X_val_scaled, B_tv[val], batch_size=batch_size, shuffle=False, drop_last=False, seed=seed),
         ))
 
     scaler = fit_scaler(X_tv)
     X_trainval_scaled = apply_scaler(X_tv, *scaler)
     X_test_scaled = apply_scaler(X[test_idx], *scaler)
     # Create the data loaders
-    trainval_loader = to_loader(X_trainval_scaled, B_tv, batch_size=batch_size, shuffle=True, drop_last=True)
-    test_loader = to_loader(X_test_scaled, B[test_idx], batch_size=batch_size, shuffle=False, drop_last=False)
+    trainval_loader = to_loader(X_trainval_scaled, B_tv, batch_size=batch_size, shuffle=True, drop_last=True, seed=seed)
+    test_loader = to_loader(X_test_scaled, B[test_idx], batch_size=batch_size, shuffle=False, drop_last=False, seed=seed)
 
     print(f"Train+Val loader length: {len(trainval_loader.dataset)}, Test loader length: {len(test_loader.dataset)}")
 
@@ -193,7 +193,7 @@ def get_data_loaders(feature_sets: dict, batch_labels: np.ndarray, batch_size: i
     folds = list(splitter.split(trainval_idx, strat_key))
 
     loaders = {
-        name: build_loader(np.asarray(X, dtype=np.float32), B, trainval_idx, test_idx, folds=folds, batch_size=batch_size)
+        name: build_loader(np.asarray(X, dtype=np.float32), B, trainval_idx, test_idx, folds=folds, batch_size=batch_size, seed=seed)
         for name, X in feature_sets.items()
     }
 
