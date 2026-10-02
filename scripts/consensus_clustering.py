@@ -78,6 +78,11 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     labels_df = pd.DataFrame({f"{id_col}": ids})
 
+    if batch_labels is None:
+        print(f"No batch labels available for {dataset} | {disease}. Using uncorrected features only.")
+    else:
+        print(f"Batch labels for {dataset} | {disease}: {np.unique(batch_labels)}")
+
     if dataset == "ibdome":
         dataset_dict = {
             'bc': corrected_features,
@@ -85,7 +90,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     
         loaders, n_batches, in_dim = get_data_loaders(dataset_dict, 
                                                         batch_labels, # np.zeros if none
-                                                        batch_size=BATCH_SIZE)
+                                                        batch_size=BATCH_SIZE,
+                                                        seed=seed)
 
         views = {
             'bc': (corrected_features, *loaders['bc']),
@@ -102,7 +108,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         dataset_dict = {
             'u': uncorrected_features}
 
-        loaders, _, in_dim = get_data_loaders(dataset_dict, None, batch_size=BATCH_SIZE)
+        loaders, _, in_dim = get_data_loaders(dataset_dict, batch_labels, batch_size=BATCH_SIZE)
         fold_loaders, test_dl, trainval_dl, scaler = loaders['u']
 
         views = {'u': (uncorrected_features, *loaders['u'])}
@@ -113,8 +119,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     elif dataset == "joint":
         dataset_dict = {
             'bc': corrected_features}
-
-        loaders, _, in_dim = get_data_loaders(dataset_dict, None, batch_size=BATCH_SIZE)
+        
+        loaders, _, in_dim = get_data_loaders(dataset_dict, batch_labels, batch_size=BATCH_SIZE)
 
         fold_loaders, test_dl, trainval_dl, scaler = loaders['bc']
 
@@ -479,18 +485,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         print(f"NMI (Consensus vs Batch): {nmi_consensus_batch:.4f}\n")
 
     elif dataset == 'joint':
-        # metadata for disease 
-        metadata_path = os.path.join(PROJECT_ROOT, "data", "ibdome_ukb", disease, "processed", "metadata.csv")
-        metadata_df = pd.read_csv(metadata_path)
-
-        mapping = {
-            "ibdome_berlin": 0,
-            "ibdome_erlangen": 1,
-            "ukb": 2
-        }
-
         print(f"ARI and NMI between consensus labels and batch labels:")
-        batch_labels = metadata_df['dataset'].map(mapping).values
         ari_consensus_batch = adjusted_rand_score(consensus_labels, batch_labels)
         nmi_consensus_batch = normalized_mutual_info_score(consensus_labels, batch_labels)
         print(f"ARI (Consensus vs Batch): {ari_consensus_batch:.4f}")
