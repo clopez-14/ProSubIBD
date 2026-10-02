@@ -128,8 +128,11 @@ def main():
         'ukb_uc': uc_ukb_proteomics
     }
 
+    raw_features = ibdome_proteomics.columns[1:].tolist()  # exclude subject_id
+    sorted_raw_features = sorted(raw_features, key=sort_key)
+
     with open(DATA_DIR / "raw_features.txt", "w") as f:
-        for feature in ibdome_proteomics.columns[1:]:  # exclude subject_id
+        for feature in sorted_raw_features:
             f.write(f"{feature}\n")
 
     print(f"Processing 4 datasets: ibdome_cd, ibdome_uc, ukb_cd, ukb_uc")
