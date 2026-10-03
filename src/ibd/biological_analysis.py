@@ -890,98 +890,17 @@ def make_hallmark_plot(dataset, disease, seed):
 
     sig_df = pd.read_csv(path)
 
-    hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
-
-    hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
-
-    hallmark_df = hallmark_df.sort_values(by='log_fdr', ascending=True).tail(10)
-
     fig, ax = plt.subplots(figsize=(12, 9))
-    fig.patch.set_facecolor('white')
-    ax.set_facecolor('#FAFAFA')
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    ax.spines['left'].set_visible(False)
-    ax.grid(axis='x', alpha=0.2,
-            linestyle='--', color='#ccc',
-            zorder=0)
-    ax.tick_params(length=0)
+    hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+    if hallmark_df.empty:
+        print(f"No significant ORA (Hallmark) results found for {dataset} {disease}")
 
-    norm   = plt.Normalize(
-        hallmark_df['log_fdr'].min(),
-        hallmark_df['log_fdr'].max())
-    cmap   = mpl.colormaps.get_cmap('YlOrRd')
-    colors = [cmap(0.4+0.5*norm(v))
-                for v in hallmark_df['log_fdr']]
-
-    bars = ax.barh(
-        range(len(hallmark_df)),
-        hallmark_df['log_fdr'],
-        color=colors,
-        height=0.65,
-        edgecolor='white',
-        linewidth=0.8,
-        zorder=3)
-
-    for bar, (_, row) in zip(
-            bars, hallmark_df.iterrows()):
-        ax.text(
-            bar.get_width()+0.1,
-            bar.get_y()+bar.get_height()/2,
-            f'{bar.get_width():.1f}',
-            va='center', fontsize=9.5,
-            color='#444', fontweight='600')
-
-    ax.axvline(-np.log10(0.05),
-                color='#E24B4A',
-                linewidth=1.5,
-                linestyle=':', alpha=0.8,
-                label='FDR=0.05')
-    ax.set_yticks(range(len(hallmark_df)))
-    ax.set_yticklabels(
-        [t[:55] for t in
-            hallmark_df['Term_clean']], fontsize=10)
-    ax.set_xlabel('-log10 (FDR q-value)',
-                    fontsize=12)
-    ax.legend(fontsize=10)
-    ax.set_title(
-        f'{disease.upper()} C1 — '
-        f'Hallmark pathway enrichment\n'
-        f'ORA | {len(hallmark_df)} significant pathways | '
-        f'C1 (up-regulated proteins)',
-        fontsize=12, fontweight='700',
-        loc='left', pad=10)
-
-    plt.tight_layout()
-    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
-    fname = (f'{figures_dir}/'
-                f'hallmark_{disease}.png')
-    plt.savefig(fname, dpi=200,
-                    bbox_inches='tight',
-                    facecolor='white')
-    plt.close()
-    print(f'Saved: hallmark_{disease}.png')
-
-def make_hallmark_panel(dataset, seed):
-    fig, axes = plt.subplots(
-        1, 2, figsize=(18, 9),
-        gridspec_kw={'width_ratios':[1,1]}
-    )
-    fig.patch.set_facecolor('white')
-
-    for ax, disease in zip(axes, ['CD', 'UC']):
-        ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}" / "ora_results"
-        path = os.path.join(ora_dir, "ora_significant_results.csv")
-
-        if not os.path.exists(path):
-            print(f"ORA results not found for {dataset} {disease} at {path}")
-            continue
-
-        sig_df = pd.read_csv(path)
-        hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+    else:
         hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
+
         hallmark_df = hallmark_df.sort_values(by='log_fdr', ascending=True).tail(10)
 
+        fig.patch.set_facecolor('white')
         ax.set_facecolor('#FAFAFA')
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
@@ -1013,7 +932,7 @@ def make_hallmark_panel(dataset, seed):
                 bar.get_width()+0.1,
                 bar.get_y()+bar.get_height()/2,
                 f'{bar.get_width():.1f}',
-                va='center',
+                ha='left', va='center', fontsize=9.5,
                 color='#444', fontweight='600')
 
         ax.axvline(-np.log10(0.05),
@@ -1024,15 +943,103 @@ def make_hallmark_panel(dataset, seed):
         ax.set_yticks(range(len(hallmark_df)))
         ax.set_yticklabels(
             [t[:55] for t in
-                hallmark_df['Term']])
-        ax.set_xlabel('-log10 (FDR q-value)')
-        ax.legend()
+                hallmark_df['Term_clean']], fontsize=10)
+        ax.set_xlabel('-log10 (FDR q-value)',
+                        fontsize=12)
+        ax.legend(fontsize=10)
         ax.set_title(
             f'{disease.upper()} C1 — '
             f'Hallmark pathway enrichment\n'
-            f'ORA | {len(hallmark_df)} significant | '
-            f'C1 (up-regulated proteins)', fontweight='700',
+            f'ORA | {len(hallmark_df)} significant pathways | '
+            f'C1 (up-regulated proteins)',
+            fontsize=12, fontweight='700',
             loc='left', pad=10)
+
+        plt.tight_layout()
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
+    fname = (f'{figures_dir}/'
+                f'hallmark_{disease}.png')
+    plt.savefig(fname, dpi=200,
+                    bbox_inches='tight',
+                    facecolor='white')
+    plt.close()
+    print(f'Saved: hallmark_{disease}.png')
+
+def make_hallmark_panel(dataset, seed):
+    fig, axes = plt.subplots(
+        1, 2, figsize=(18, 9),
+        gridspec_kw={'width_ratios':[1,1]}
+    )
+    fig.patch.set_facecolor('white')
+
+    for ax, disease in zip(axes, ['CD', 'UC']):
+        ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}" / "ora_results"
+        path = os.path.join(ora_dir, "ora_significant_results.csv")
+
+        if not os.path.exists(path):
+            print(f"ORA results not found for {dataset} {disease} at {path}")
+            continue
+
+        sig_df = pd.read_csv(path)
+        hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+        if hallmark_df.empty:
+            print(f"No significant ORA (Hallmark) results found for {dataset} {disease}")
+        else:
+            hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
+            hallmark_df = hallmark_df.sort_values(by='log_fdr', ascending=True).tail(10)
+
+            ax.set_facecolor('#FAFAFA')
+            ax.spines['top'].set_visible(False)
+            ax.spines['right'].set_visible(False)
+            ax.spines['left'].set_visible(False)
+            ax.grid(axis='x', alpha=0.2,
+                    linestyle='--', color='#ccc',
+                    zorder=0)
+            ax.tick_params(length=0)
+
+            norm   = plt.Normalize(
+                hallmark_df['log_fdr'].min(),
+                hallmark_df['log_fdr'].max())
+            cmap   = mpl.colormaps.get_cmap('YlOrRd')
+            colors = [cmap(0.4+0.5*norm(v))
+                        for v in hallmark_df['log_fdr']]
+
+            bars = ax.barh(
+                range(len(hallmark_df)),
+                hallmark_df['log_fdr'],
+                color=colors,
+                height=0.65,
+                edgecolor='white',
+                linewidth=0.8,
+                zorder=3)
+
+            for bar, (_, row) in zip(
+                    bars, hallmark_df.iterrows()):
+                ax.text(
+                    bar.get_width()+0.1,
+                    bar.get_y()+bar.get_height()/2,
+                    f'{bar.get_width():.1f}',
+                    va='center',
+                    ha='left',
+                    color='#444', fontweight='600')
+
+            ax.axvline(-np.log10(0.05),
+                        color='#E24B4A',
+                        linewidth=1.5,
+                        linestyle=':', alpha=0.8,
+                        label='FDR=0.05')
+            ax.set_yticks(range(len(hallmark_df)))
+            ax.set_yticklabels(
+                [t[:55] for t in
+                    hallmark_df['Term']])
+            ax.set_xlabel('-log10 (FDR q-value)')
+            ax.legend()
+            ax.set_title(
+                f'{disease.upper()} C1 — '
+                f'Hallmark pathway enrichment\n'
+                f'ORA | {len(hallmark_df)} significant | '
+                f'C1 (up-regulated proteins)', fontweight='700',
+                loc='left', pad=10)
 
     plt.tight_layout()
     figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f"{dataset}"
@@ -1239,7 +1246,7 @@ def make_heatmap(dataset, disease, seed):
         f'Patients (n={N}) sorted by cluster',
         fontsize=12)
     plt.colorbar(im, ax=ax,
-                    label='INT transformed abundance',
+                    label='Protein abundance',
                     shrink=0.5)
 
     # Cluster labels
