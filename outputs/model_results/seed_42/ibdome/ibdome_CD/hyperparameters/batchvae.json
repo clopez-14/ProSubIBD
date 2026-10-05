@@ -1,0 +1,17 @@
+{
+    "model": "BatchVAE",
+    "dataset": "ibdome",
+    "disease": "CD",
+    "run_seed": 42,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            16
+        ],
+        "dropout": 0.01756629072700472,
+        "lr": 0.005165542374182372,
+        "beta": 1.4988493939886928e-05,
+        "mmd_weight": 0.0031609979994372886,
+        "noise_factor": -1
+    }
+}

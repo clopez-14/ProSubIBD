@@ -4,13 +4,13 @@
     "disease": "CD",
     "run_seed": 42,
     "best_params": {
-        "latent_dim": 8,
+        "latent_dim": 4,
         "hidden_dims": [
             32
         ],
-        "dropout": 0.08460618325407117,
-        "lr": 0.0024897262414409135,
-        "noise_factor": 0.3819112748628579,
+        "dropout": 0.10492534640147475,
+        "lr": 0.001058738836501972,
+        "noise_factor": 0.06800551534922789,
         "beta": -1,
         "mmd_weight": -1
     }
