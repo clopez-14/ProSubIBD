@@ -15,12 +15,12 @@ from torch_geometric.nn.models.autoencoder import MAX_LOGSTD
 from torch_geometric.utils import negative_sampling
 
 from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score, roc_auc_score, average_precision_score
+from sklearn.metrics import roc_auc_score, average_precision_score
 
 from typing import Optional
 
 # internal imports
-from ibd.config import set_seed, SEED
+from ibd.config import set_seed
 
 set_seed()
 
