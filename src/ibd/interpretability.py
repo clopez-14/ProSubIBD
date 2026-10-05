@@ -1,4 +1,4 @@
-from ibd.config import SEED, DEVICE
+from ibd.config import DEVICE
 from ibd.models import ProtVGAE, ARVGA, ARGA
 
 import torch
