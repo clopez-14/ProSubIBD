@@ -525,6 +525,9 @@ def train_model_gnn(model_type, x, fold_splits, in_dim, hidden_dims, latent_dim,
     for fold_idx, fold in enumerate(fold_splits):
         torch.manual_seed(SEED + fold_idx)  # Ensure reproducibility for each fold
         np.random.seed(SEED + fold_idx)
+
+        if show_info:
+            print(f"Training on fold {fold_idx + 1}/{len(fold_splits)}")
         
         model = get_gnn(model_type, in_dim, hidden_dims, latent_dim, heads, dropout, discriminator_hidden_dim).to(DEVICE)
         model = model.to(DEVICE)
@@ -558,6 +561,12 @@ def train_model_gnn(model_type, x, fold_splits, in_dim, hidden_dims, latent_dim,
 
         fold_val_losses.append(best_val_loss_fold)
 
+        if show_info:
+            print(f"Fold {fold_idx + 1} - Best Validation Loss: {best_val_loss_fold:.4f}")
+
+    if show_info:
+        print(f"5-Fold CV: Mean Validation Loss across folds: {np.mean(fold_val_losses):.4f} +/- {np.std(fold_val_losses):.4f}")
+
     return np.mean(fold_val_losses), np.std(fold_val_losses)
 
 
@@ -580,12 +589,25 @@ def refit_final_gnn(model_type, train_data, in_dim, best_params, epochs=100, pat
 
     model.train()
 
+    patience_counter = 0
+    best_val_loss = float('inf')
+
     for epoch in range(epochs):
-        run_epoch_gnn(model, train_data.x, all_pos_edges, all_pos_edges, None, 
+        val_loss, *_ = run_epoch_gnn(model, train_data.x, all_pos_edges, all_pos_edges, None, 
                       optimizer, disc_optimizer,
                       is_training=True, 
                       beta=best_params.get('beta', 1.0), 
                       n_disc_steps=best_params.get('n_disc_steps', 1))
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            patience_counter = 0
+        else:
+            patience_counter += 1
+
+        if patience_counter >= patience:
+            print(f"Early stopping at epoch {epoch} for final model training with best val loss: {best_val_loss:.4f}")
+            break
+
     return model
 
 def test_gnn(model, test_data, beta=None):
