@@ -163,8 +163,12 @@ def kmeans_tuning(latent_space: np.array, show_info: bool = True):
 
 def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
+    n_samples = latent_space.shape[0]
+    pct_cluster_size = [0.015, 0.025, 0.05, 0.1, 0.25, 0.5]  # percentage of total samples to set as min_cluster_size
+    min_cluster_sizes = [max(2, int(p * n_samples)) for p in pct_cluster_size]  # ensure min_cluster_size is at least 2
     param_grid = {
-    'min_cluster_size': [5, 8, 10, 15, 20, 25],
+    # 'min_cluster_size': [5, 8, 10, 15, 20, 25],
+    'min_cluster_size': min_cluster_sizes,
     'min_samples': [3, 5, 10, 15, 20, None],
     'cluster_selection_method': ['eom', 'leaf']
     }
@@ -586,7 +590,22 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     distance_matrix = 1 - coassociation_matrix
     np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
 
-    k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K))
+    n_clusters = [len(set(labels[model])) - (1 if -1 in labels[model] else 0) for model in latent_spaces.keys()]
+
+    min_clusters = min(n_clusters)
+    max_clusters = max(n_clusters)
+
+    min_k = max(2, min_clusters)  # ensure at least 2 clusters
+    max_k = max(min_clusters, max_clusters)  # ensure at least 2 clusters
+
+    if min_k == max_k or max_k == 2:
+        print(f"Min {min_k} and max {max_k} clusters are the same ({min_k}), skipping k selection and using k={min_k} for consensus clustering.")
+        k_gap = min_k
+        k_sc = min_k
+        pac = pac_score(coassociation_matrix)
+    else:
+        print(f"Evaluating consensus clustering for k in range({min_k}, {max_k})...")
+        k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=range(min_k, max_k + 1))
 
     k_gap_labels = AgglomerativeClustering(n_clusters=k_gap, metric='precomputed', linkage='average').fit_predict(distance_matrix)
     k_sc_labels = AgglomerativeClustering(n_clusters=k_sc, metric='precomputed', linkage='average').fit_predict(distance_matrix)
