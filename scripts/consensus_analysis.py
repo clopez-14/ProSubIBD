@@ -1,4 +1,4 @@
-from ibd.config import PROJECT_ROOT, SEED
+from ibd.config import PROJECT_ROOT
 from ibd.biological_analysis import (volcano_plot, get_significant_proteins,
                                      run_ora, 
                                      run_gsea, gsea_dot_plot, plot_hub_proteins,
@@ -30,7 +30,7 @@ set_style()
 def parse_args():
     parser = argparse.ArgumentParser(description="Run biological analysis on consensus clustering results")
     parser.add_argument('--seed', type=int, default=42, help='Seed for analysis')
-    parser.add_argument('--dataset', type=str, default='ukb', choices=['ukb', 'ibdome'], help='Dataset to analyze')
+    parser.add_argument('--dataset', type=str, default='joint', choices=['ukb', 'ibdome', 'joint'], help='Dataset to analyze')
     return parser.parse_args()
 
 print(f"Project root: {PROJECT_ROOT}")
@@ -47,7 +47,8 @@ def main():
 
     dataset_map = {
         'ibdome': 'IBDome',
-        'ukb': 'UK Biobank'
+        'ukb': 'UK Biobank',
+        'joint': 'Joint (IBDome + UK Biobank)'
     }
 
     log2fc_threshold = 0.5
@@ -67,6 +68,9 @@ def main():
             subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
         elif dataset == 'ibdome':
             r_script = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
+            subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
+        elif dataset == 'joint':
+            r_script = os.path.join(PROJECT_ROOT, "scripts", "joint_dea.R")
             subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
 
         print(f"Completed DEA for {dataset} | {disease} with seed {seed}")
