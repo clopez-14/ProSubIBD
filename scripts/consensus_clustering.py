@@ -38,7 +38,7 @@ Script to train models and obtain clustering results
 """
 
 BATCH_SIZE = 32
-EPOCHS = 100
+EPOCHS = 300 # early stopping will be used, so this is the maximum number of epochs
 PATIENCE = 10
 
 AE_MODELS = ['AE', 'DAE', 'BetaVAE', 'BatchVAE']
@@ -52,9 +52,16 @@ def parse_args():
                         choices=["joint", "ibdome", "ukb"],
                         help="Dataset to use")
 
+    parser.add_argument("--disease", type=str, default="both",
+                        choices=["cd", "uc", "CD", "UC", 'both'],
+                        help="Disease to use")
+
     parser.add_argument("--n_seeds", type=int, default=1,
                         choices=[1, 5, 10, 100],
                         help="Number of random seeds to use")
+
+    parser.add_argument("--use_saved_models", action="store_true",
+                        help="Whether to use saved models and hyperparameters instead of tuning again")
     
     return parser.parse_args()
 
@@ -190,7 +197,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                         n_trials=30 if model in ['AE', 'DAE'] else 100,
                         epochs=EPOCHS,
                         patience=PATIENCE,
-                        show_info=False
+                        show_info=False # for debugging purposes
                     )
                 else:
                     print(f"Using saved hyperparameters for {model} model...")
@@ -445,7 +452,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
             print(f"Testing batch leaking for {model}...")
             batch_leak_results = batch_leaking_test(
                 z_np=np.load(os.path.join(latent_dir, f"{model.lower()}_z.npy")),
-                batch_labels=batch_labels)
+                batch_labels=batch_labels,
+                seed=seed)
 
             lr_mean_cv_auroc = np.mean(batch_leak_results['lr_cv_aurocs'])
             lr_mean_cv_auprc = np.mean(batch_leak_results['lr_cv_auprs'])
@@ -534,6 +542,7 @@ def main():
 
     dataset = args.dataset
     n_seeds = args.n_seeds
+    disease_arg = args.disease.upper()
 
     if dataset not in ['ibdome', 'ukb', 'joint']:
         raise ValueError(f"Dataset {dataset} not supported. Please choose from: ibdome, ukb, joint.")
@@ -559,8 +568,14 @@ def main():
                 1234567, 2345678, 3456789, 4567890, 5678901, 6789012, 7890123, 8901234, 9012345, 1010101,
                 1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
 
+    if disease_arg == 'BOTH':
+        diseases = ['CD', 'UC']
+    elif disease_arg in ['CD', 'UC']:
+        diseases = [disease_arg] # ['CD'] or ['UC']
+    else:
+        raise ValueError(f"Disease {disease_arg} not supported. Please choose from: CD, UC, both.")
 
-    for disease in ['CD', 'UC']:
+    for disease in diseases:
         runs = []
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
