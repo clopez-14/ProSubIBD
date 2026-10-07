@@ -4,6 +4,6 @@
     "silhouette_score": 0.6908,
     "calinski_harabasz_index": 2297.8166,
     "davies_bouldin_index": 0.4036,
-    "ari_consensus_vs_batch": -0.00400403041271909,
-    "nmi_consensus_vs_batch": 0.005262239395969089
+    "ari_consensus_vs_batch": -0.004,
+    "nmi_consensus_vs_batch": 0.0053
 }
