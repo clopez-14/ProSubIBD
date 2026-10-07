@@ -310,11 +310,11 @@ def three_clustering(latent_space: np.ndarray, show_info: bool):
     print(f"k-means...")
     kmeans_k, kmeans_labels = kmeans_tuning(latent_space, True)
     print(f"HDBSCAN...")
-    hdbscan_labels, soft_labels, validity_index, best_params, info_grid = hdbscan_tuning(latent_space, True)
+    hdbscan_labels, soft_labels, validity_index, hdbscan_params, info_grid = hdbscan_tuning(latent_space, True)
     print(f"Ward...")
     ward_k, ward_labels = ward_tuning(latent_space, True)
 
-    return kmeans_labels, hdbscan_labels, ward_labels
+    return kmeans_labels, hdbscan_labels, ward_labels, hdbscan_params
 
 
 def rank_models(latent_spaces: dict, labels: dict):
