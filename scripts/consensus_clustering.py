@@ -1,5 +1,5 @@
 import ibd # for changing global seed for multiple runs
-from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT
+from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT, SEED_10, SEED_100
 from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data, save_graph
 
@@ -568,18 +568,10 @@ def main():
     elif n_seeds == 5:
         seeds = [1, 42, 20, 30, 50]
     elif n_seeds == 10:
-        seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99]
+        seeds = SEED_10
     elif n_seeds == 100:
-        seeds = [1, 42, 20, 30, 50, 60, 70, 80, 90, 99,
-                100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
-                1234, 2345, 3456, 4567, 5678, 6789, 7890, 8901, 9012, 1010,
-                1111, 2222, 3333, 4444, 5555, 6666, 7777, 8888, 9999, 10000,
-                12345, 23456, 34567, 45678, 56789, 67890, 78901, 89012, 90123, 10101,
-                11111, 22222, 33333, 44444, 55555, 66666, 77777, 88888, 99999, 100000,
-                123456, 234567, 345678, 456789, 567890, 678901, 789012, 890123, 901234, 101010,
-                111111, 222222, 333333, 444444, 555555, 666666, 777777, 888888, 999999, 1000000,
-                1234567, 2345678, 3456789, 4567890, 5678901, 6789012, 7890123, 8901234, 9012345, 1010101,
-                1111111, 2222222, 3333333, 4444444, 5555555, 6666666, 7777777, 888888, 9999999, 10000000]
+        seeds = SEED_100
+        assert len(seeds) == 100, "SEED_100 should contain 100 seeds."
 
     if disease_arg == 'BOTH':
         diseases = ['CD', 'UC']
