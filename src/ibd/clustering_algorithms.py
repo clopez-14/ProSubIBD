@@ -15,7 +15,7 @@ from sklearn.metrics import (silhouette_score,
                              normalized_mutual_info_score)
 
 from scipy.spatial.distance import squareform
-from scipy.cluster.hierarchy import linkage, fcluster
+from scipy.cluster.hierarchy import linkage, cut_tree
 
 import itertools
 import numpy as np
@@ -539,30 +539,30 @@ def _consensus_tree(coassociation_matrix):
     distance = 1 - coassociation_matrix
     np.fill_diagonal(distance, 0)  # ensure diagonal is zero
 
-    Z = linkage(squareform(distance, checks=False), method='average')
+    linkage_matrix = linkage(squareform(distance, checks=False), method='average') # build the linkage matrix Z
     
-    return distance, Z
+    return distance, linkage_matrix
 
-def _cut(Z, k):
+def _cut(linkage_matrix, k):
     """
     Cut the hierarchical clustering tree to form k clusters.
     """
-    labels = fcluster(Z, t=k, criterion='maxclust')
-    return labels - 1  # convert to 0-indexed
 
-def _merge_gap_k(Z, max_k):
+    return cut_tree(linkage_matrix, n_clusters=k).ravel()
+
+def _merge_gap_k(linkage_matrix, max_k):
     """
     Largest gap amongest the last (max_k) merges.
     k can be max_k
     """
 
-    gaps = np.diff(Z[-max_k:, 2])  # compute the gaps between the last (max_k) merge heights
+    gaps = np.diff(linkage_matrix[-max_k:, 2])  # compute the gaps between the last (max_k) merge heights
     best_gap_index = np.argmax(gaps)  # index of the largest gap
     best_k = max_k - int(best_gap_index)  # convert index to number of clusters
 
     return best_k
 
-def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K+1), D=None, Z=None):
+def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K+1), distance_matrix=None, linkage_matrix=None):
     """
     Determines the optimal number of clusters (k) for consensus clustering based on the co-association matrix.
 
@@ -581,17 +581,17 @@ def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K+1), D=Non
             The optimal number of clusters determined based on the PAC score.
     """
 
-    if D is None or Z is None:
-        D, Z = _consensus_tree(coassociation_matrix)
+    if distance_matrix is None or linkage_matrix is None:
+        distance_matrix, linkage_matrix = _consensus_tree(coassociation_matrix)
 
-    k_from_merge_gap = _merge_gap_k(Z, max_k=max(k_range))
+    k_from_merge_gap = _merge_gap_k(linkage_matrix, max_k=max(k_range))
 
     sc_scores = {}
     for k in k_range:
-        labels = _cut(Z, k) 
+        labels = _cut(linkage_matrix, k) 
         if len(set(labels)) < 2:
             continue
-        sc_scores[k] = silhouette_score(D, labels, metric='precomputed')
+        sc_scores[k] = silhouette_score(distance_matrix, labels, metric='precomputed')
 
     k_from_sc = max(sc_scores, key=sc_scores.get) if sc_scores else k_from_merge_gap
 
@@ -638,7 +638,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
         return -1, np.array([-1] * n_samples), pd.DataFrame(), np.zeros((n_samples, n_samples)), None,  None
 
     coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples)
-    D, Z = _consensus_tree(coassociation_matrix)
+    distance_matrix, linkage_matrix= _consensus_tree(coassociation_matrix)
 
     print("Forming consensus clustering using weighted co-association matrix...")
     print(f"Shape of coassociation matrix {coassociation_matrix.shape}")
@@ -655,25 +655,29 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
         pac = pac_score(coassociation_matrix)
     else:
         print(f"Evaluating consensus clustering for k in range({min(k_range)}, {max(k_range)})...")
-        k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=k_range, D=D, Z=Z)
+        k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=k_range, distance_matrix=distance_matrix, linkage_matrix=linkage_matrix)
 
-    k_gap_labels = _cut(Z, k_gap)
-    k_sc_labels = _cut(Z, k_sc)
+    print(f"Top merge heights from linkage matrix: {np.round(linkage_matrix[-max_k:, 2],3)}")
+    print(f"Cluster sizes at k_gap={k_gap}: {np.bincount(_cut(linkage_matrix, k_gap))}")
+    print(f"Cluster sizes at k_sc={k_sc}: {np.bincount(_cut(linkage_matrix, k_sc))}")
+
+    k_gap_labels = _cut(linkage_matrix, k_gap)
+    k_sc_labels = _cut(linkage_matrix, k_sc)
 
     print(f"Consensus clustering with k from merge gap: {k_gap} clusters")
     print(f"Metrics for distance_matrix and consensus labels: ")
 
     # since distance matrix is precomputed, we need to use the 'precomputed' metric for silhouette_score
-    k_gap_sc = silhouette_score(D, k_gap_labels, metric='precomputed')
-    k_gap_chi = calinski_harabasz_score(D, k_gap_labels)
-    k_gap_dbi = davies_bouldin_score(D, k_gap_labels)
+    k_gap_sc = silhouette_score(distance_matrix, k_gap_labels, metric='precomputed')
+    k_gap_chi = calinski_harabasz_score(distance_matrix, k_gap_labels)
+    k_gap_dbi = davies_bouldin_score(distance_matrix, k_gap_labels)
     print(f"SC: {k_gap_sc:.4f}, CHI: {k_gap_chi:.4f}, DBI: {k_gap_dbi:.4f}\n")
 
     print(f"Consensus clustering with k from silhouette score: {k_sc} clusters")
     print(f"Metrics for distance_matrix and consensus labels: ")
-    k_sc_sc = silhouette_score(D, k_sc_labels, metric='precomputed')
-    k_sc_chi = calinski_harabasz_score(D, k_sc_labels)
-    k_sc_dbi = davies_bouldin_score(D, k_sc_labels)
+    k_sc_sc = silhouette_score(distance_matrix, k_sc_labels, metric='precomputed')
+    k_sc_chi = calinski_harabasz_score(distance_matrix, k_sc_labels)
+    k_sc_dbi = davies_bouldin_score(distance_matrix, k_sc_labels)
     print(f"SC: {k_sc_sc:.4f}, CHI: {k_sc_chi:.4f}, DBI: {k_sc_dbi:.4f}\n")
 
     # use merge gap k
@@ -701,4 +705,4 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
         'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]
         })
     
-    return k_gap, final_labels, consensus_info_df, coassociation_matrix, D, pac
+    return k_gap, final_labels, consensus_info_df, coassociation_matrix, distance_matrix, linkage_matrix, pac
