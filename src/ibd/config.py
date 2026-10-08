@@ -6,6 +6,10 @@ from pathlib import Path
 
 SEED = 42
 
+SEED_10 = [SEED + 1, 20, 30, 50, 60, 70, 80, 90, 99]
+
+SEED_100 = SEED_10 + [x*(10**i) for i in range(1, 10) for x in SEED_10]
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
