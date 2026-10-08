@@ -73,7 +73,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     """
     ibd.config.SEED = seed
     set_seed(seed)
-    print(f"Running pipeline (Consensus Model + DEA) for {dataset} | {disease} with seed {seed}...")
+    print(f"Consensus Clustering for {dataset} | {disease} with seed {seed}...")
     print(f"DEVICE: {DEVICE}")
 
     # make dir for hyperparameters
@@ -381,7 +381,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     latent_spaces, labels = construct_latent_space_label_dict(out_dir)
 
     print(f"Forming consensus...")
-    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, distance_matrix, pac = form_consensus(
+    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, distance_matrix, linkage_matrix, pac = form_consensus(
         latent_spaces=latent_spaces,
         labels=labels,
         n_samples = corrected_features.shape[0],
