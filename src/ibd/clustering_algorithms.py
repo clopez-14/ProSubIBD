@@ -635,7 +635,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
 
     if not contributors:
         print("No models with positive weights contributing to consensus clustering. Returning -1 for all points.")
-        return -1, np.array([-1] * n_samples), pd.DataFrame(), np.zeros((n_samples, n_samples)), None
+        return -1, np.array([-1] * n_samples), pd.DataFrame(), np.zeros((n_samples, n_samples)), None,  None
 
     coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples)
     D, Z = _consensus_tree(coassociation_matrix)
@@ -664,16 +664,16 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
     print(f"Metrics for distance_matrix and consensus labels: ")
 
     # since distance matrix is precomputed, we need to use the 'precomputed' metric for silhouette_score
-    k_gap_sc = silhouette_score(distance_matrix, k_gap_labels, metric='precomputed')
-    k_gap_chi = calinski_harabasz_score(distance_matrix, k_gap_labels)
-    k_gap_dbi = davies_bouldin_score(distance_matrix, k_gap_labels)
+    k_gap_sc = silhouette_score(D, k_gap_labels, metric='precomputed')
+    k_gap_chi = calinski_harabasz_score(D, k_gap_labels)
+    k_gap_dbi = davies_bouldin_score(D, k_gap_labels)
     print(f"SC: {k_gap_sc:.4f}, CHI: {k_gap_chi:.4f}, DBI: {k_gap_dbi:.4f}\n")
 
     print(f"Consensus clustering with k from silhouette score: {k_sc} clusters")
     print(f"Metrics for distance_matrix and consensus labels: ")
-    k_sc_sc = silhouette_score(distance_matrix, k_sc_labels, metric='precomputed')
-    k_sc_chi = calinski_harabasz_score(distance_matrix, k_sc_labels)
-    k_sc_dbi = davies_bouldin_score(distance_matrix, k_sc_labels)
+    k_sc_sc = silhouette_score(D, k_sc_labels, metric='precomputed')
+    k_sc_chi = calinski_harabasz_score(D, k_sc_labels)
+    k_sc_dbi = davies_bouldin_score(D, k_sc_labels)
     print(f"SC: {k_sc_sc:.4f}, CHI: {k_sc_chi:.4f}, DBI: {k_sc_dbi:.4f}\n")
 
     # use merge gap k
@@ -701,4 +701,4 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
         'nmi_to_consensus': [normalized_mutual_info_score(labels[model], final_labels) for model in latent_spaces.keys()]
         })
     
-    return k_gap, final_labels, consensus_info_df, coassociation_matrix, pac
+    return k_gap, final_labels, consensus_info_df, coassociation_matrix, D, pac

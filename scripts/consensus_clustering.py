@@ -381,7 +381,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     latent_spaces, labels = construct_latent_space_label_dict(out_dir)
 
     print(f"Forming consensus...")
-    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, pac = form_consensus(
+    consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, distance_matrix, pac = form_consensus(
         latent_spaces=latent_spaces,
         labels=labels,
         n_samples = corrected_features.shape[0],
@@ -416,9 +416,6 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         ari_consensus_batch = -2
         nmi_consensus_batch = -2
 
-
-    distance_matrix = 1 - coassociation_matrix
-    np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
     sc = silhouette_score(distance_matrix, consensus_labels, metric='precomputed')
     chi = calinski_harabasz_score(distance_matrix, consensus_labels)
     dbi = davies_bouldin_score(distance_matrix, consensus_labels)
