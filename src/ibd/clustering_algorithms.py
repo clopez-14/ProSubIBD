@@ -14,6 +14,9 @@ from sklearn.metrics import (silhouette_score,
                              adjusted_rand_score,
                              normalized_mutual_info_score)
 
+from scipy.spatial.distance import squareform
+from scipy.cluster.hierarchy import linkage, fcluster
+
 import itertools
 import numpy as np
 import pandas as pd
@@ -24,6 +27,8 @@ import matplotlib.pyplot as plt
 set_seed()
 
 MAX_K = 10  # maximum number of clusters to evaluate for k-means and Ward's clustering
+
+MAX_CONSENSUS_K = 6
 
 def inertia_elbow_plot(latent_space: np.array, max_k: int = 10):
     """
@@ -140,7 +145,7 @@ def kmeans_gap_statistic(latent_space: np.array, k_range: range, n_refs: int, sh
 
 
 def kmeans_tuning(latent_space: np.array, show_info: bool = True):
-    k_range = range(1, MAX_K)  # include 1 - test if there is real structure in the data
+    k_range = range(1, MAX_K+1)  # include 1 - test if there is real structure in the data
 
     cluster_fn = lambda data, k: KMeans(n_clusters=k, n_init=10, init='k-means++', random_state=SEED).fit_predict(data)
 
@@ -195,7 +200,7 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
         n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
 
-        if n_clusters < 2:
+        if n_clusters < 2 or n_clusters > MAX_K:
             continue
 
         n_noise = list(labels).count(-1)
@@ -225,6 +230,11 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
             info_grid['davies_bouldin_score'] = round(metrics['dbi'], 3)
 
     print(f"Best validity index: {best_validity_index:.4f}") if show_info else None
+
+    if best_validity_index <= 0:
+        print("Warning: Best validity index is non-positive, indicating poor clustering quality.")
+        print("Setting best_labels and soft_labels to -1 for all points.")
+        best_validity_index = -np.inf  # Set to negative infinity to indicate no valid clustering found
 
 
     if best_validity_index == -np.inf:
@@ -259,7 +269,7 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
 def ward_tuning(latent_space: np.array, show_info: bool = True):
 
-    k_range = range(1, MAX_K)  # start from 2 since Ward requires at least 2 clusters
+    k_range = range(1, MAX_K+1)  # start from 2 since Ward requires at least 2 clusters
 
     def cluster_fn(data, k):
         if k == 1:
@@ -412,28 +422,29 @@ def weighted_coassociation_matrix(all_labels: dict, weights: dict, n_samples: in
     for model_name, labels in all_labels.items():
         assert len(labels) == n_samples, f"Labels for model {model_name} have length {len(labels)}, expected {n_samples}"
 
-    coassociation_matrix = np.zeros((len(list(all_labels.values())[0]), len(list(all_labels.values())[0])))
-    counts = np.zeros((len(list(all_labels.values())[0]), len(list(all_labels.values())[0])))
+
+    num = np.zeros((n_samples, n_samples)) # 
+    den = np.zeros((n_samples, n_samples)) # 
 
     for model_name, labels in all_labels.items():
-        weight = weights[model_name]
-        for i in range(len(labels)):
-            for j in range(len(labels)):
-                
-                # skip if either point is noise (-1)
-                if labels[i] == -1 or labels[j] == -1:
-                    continue
 
-                counts[i, j] += weight
-                if labels[i] == labels[j]:
-                    coassociation_matrix[i, j] += weight
+        labels = np.asarray(labels)
+        assert len(labels) == n_samples, f"Labels for model {model_name} have length {len(labels)}, expected {n_samples}"
 
-    # normalize co-association matrix
-    # avoid division by zero
-    with np.errstate(divide='ignore', invalid='ignore'):
-        coassociation_matrix = np.where(counts > 0, coassociation_matrix / counts, 0)
+        w = weights[model_name]
+        if w == 0: 
+            continue  # skip models with zero weight
 
-    return coassociation_matrix
+        valid = labels != -1  # mask for non-noise points
+        both = valid[:, None] & valid[None, :]  # mask for pairs where both points are non-noise
+        num += w * ((labels[:, None] == labels[None, :]) & both)  # increment numerator for pairs in the same cluster
+        den += w * both  # increment denominator for pairs where both points are non-noise
+
+    out = np.zeros((n_samples, n_samples), dtype=float)  
+
+    np.divide(num, den, out=out, where=den > 0)  # compute co-association matrix, avoiding division by zero
+
+    return out
 
 
 def construct_latent_space_label_dict(dir):
@@ -477,16 +488,13 @@ def largest_merge_gap_k(distance_matrix, max_k=MAX_K):
     """
     Finds k via the largest jump in linkage merge heights using the full dendogram rather than a per-k comparison
     """
-    from scipy.spatial.distance import squareform
-    from scipy.cluster.hierarchy import linkage
-
     condensed_distance = squareform(distance_matrix, checks=False)
     Z = linkage(condensed_distance, method='average')
     merge_heights = Z[:, 2]  # third column contains the distances at which clusters were merged
-    recent_merges = merge_heights[-(max_k-1):]  # get the last (max_k-1) merge heights
+    recent_merges = merge_heights[-max_k:]  # get the last (max_k-1) merge heights
     gaps = np.diff(recent_merges)  # compute the gaps between consecutive merge heights
     best_gap_index = np.argmax(gaps)  # index of the largest gap
-    best_k = max_k - best_gap_index - 1  # convert index to number of clusters
+    best_k = max_k - int(best_gap_index)  # convert index to number of clusters
 
     return best_k, Z
 
@@ -521,7 +529,40 @@ def pac_score(coassociation_matrix, u1=0.1, u2=0.9):
     return pac
 
 
-def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
+def _consensus_tree(coassociation_matrix):
+    """
+    One average linkage tree built on distance matrix D (1 - coassociation_matrix) to be used for consensus clustering
+
+    We can cut this tree at different heights to get different numbers of clusters.
+    """
+
+    distance = 1 - coassociation_matrix
+    np.fill_diagonal(distance, 0)  # ensure diagonal is zero
+
+    Z = linkage(squareform(distance, checks=False), method='average')
+    
+    return distance, Z
+
+def _cut(Z, k):
+    """
+    Cut the hierarchical clustering tree to form k clusters.
+    """
+    labels = fcluster(Z, t=k, criterion='maxclust')
+    return labels - 1  # convert to 0-indexed
+
+def _merge_gap_k(Z, max_k):
+    """
+    Largest gap amongest the last (max_k) merges.
+    k can be max_k
+    """
+
+    gaps = np.diff(Z[-max_k:, 2])  # compute the gaps between the last (max_k) merge heights
+    best_gap_index = np.argmax(gaps)  # index of the largest gap
+    best_k = max_k - int(best_gap_index)  # convert index to number of clusters
+
+    return best_k
+
+def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K+1), D=None, Z=None):
     """
     Determines the optimal number of clusters (k) for consensus clustering based on the co-association matrix.
 
@@ -540,21 +581,22 @@ def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
             The optimal number of clusters determined based on the PAC score.
     """
 
-    distance_matrix = 1 - coassociation_matrix
-    np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
-    k_from_merge_gap, Z = largest_merge_gap_k(distance_matrix, max_k=max(k_range))
+    if D is None or Z is None:
+        D, Z = _consensus_tree(coassociation_matrix)
+
+    k_from_merge_gap = _merge_gap_k(Z, max_k=max(k_range))
 
     sc_scores = {}
     for k in k_range:
-        labels = AgglomerativeClustering(n_clusters=k, 
-                                         metric='precomputed', 
-                                         linkage='average').fit_predict(distance_matrix)
-        sc_scores[k] = silhouette_score(distance_matrix, labels, metric='precomputed')
+        labels = _cut(Z, k) 
+        if len(set(labels)) < 2:
+            continue
+        sc_scores[k] = silhouette_score(D, labels, metric='precomputed')
 
-    k_from_sc = max(sc_scores, key=sc_scores.get)
+    k_from_sc = max(sc_scores, key=sc_scores.get) if sc_scores else k_from_merge_gap
 
     pac = pac_score(coassociation_matrix)
-
+    print(f"Consensus k search (range {k_range}):")
     print(f"Merge gap suggests k={k_from_merge_gap}\n"
           f"Silhouette score suggests k={k_from_sc}\n"
           f"PAC score={pac:.4f}")
@@ -562,7 +604,7 @@ def consensus_k_selection(coassociation_matrix, k_range=range(2, MAX_K)):
     return k_from_merge_gap, k_from_sc, pac
 
 
-def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
+def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: bool):
     """
     Form a consensus clustering from multiple clustering models using a weighted co-association matrix.
 
@@ -574,7 +616,8 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
             A dictionary where keys are model names and values are the corresponding cluster assignments (np.ndarray).
         n_samples : int
             The number of samples in the dataset.
-
+        weighted : bool
+            Whether to use weighted co-association matrix based on model performance or unweighted.
     Returns
     -------
         consensus_labels : np.ndarray
@@ -582,33 +625,40 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int):
     """
     weights, scores = rank_models(latent_spaces, labels)
 
+    if not weighted:
+        print("Using unweighted co-association matrix for consensus clustering, setting all model weights to 1.0.")
+        # set all weights to 1 if current weight is greater than 0, else 0
+        weights = {model: 1.0 if weights[model] > 0 else 0.0 for model in weights.keys()}
+
+    contributors = [m for m in labels if weights[m] > 0]
+    print(f"Models contributing to consensus clustering: {contributors}")
+
+    if not contributors:
+        print("No models with positive weights contributing to consensus clustering. Returning -1 for all points.")
+        return -1, np.array([-1] * n_samples), pd.DataFrame(), np.zeros((n_samples, n_samples)), None
+
     coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples)
+    D, Z = _consensus_tree(coassociation_matrix)
 
     print("Forming consensus clustering using weighted co-association matrix...")
     print(f"Shape of coassociation matrix {coassociation_matrix.shape}")
 
-    distance_matrix = 1 - coassociation_matrix
-    np.fill_diagonal(distance_matrix, 0)  # ensure diagonal is zero
 
-    n_clusters = [len(set(labels[model])) - (1 if -1 in labels[model] else 0) for model in latent_spaces.keys()]
+    n_clusters = [len(set(labels[m][labels[m] >= 0])) for m in contributors]  # count clusters excluding noise (-1)
 
-    min_clusters = min(n_clusters)
-    max_clusters = max(n_clusters)
+    max_k = min(MAX_CONSENSUS_K, max(n_clusters))  # limit max_k to MAX_CONSENSUS_K
+    k_range = range(2, max(max_k, 2) + 1)  # ensure at least
 
-    min_k = max(2, min_clusters)  # ensure at least 2 clusters
-    max_k = max(min_clusters, max_clusters)  # ensure at least 2 clusters
 
-    if min_k == max_k or max_k == 2:
-        print(f"Min {min_k} and max {max_k} clusters are the same ({min_k}), skipping k selection and using k={min_k} for consensus clustering.")
-        k_gap = min_k
-        k_sc = min_k
+    if len(k_range) == 1:
+        k_gap = k_sc = 2
         pac = pac_score(coassociation_matrix)
     else:
-        print(f"Evaluating consensus clustering for k in range({min_k}, {max_k})...")
-        k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=range(min_k, max_k + 1))
+        print(f"Evaluating consensus clustering for k in range({min(k_range)}, {max(k_range)})...")
+        k_gap, k_sc, pac = consensus_k_selection(coassociation_matrix, k_range=k_range, D=D, Z=Z)
 
-    k_gap_labels = AgglomerativeClustering(n_clusters=k_gap, metric='precomputed', linkage='average').fit_predict(distance_matrix)
-    k_sc_labels = AgglomerativeClustering(n_clusters=k_sc, metric='precomputed', linkage='average').fit_predict(distance_matrix)
+    k_gap_labels = _cut(Z, k_gap)
+    k_sc_labels = _cut(Z, k_sc)
 
     print(f"Consensus clustering with k from merge gap: {k_gap} clusters")
     print(f"Metrics for distance_matrix and consensus labels: ")
