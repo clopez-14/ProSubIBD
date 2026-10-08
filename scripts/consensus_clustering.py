@@ -193,7 +193,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                     print(f"Using saved hyperparameters for {model} model...")
                     best_model_params = load_hyperparameters(hyperparameters_path)
                 else:
-                    print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if used_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
+                    print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if use_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
                     best_model_params, best_score = optuna_tuning(
                         model_type=model,
                         fold_loaders=fold_loaders,
@@ -259,7 +259,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                     print(f"Using saved hyperparameters for {model} model...")
                     best_model_params = load_hyperparameters(hyperparameters_path)
                 else:
-                    print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if used_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
+                    print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if use_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
                     best_model_params, best_score = tune_hyperparameters_gnn(
                         model_type=model,
                         data =train_data,
@@ -341,6 +341,7 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                 print(f"Model {model} not recognized. Skipping...")
                 continue
 
+            # Save the latent space to a .npy file
             z_dir = os.path.join(out_dir, f"latent_spaces")
             os.makedirs(z_dir, exist_ok=True)
             z_path = os.path.join(z_dir, f"{model.lower()}_z.npy")
@@ -383,7 +384,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     consensus_k, consensus_labels, consensus_info_df, coassociation_matrix, pac = form_consensus(
         latent_spaces=latent_spaces,
         labels=labels,
-        n_samples = corrected_features.shape[0]
+        n_samples = corrected_features.shape[0],
+        weighted=False
     )
     print(f"Consensus clustering completed with k={consensus_k}")
     print(f"{consensus_info_df.to_string(index=False)}")
