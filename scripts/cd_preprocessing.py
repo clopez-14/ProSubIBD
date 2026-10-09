@@ -2,7 +2,7 @@
 Preprocessing data for UK Biobank and IBDome
 """
 
-from ibd.data import load_metadata, load_data
+from ibd.data import load_raw_metadata, load_data
 from ibd.preprocessing import (impute_process,
                                variance_filtering)
 from ibd.config import PROJECT_ROOT, IBDOME92_TO_HGNC
@@ -73,7 +73,7 @@ def main():
         print(f"Project root: {PROJECT_ROOT}")
 
 
-        metadata = load_metadata(dataset)
+        metadata = load_raw_metadata(dataset)
         idx = metadata[metadata[disease_col] == DISEASE][id_col].values
 
         print(f"Number of CD samples: {len(idx)}")
@@ -200,7 +200,7 @@ def main():
 
 
         if dataset == 'ibdome':
-            metadata = load_metadata(dataset)
+            metadata = load_raw_metadata(dataset)
             merged_df = vf_df.merge(metadata[[id_col, 'dataset']], on=id_col, how='inner')
 
             ibdome_batch_mapping = {
@@ -214,6 +214,14 @@ def main():
             combat_corrected_df.insert(0, id_col, vf_df[id_col])  # add id column back to the corrected dataframe
             combat_corrected_df.to_csv(save_dir / 'combat_corrected.csv', index=False)
             print(f"Data shape after ComBat batch correction (including id): {combat_corrected_df.shape}")
+
+        # metadata
+        metadata = load_raw_metadata(dataset) # raw
+
+        idx = combat_corrected_df[id_col].values if dataset == 'ibdome' else vf_df[id_col].values
+        disease_metadata = metadata[metadata[id_col].isin(idx)].copy()
+
+        disease_metadata.to_csv(save_dir / 'metadata.csv', index=False)
 
 
 if __name__ == "__main__":
