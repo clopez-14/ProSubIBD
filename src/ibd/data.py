@@ -70,16 +70,13 @@ def prepare_data(dataset: str, disease: str):
     tuple: A tuple containing the ComBat-corrected features, Uncorrected features, list of protein names, batch labels
     """
     if dataset == 'ibdome':
-        data_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed_v2" / f"{disease.upper()}"
+        data_dir = PROJECT_ROOT / "data" / "ibdome" / "preprocessed" / f"{disease.lower()}"
 
     elif dataset == 'ukb':
-        data_dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed_v2" / f"{disease.upper()}"
-
-    elif dataset == 'joint':
-        data_dir = PROJECT_ROOT / "data" / "ibdome_ukb" / f"{disease.upper()}" / "processed"
+        data_dir = PROJECT_ROOT / "data" / "ukb" / "preprocessed" / f"{disease.lower()}"
 
     else:
-        raise ValueError("Invalid dataset. Choices: 'ibdome', 'ukb', or 'joint'.")
+        raise ValueError("Invalid dataset. Choices: 'ibdome', 'ukb'.")
 
     print(f"Loading ComBat-corrected and Uncorrected data for {dataset} | {disease}")
 
@@ -87,9 +84,6 @@ def prepare_data(dataset: str, disease: str):
         combat_df = pd.read_csv(data_dir / "combat_corrected.csv")
     elif dataset == 'ukb':
         combat_df = pd.read_csv(data_dir / "pre_combat.csv")  # For UKB, we don't have ComBat-corrected data, so we use uncorrected data as a placeholder
-    elif dataset == 'joint':
-        combat_df = pd.read_csv(data_dir / "proteomics.csv")  # For joint dataset, we use ComBat-corrected data
-
 
     if dataset == 'ibdome' or dataset == 'ukb':
         uncorrected_df = pd.read_csv(data_dir / "pre_combat.csv")
@@ -100,10 +94,7 @@ def prepare_data(dataset: str, disease: str):
     if not combat_df.columns.equals(uncorrected_df.columns):
         raise ValueError("Columns of ComBat-corrected and Uncorrected dataframes do not match.")
 
-    if dataset == 'joint':
-        metadata_df = pd.read_csv(data_dir / "metadata.csv")
-    else:
-        metadata_df = load_metadata(dataset)
+    metadata_df = load_metadata(dataset)
 
     disease_col = 'disease' if dataset == 'ibdome' or dataset == 'joint' else 'diagnosis'
 
@@ -123,11 +114,6 @@ def prepare_data(dataset: str, disease: str):
     if dataset == 'ibdome':
         batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1}
         batch_labels = disease_metadata['dataset'].map(batch_mapping).values
-
-    elif dataset == 'joint':
-        batch_mapping = {'ibdome_berlin': 0, 'ibdome_erlangen': 1, 'ukb': 2}
-        batch_labels = disease_metadata['dataset'].map(batch_mapping).values
-
     else:
         # placeholder
         batch_labels = np.zeros(len(disease_metadata), dtype=int)
@@ -266,7 +252,7 @@ def load_metadata(dataset: str) -> pd.DataFrame:
 
     if dataset == 'ukb':
         print(f"Loading metadata for {dataset}")
-        metadata_path = PROJECT_ROOT / "data" / "ukb" / "preprocessed" / "metadata_filtered.csv"
+        metadata_path = PROJECT_ROOT / "data" / "ukb" / "raw" / "raw_metadata.csv"
 
     print(f"Loading metadata CSV from: {metadata_path}")
     metadata = pd.read_csv(metadata_path)
@@ -274,77 +260,3 @@ def load_metadata(dataset: str) -> pd.DataFrame:
     print(f"Metadata shape: {metadata.shape}, Columns: {metadata.columns.tolist()}")
 
     return metadata
-
-def load_proteomics(dataset: str, version: str = "raw", disease: str = None) -> tuple[np.ndarray, list[str], np.ndarray, np.ndarray | None]:
-    """
-    Load proteomics data for the specified dataset.
-
-    Parameters
-    ----------
-    dataset (str): The source of the data ('ibdome' or 'ukbb').
-    version (str): The version of the data to load ('raw' or 'preprocessed').
-    disease (str): The disease to filter for ('CD' or 'UC', optional).
-
-    Returns
-    -------
-    pd.DataFrame: The loaded proteomics data.
-    """
-    print(f"Loading proteomics data -- {dataset} | {version} | {disease if disease else 'all diseases'}")
-    dataset = dataset.lower()
-    if dataset not in ['ibdome']:
-        raise ValueError("Invalid dataset. Choices: 'ibdome'.")
-
-    if version not in ['raw', 'non_standardized', 'inverse_normal_transformed', 'combat_corrected']:
-        raise ValueError("Invalid version. Choose: 'raw', 'non_standardized', 'inverse_normal_transformed', or 'combat_corrected'.")
-
-    if disease not in [None, 'CD', 'UC']:
-        raise ValueError("Invalid disease. Choose: 'CD', 'UC', or None (for both).")
-
-    if dataset == 'ibdome':
-        ibdome_path = PROJECT_ROOT / "data" / "ibdome"
-        if version == "raw":
-            proteomics_path = ibdome_path / "raw" / "raw_fts_proteomics.csv"
-        elif version == "non_standardized":
-            proteomics_path = ibdome_path / "preprocessed" / "non_standardized.csv"
-        elif version == "inverse_normal_transformed":
-            proteomics_path = ibdome_path / "preprocessed" / "inverse_normal_transformed.csv"
-        elif version == "combat_corrected":
-            proteomics_path = ibdome_path / "preprocessed" / "combat_corrected.csv"
-
-        proteomics = pd.read_csv(proteomics_path)
-
-        proteins = proteomics.columns.tolist()[1:]  # exclude subject_id
-
-        metadata = load_metadata(dataset)
-        # merge with metadata to filter by disease, and batch labels from metadata
-        proteomics = proteomics.merge(metadata[['subject_id', 'disease', 'dataset']], on='subject_id', how='inner')
-
-        
-
-        ibdome_batch_mapping = {
-            'ibdome_berlin': 0,
-            'ibdome_erlangen': 1
-        }
-
-        print(f"Batch labels mapping: {ibdome_batch_mapping}")
-
-        if disease is not None:
-            proteomics = proteomics[proteomics['disease'] == disease].copy()
-
-        print(f"Batch counts:\n{proteomics['dataset'].value_counts()}")
-
-        batch_labels = proteomics['dataset'].map(ibdome_batch_mapping).values
-
-        disease_labels = proteomics['disease'].map({'CD': 0, 'UC': 1}).values if disease is not None else None
-
-        proteomics = proteomics.drop(columns=['subject_id', 'disease', 'dataset'])
-
-        proteins = proteomics.columns.tolist()  # update proteins list after dropping columns
-
-        proteomics = proteomics.values  # convert to numpy array
-
-        # if not the same number of samples in proteomics, batch_labels, and disease_labels, raise an error
-        if not (len(proteomics) == len(batch_labels) and (disease_labels is None or len(proteomics) == len(disease_labels))):
-            raise ValueError("Mismatch in number of samples between proteomics, batch_labels, and disease_labels.")
-        
-        return proteomics, proteins, batch_labels, disease_labels if disease is not None else None
