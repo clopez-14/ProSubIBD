@@ -48,12 +48,13 @@ GNN_MODELS = ['VGAE', 'ARVGA']
 def parse_args():
     parser = argparse.ArgumentParser(description="Train models on specified dataset and obtain clustering results")
 
-    parser.add_argument("--dataset", type=str, default="joint", 
-                        choices=["joint", "ibdome", "ukb"],
+    parser.add_argument("--dataset", type=str, default="ibdome", 
+                        choices=["ibdome", "ukb"],
                         help="Dataset to use")
 
-    parser.add_argument("--disease", type=str, default="both",
-                        choices=["cd", "uc", "CD", "UC", 'both'],
+    parser.add_argument("--disease", type=str, default="cd",
+                        # choices=["cd", "uc", "CD", "UC", 'both'],
+                        choices = ['cd', 'CD'],
                         help="Disease to use")
 
     parser.add_argument("--n_seeds", type=int, default=1,
