@@ -16,11 +16,13 @@ dataset <- command_args[1]
 disease <- command_args[2]
 seed <- command_args[3]
 
+data_dir <- file.path("data", dataset, "preprocessed", tolower(disease))
+
 # FOR ukb
 if (dataset == "ukb") {
   metadata_path <- file.path(
-    "data", "ukb", "preprocessed_v2",
-    disease, "metadata.csv"
+    data_dir,
+    "metadata.csv"
   )
   metadata <- read.csv(metadata_path)
 } else {
@@ -78,8 +80,8 @@ metadata$consensus_label <- factor(metadata$consensus_labels,
 
 # load proteomics data of these patients
 proteomics_path <- file.path(
-  "data", "ukb", "preprocessed_v2",
-  disease, "pre_combat.csv"
+  data_dir,
+  "pre_combat.csv"
 )
 proteomics <- read.csv(proteomics_path, check.names = FALSE)
 

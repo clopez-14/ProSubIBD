@@ -16,13 +16,13 @@ dataset <- command_args[1]
 disease <- command_args[2]
 seed <- command_args[3]
 
+# disease lowercase
+preprocessed_dir <- file.path("data", dataset, "preprocessed", tolower(disease))
+
 # FOR IBDOME
 if (dataset == "ibdome") {
   cat("Running DEA for IBDome dataset and disease:", disease, "\n")
-  metadata_path <- file.path(
-    "data", "ibdome", "preprocessed_v2",
-    disease, "metadata.csv"
-  )
+  metadata_path <- file.path(preprocessed_dir, "metadata.csv")
   ibdome_metadata <- read.csv(metadata_path)
 } else {
   stop("This script is only configured to run for the IBDome dataset.")
@@ -114,8 +114,8 @@ metadata$consensus_label <- factor(metadata$consensus_labels,
 
 # load proteomics data of these patients
 proteomics_path <- file.path(
-  "data", "ibdome", "preprocessed_v2",
-  disease, "combat_corrected.csv"
+  preprocessed_dir,
+  "combat_corrected.csv"
 )
 ibdome_proteomics <- read.csv(proteomics_path, check.names = FALSE)
 
