@@ -178,19 +178,23 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     gnn_view = (pyg_data, train_fold_splits, test_data, train_data)
 
     all_models = list(model_view.keys()) + GNN_MODELS
+
+    hyperparameters_dir = os.path.join(out_dir, "hyperparameters")
+    os.makedirs(hyperparameters_dir, exist_ok=True)
+
     if not use_saved_z:
         for model in all_models:
             print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
-            hyperparameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
+
             if model in AE_MODELS:
                 v = views[model_view[model]] # features, fold_loaders, test_dl, trainval_dl, scaler
                 # features, fold_loaders, test_dl, trainval_dl, scaler = views[model_view[model]]
 
                 z_np, X_t, B_t, best_model = run_ae_model(model, v, batch_labels, in_dim, n_batches, 
-                                    use_saved_models, dataset, disease, seed)
+                                    use_saved_models, dataset, disease, seed, hyperparameters_dir)
 
             elif model in GNN_MODELS:
-                z_np, attn_weights, best_model = run_gnn_model(model, gnn_view, use_saved_models, dataset, disease, seed)
+                z_np, attn_weights, best_model = run_gnn_model(model, gnn_view, use_saved_models, dataset, disease, seed, hyperparameters_dir)
 
                 if attn_weights is not None:
                     # either attn_weights is len 2: hidden_attn_weights (list), z_attn_weights, or len 3: hidden_attn_weights (list), mu_attn_weights, logvar_attn_weights
@@ -334,11 +338,10 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     return {}
 
 
-def run_ae_model(model, view, batch_labels, in_dim, n_batches, use_saved_models, dataset, disease, seed):
+def run_ae_model(model, view, batch_labels, in_dim, n_batches, use_saved_models, dataset, disease, seed, hyperparameters_dir):
 
     features, fold_loaders, test_dl, trainval_dl, scaler = view
-
-    hyperparameters_path = os.path.join(hyperparameters_path, f"{model.lower()}.json")
+    hyperparameters_path = os.path.join(hyperparameters_dir, f"{model.lower()}.json")
 
     print(f"{model} --- {dataset} | {disease} | seed {seed}")
 
@@ -419,11 +422,11 @@ def run_ae_model(model, view, batch_labels, in_dim, n_batches, use_saved_models,
     return z_np, X_t, B_t, best_model
 
 
-def run_gnn_model(model, gnn_view, use_saved_models, dataset, disease, seed):
+def run_gnn_model(model, gnn_view, use_saved_models, dataset, disease, seed, hyperparameters_dir):
 
     pyg_data, train_fold_splits, test_data, train_data = gnn_view
 
-    hyperparameters_path = os.path.join(hyperparameters_path, f"{model.lower()}.json")
+    hyperparameters_path = os.path.join(hyperparameters_dir, f"{model.lower()}.json")
 
     print(f"{model} --- {dataset} | {disease} | seed {seed}")
 
