@@ -303,8 +303,6 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     elif dataset == "ukb":
         print(f"Skipping batch leaking test for {dataset} - no batch labels available.")
-        ari_consensus_batch = -2
-        nmi_consensus_batch = -2
 
     sc = silhouette_score(distance_matrix, consensus_labels, metric='precomputed')
     chi = calinski_harabasz_score(distance_matrix, consensus_labels)
