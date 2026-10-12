@@ -175,144 +175,22 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                                             n_folds=5,
                                             show_info=False)
 
+    gnn_view = (pyg_data, train_fold_splits, test_data, train_data)
+
     all_models = list(model_view.keys()) + GNN_MODELS
     if not use_saved_z:
         for model in all_models:
             print(f"\n{'='*100}\nRunning model: {model}...\n{'='*100}")
             hyperparameters_path = os.path.join(out_dir, f"hyperparameters/{model.lower()}.json")
             if model in AE_MODELS:
-                
-                features, fold_loaders, test_dl, trainval_dl, scaler = views[model_view[model]]
-                print(f"Features shape: {features.shape}")
-                if model == 'BatchVAE':
-                    print(f"Using uncorrected data for {model} model.")
-                else:
-                    print(f"Using batch-corrected (ComBat) data for {model} model.")
-    
+                v = views[model_view[model]] # features, fold_loaders, test_dl, trainval_dl, scaler
+                # features, fold_loaders, test_dl, trainval_dl, scaler = views[model_view[model]]
 
-                if use_saved_models and os.path.exists(hyperparameters_path):
-                    print(f"Using saved hyperparameters for {model} model...")
-                    best_model_params = load_hyperparameters(hyperparameters_path)
-                else:
-                    print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if use_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
-                    best_model_params, best_score = optuna_tuning(
-                        model_type=model,
-                        fold_loaders=fold_loaders,
-                        n_batches=n_batches,
-                        input_dim=in_dim,
-                        n_trials=30 if model in ['AE', 'DAE'] else 100,
-                        epochs=EPOCHS,
-                        patience=PATIENCE,
-                        show_info=False
-                    )
-
-                    os.makedirs(os.path.dirname(hyperparameters_path), exist_ok=True)
-                    save_hyperparameters(param_grid=best_model_params,
-                                        model_name=model,
-                                        dataset=dataset,
-                                        disease=disease,
-                                        run_seed=seed,
-                                        dir=hyperparameters_path)
-
-                # instantiate model with best hyperparameters and refit with train+val loader
-                print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
-                best_model = refit_final_model(
-                    model_type=model,
-                    trainval_loader=trainval_dl,
-                    input_dim=in_dim,
-                    hidden_dims=best_model_params['hidden_dims'],
-                    latent_dim=best_model_params['latent_dim'],
-                    dropout=best_model_params['dropout'],
-                    beta=best_model_params['beta'],
-                    noise_factor=best_model_params['noise_factor'],
-                    n_batches=n_batches,
-                    epochs=EPOCHS,
-                    lr=best_model_params['lr'],
-                    patience=PATIENCE
-                )
-
-                # evaluate on held-out test set
-                print(f"Evaluating {model} model on held-out test set...")
-                total_test_loss, test_recon_loss, test_kl_loss, test_mmd_loss = run_epoch(best_model, test_dl,
-                                                                                        optimizer=None,  # not needed for evaluation
-                                                                                        is_training=False)
-
-                if model in ['AE', 'DAE']:
-                    print(f"Test (Reconstruction) Loss: {total_test_loss:.4f}")
-
-                elif model in ['BetaVAE']:
-                    print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f}")
-
-                elif model == 'BatchVAE':
-                    print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f} | MMD: {test_mmd_loss:.4f}")
-
-                X_t = np.asarray(features, dtype=np.float32)
-                X_t = apply_scaler(X_t, *scaler)  # apply the same scaler used for training
-                X_t = torch.tensor(X_t, dtype=torch.float32).to(DEVICE)
-
-                B_t = torch.FloatTensor(
-                    np.eye(n_batches, dtype=np.float32)[batch_labels]).to(DEVICE) if model == 'BatchVAE' else None
-
-                z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
+                z_np, X_t, B_t, best_model = run_ae_model(model, v, batch_labels, in_dim, n_batches, 
+                                    use_saved_models, dataset, disease, seed)
 
             elif model in GNN_MODELS:
-                if use_saved_models and os.path.exists(hyperparameters_path):
-                    print(f"Using saved hyperparameters for {model} model...")
-                    best_model_params = load_hyperparameters(hyperparameters_path)
-                else:
-                    print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if use_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
-                    best_model_params, best_score = tune_hyperparameters_gnn(
-                        model_type=model,
-                        data =train_data,
-                        fold_splits=train_fold_splits,
-                        in_dim=pyg_data.num_features,
-                        n_trials = 100,
-                        epochs=EPOCHS,
-                        patience=PATIENCE,
-                        show_info=False
-                    )
-                    os.makedirs(os.path.dirname(hyperparameters_path), exist_ok=True)
-                    save_hyperparameters(param_grid=best_model_params,
-                                        model_name=model,
-                                        dataset=dataset,
-                                        disease=disease,
-                                        run_seed=seed,
-                                        dir=hyperparameters_path)
-
-                print(f"Refitting final {model} model on the entire training set with best hyperparameters...")
-                best_model = refit_final_gnn(
-                    model_type=model,
-                    train_data=train_data,
-                    in_dim=pyg_data.num_features,
-                    best_params =best_model_params,
-                    epochs=EPOCHS,
-                    patience=PATIENCE
-                )
-
-                print(f"Evaluating {model} model on held-out test set...")
-                test_gnn(
-                    model=best_model,
-                    test_data=test_data,
-                    beta=best_model_params.get('beta', 1.0)
-                )
-
-                z_np, attn_weights = get_gnn_latent_space(
-                    model=best_model,
-                    x=pyg_data.x,
-                    edge_index=pyg_data.edge_index
-                )
-
-                def save_attn_tuples(attn_weights, prefix, save_dir):
-                    """
-                    Save attention weights to .npy files.
-                    """
-                    edge_index_layer, attn_layer = attn_weights
-                    att_np = attn_layer.mean(dim=1).detach().cpu().numpy()  # average over heads
-                    edge_index_np = edge_index_layer.detach().cpu().numpy()
-
-                    # Save the attention weights to .npy files
-                    np.save(os.path.join(save_dir, f"{prefix}_attn_weights.npy"), att_np)
-                    np.save(os.path.join(save_dir, f"{prefix}_edge_index.npy"), edge_index_np)
+                z_np, attn_weights, best_model = run_gnn_model(model, gnn_view, use_saved_models, dataset, disease, seed)
 
                 if attn_weights is not None:
                     # either attn_weights is len 2: hidden_attn_weights (list), z_attn_weights, or len 3: hidden_attn_weights (list), mu_attn_weights, logvar_attn_weights
@@ -455,6 +333,164 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     return {}
 
+
+def run_ae_model(model, view, batch_labels, in_dim, n_batches, use_saved_models, dataset, disease, seed):
+
+    features, fold_loaders, test_dl, trainval_dl, scaler = view
+
+    hyperparameters_path = os.path.join(hyperparameters_path, f"{model.lower()}.json")
+
+    print(f"{model} --- {dataset} | {disease} | seed {seed}")
+
+    if model == 'BatchVAE':
+        print(f"Using uncorrected data for {model} model.")
+    else:
+        print(f"Using batch-corrected (ComBat) data for {model} model.")
+
+    print(f"Features shape: {features.shape}"
+          f"Fold loaders: {len(fold_loaders)} folds | Test loader: {len(test_dl)} samples | Train+Val loader: {len(trainval_dl)} samples")
+
+    if use_saved_models and os.path.exists(hyperparameters_path):
+        print(f"Using saved hyperparameters for {model} model...")
+        best_model_params = load_hyperparameters(hyperparameters_path)
+    else:
+        print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if use_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
+
+        best_model_params, best_score = optuna_tuning(
+            model_type=model,
+            fold_loaders=fold_loaders,
+            n_batches=n_batches,
+            input_dim=in_dim,
+            n_trials=30 if model in ['AE', 'DAE'] else 100,
+            epochs=EPOCHS,
+            patience=PATIENCE,
+            show_info=False
+        )
+
+        os.makedirs(os.path.dirname(hyperparameters_path), exist_ok=True)
+        save_hyperparameters(param_grid=best_model_params,
+                            model_name=model,
+                            dataset=dataset,
+                            disease=disease,
+                            run_seed=seed,
+                            dir=hyperparameters_path)
+
+    # instantiate model with best hyperparameters and refit with train+val loader
+    print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
+    best_model = refit_final_model(
+        model_type=model,
+        trainval_loader=trainval_dl,
+        input_dim=in_dim,
+        hidden_dims=best_model_params['hidden_dims'],
+        latent_dim=best_model_params['latent_dim'],
+        dropout=best_model_params['dropout'],
+        beta=best_model_params['beta'],
+        noise_factor=best_model_params['noise_factor'],
+        n_batches=n_batches,
+        epochs=EPOCHS,
+        lr=best_model_params['lr'],
+        patience=PATIENCE
+    )
+
+    # evaluate on held-out test set
+    print(f"Evaluating {model} model on held-out test set...")
+    total_test_loss, test_recon_loss, test_kl_loss, test_mmd_loss = run_epoch(best_model, test_dl,
+                                                                            optimizer=None,  # not needed for evaluation
+                                                                            is_training=False)
+
+    if model in ['AE', 'DAE']:
+        print(f"Test (Reconstruction) Loss: {total_test_loss:.4f}")
+
+    elif model in ['BetaVAE']:
+        print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f}")
+
+    elif model == 'BatchVAE':
+        print(f"Test Loss -- Total {total_test_loss:.4f} | Recon: {test_recon_loss:.4f} | KL: {test_kl_loss:.4f} | MMD: {test_mmd_loss:.4f}")
+
+    X_t = np.asarray(features, dtype=np.float32)
+    X_t = apply_scaler(X_t, *scaler)  # apply the same scaler used for training
+    X_t = torch.tensor(X_t, dtype=torch.float32).to(DEVICE)
+
+    B_t = torch.FloatTensor(
+        np.eye(n_batches, dtype=np.float32)[batch_labels]).to(DEVICE) if model == 'BatchVAE' else None
+
+    z_np = get_latent_space(best_model, X_t, B_t)  # returns np.ndarray of latent representations
+
+    return z_np, X_t, B_t, best_model
+
+
+def run_gnn_model(model, gnn_view, use_saved_models, dataset, disease, seed):
+
+    pyg_data, train_fold_splits, test_data, train_data = gnn_view
+
+    hyperparameters_path = os.path.join(hyperparameters_path, f"{model.lower()}.json")
+
+    print(f"{model} --- {dataset} | {disease} | seed {seed}")
+
+    if use_saved_models and os.path.exists(hyperparameters_path):
+        print(f"Using saved hyperparameters for {model} model...")
+        best_model_params = load_hyperparameters(hyperparameters_path)
+    else:
+        print(f"No parameters found at {hyperparameters_path}...\nHyperparameter tuning for {model}...") if use_saved_models and not os.path.exists(hyperparameters_path) else print(f"Hyperparameter tuning for {model} model...")
+
+        best_model_params, best_score = tune_hyperparameters_gnn(
+            model_type=model,
+            data=train_data,
+            fold_splits=train_fold_splits,
+            in_dim=pyg_data.num_features,
+            n_trials=100,
+            epochs=EPOCHS,
+            patience=PATIENCE,
+            show_info=False
+        )
+
+        os.makedirs(os.path.dirname(hyperparameters_path), exist_ok=True)
+        save_hyperparameters(param_grid=best_model_params,
+                            model_name=model,
+                            dataset=dataset,
+                            disease=disease,
+                            run_seed=seed,
+                            dir=hyperparameters_path)
+
+    # instantiate model with best hyperparameters and refit with train+val loader
+    print(f"Refitting {model} model with best hyperparameters on the entire train+val set...")
+    best_model = refit_final_gnn(
+        model_type=model,
+        train_data=train_data,
+        in_dim=pyg_data.num_features,
+        best_params=best_model_params,
+        epochs=EPOCHS,
+        patience=PATIENCE
+    )
+
+    # evaluate on held-out test set
+    print(f"Evaluating {model} model on held-out test set...")
+    test_gnn(
+        model=best_model,
+        test_data=test_data,
+        beta=best_model_params.get('beta', 1.0)
+    )
+
+    z_np, attn_weights = get_gnn_latent_space(
+        model=best_model,
+        x=pyg_data.x,
+        edge_index=pyg_data.edge_index
+    )
+
+    return z_np, attn_weights, best_model
+
+def save_attn_tuples(attn_weights, prefix, save_dir):
+    """
+    Save attention weights to .npy files.
+    """
+
+    edge_index_layer, attn_layer = attn_weights
+    att_np = attn_layer.mean(dim=1).detach().cpu().numpy()  # average over heads
+    edge_index_np = edge_index_layer.detach().cpu().numpy()
+
+    # Save the attention weights to .npy files
+    np.save(os.path.join(save_dir, f"{prefix}_attn_weights.npy"), att_np)
+    np.save(os.path.join(save_dir, f"{prefix}_edge_index.npy"), edge_index_np)
 
 def cluster_zs(models, label_df, latent_dir, out_dir):
     """
