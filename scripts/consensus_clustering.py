@@ -109,8 +109,8 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
         }
 
         model_view = {
-            'AE': 'bc', 'DAE': 'bc', 'BetaVAE': 'bc', 
-            'BatchVAE': 'u',
+            'AE': 'bc', 'DAE': 'bc', 'BetaVAE': 'bc'
+            # 'BatchVAE': 'u', # not using since BatchVAE cannot be used for UKB
         }
     
 
@@ -376,6 +376,13 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
             else:
                 print(f"Not computing IG attributions for {model}...")
+
+    # check all z's are available from the list of models
+    latent_dir = os.path.join(out_dir, "latent_spaces")
+    for model in all_models:
+        z_path = os.path.join(latent_dir, f"{model.lower()}_z.npy")
+        if not os.path.exists(z_path):
+            raise FileNotFoundError(f"Latent space for {model} not found at {z_path}. Please ensure the model has been run and the latent space saved.")
 
     # STAGE 2: Individual Model Clustering and Consensus Clustering
     label_df, label_path = cluster_zs(all_models, labels_df, latent_dir=os.path.join(out_dir, "latent_spaces"), out_dir=out_dir)
