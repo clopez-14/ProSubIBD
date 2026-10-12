@@ -1,4 +1,4 @@
-from ibd.config import set_seed, PROJECT_ROOT
+from ibd.config import set_seed, PROJECT_ROOT, IBDOME92_TO_HGNC
 
 import gseapy as gp
 import pandas as pd
@@ -19,15 +19,6 @@ DATABASES = {
     'GO_Biological_Process_2023': 'GO_BP',
     'KEGG_2021_Human': 'KEGG',
     'MSigDB_Hallmark_2020': 'Hallmark'
-}
-
-IBDOME_TO_HGNC = {
-    'IL8': 'CXCL8', 'MCP-1': 'CCL2', 'MCP-2': 'CCL8', 'MCP-3': 'CCL7', 'MCP-4': 'CCL13',
-    '4E-BP1': 'EIF4EBP1', 'ST1A1': 'SULT1A1', 'TRANCE': 'TNFSF11', 'EN-RAGE': 'S100A12',
-    'SCF': 'KITLG', 'TGF-alpha': 'TGFA', 'Flt3L': 'FLT3LG', 'OPG': 'TNFRSF11B', 'IFN-gamma': 'IFNG',
-    'IL-17A': 'IL17A', 'IL-17C': 'IL17C', 'IL-12B': 'IL12B', 'IL-18R1': 'IL18R1',
-    'IL-20RA': 'IL20RA', 'IL-10RA': 'IL10RA', 'CASP-8': 'CASP8',
-    'MMP-1': 'MMP1', 'MMP-10': 'MMP10', 'FGF-19': 'FGF19', 'FGF-21': 'FGF21', 'FGF-23': 'FGF23',
 }
 
 PALETTE = {0:'#2E7D5B', 1:'#D97B2E'}
@@ -218,7 +209,7 @@ def run_gsea(dataset: str,
 
     # map protein names to HGNC symbols for GSEA
     if dataset == 'ibdome':
-        subset['protein'] = [IBDOME_TO_HGNC.get(p, p) for p in subset['protein']]
+        subset['protein'] = [IBDOME92_TO_HGNC.get(p, p) for p in subset['protein']]
 
     # create ranked list
     print(f"Creating ranked list for {comparison}")
@@ -518,7 +509,7 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
 
     # map significant proteins to HGNC symbols for ORA
-    significant_proteins = [IBDOME_TO_HGNC.get(p, p) for p in significant_proteins]
+    significant_proteins = [IBDOME92_TO_HGNC.get(p, p) for p in significant_proteins]
 
     print(f'ORA: {label} with {len(significant_proteins)} significant proteins')
 
@@ -1133,28 +1124,29 @@ def make_heatmap(dataset, disease, seed):
 
     limma_df = pd.read_csv(limma_path)
 
-    data_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'preprocessed'
-    meta_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'raw'
+    data_dir = PROJECT_ROOT / 'data' / f'{dataset}' / 'preprocessed' / f'{disease.lower()}'
 
     id_col = 'subject_id' if dataset =='ibdome' or dataset == 'joint' else 'id'
     disease_col = 'disease' if dataset =='ibdome' or dataset == 'joint' else 'diagnosis'
 
-    if dataset == 'ibdome':
+    if dataset == 'ibdome' or dataset == 'ukb':
         meta = pd.read_csv(
-                f'{meta_dir}/subject_level_metadata.csv')
-    elif dataset == 'ukb':
-        meta = pd.read_csv(
-                f'{data_dir}/metadata_filtered.csv')
+                f'{data_dir}/metadata.csv')
     elif dataset == 'joint':
         meta_path = PROJECT_ROOT / 'data' / 'ibdome_ukb' / f"{disease}" / 'processed' / 'metadata.csv'
         meta = pd.read_csv(meta_path)
 
-    if dataset == 'joint':
+    if dataset == 'ibdome':
+        proteomics = pd.read_csv(
+            f'{data_dir}/combat_corrected.csv')
+    elif dataset == 'ukb':
+        proteomics = pd.read_csv(
+            f'{data_dir}/pre_combat.csv')
+    elif dataset == 'joint':
         proteomics_path = PROJECT_ROOT / 'data' / 'ibdome_ukb' / f"{disease}" / 'processed' / 'proteomics.csv'
         proteomics = pd.read_csv(proteomics_path)
     else:
-        proteomics = pd.read_csv(
-            f'{data_dir}/inverse_normal_transformed.csv')
+        raise ValueError(f"Unknown dataset: {dataset}")
 
     p = proteomics.merge(
         meta[[id_col, disease_col]], how='inner', on=id_col)
