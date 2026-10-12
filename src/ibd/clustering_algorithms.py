@@ -200,7 +200,7 @@ def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
         n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
 
-        if n_clusters < 2 or n_clusters > MAX_K:
+        if n_clusters < 2:
             continue
 
         n_noise = list(labels).count(-1)
