@@ -31,7 +31,7 @@ set_style()
 def parse_args():
     parser = argparse.ArgumentParser(description="Run biological analysis on consensus clustering results")
     parser.add_argument('--seed', type=int, default=42, help='Seed for analysis')
-    parser.add_argument('--dataset', type=str, default='joint', choices=['ukb', 'ibdome', 'joint'], help='Dataset to analyze')
+    parser.add_argument('--dataset', type=str, default='ibdome', choices=['ukb', 'ibdome'], help='Dataset to analyze')
     return parser.parse_args()
 
 print(f"Project root: {PROJECT_ROOT}")
