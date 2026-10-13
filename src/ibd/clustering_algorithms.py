@@ -169,7 +169,7 @@ def kmeans_tuning(latent_space: np.array, show_info: bool = True):
 def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     n_samples = latent_space.shape[0]
-    pct_cluster_size = [0.015, 0.025, 0.05, 0.1, 0.25, 0.5]  # percentage of total samples to set as min_cluster_size
+    pct_cluster_size = [0.1, 0.25, 0.5]  # percentage of total samples to set as min_cluster_size
     min_cluster_sizes = [max(2, int(p * n_samples)) for p in pct_cluster_size]  # ensure min_cluster_size is at least 2
     param_grid = {
     # 'min_cluster_size': [5, 8, 10, 15, 20, 25],
@@ -646,8 +646,9 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
 
     n_clusters = [len(set(labels[m][labels[m] >= 0])) for m in contributors]  # count clusters excluding noise (-1)
 
+    min_k = max(2, min(n_clusters))  # ensure at least 2 clusters
     max_k = min(MAX_CONSENSUS_K, max(n_clusters))  # limit max_k to MAX_CONSENSUS_K
-    k_range = range(2, max(max_k, 2) + 1)  # ensure at least
+    k_range = range(min_k, max(max_k, 2) + 1)  # ensure at least
 
 
     if len(k_range) == 1:
