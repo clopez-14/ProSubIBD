@@ -30,6 +30,12 @@ MAX_K = 10  # maximum number of clusters to evaluate for k-means and Ward's clus
 
 MAX_CONSENSUS_K = 6
 
+HDBSCAN_GRID = {
+    'min_cluster_size_pct': [0.1, 0.25, 0.5],  # percentage of total samples to set as min_cluster_size
+    'min_samples': [3, 5, 10, 15, 20, None],
+    'cluster_selection_method': ['eom', 'leaf']
+}
+
 def inertia_elbow_plot(latent_space: np.array, max_k: int = 10):
     """
     Plots the inertia (sum of squared distances to closest cluster center) for KMeans clustering
@@ -169,13 +175,12 @@ def kmeans_tuning(latent_space: np.array, show_info: bool = True):
 def hdbscan_tuning(latent_space: np.array, show_info: bool):
 
     n_samples = latent_space.shape[0]
-    pct_cluster_size = [0.1, 0.25, 0.5]  # percentage of total samples to set as min_cluster_size
-    min_cluster_sizes = [max(2, int(p * n_samples)) for p in pct_cluster_size]  # ensure min_cluster_size is at least 2
+    min_cluster_sizes = [max(2, int(p * n_samples)) for p in HDBSCAN_GRID['min_cluster_size_pct']]  # ensure min_cluster_size is at least 2
     param_grid = {
     # 'min_cluster_size': [5, 8, 10, 15, 20, 25],
     'min_cluster_size': min_cluster_sizes,
-    'min_samples': [3, 5, 10, 15, 20, None],
-    'cluster_selection_method': ['eom', 'leaf']
+    'min_samples': HDBSCAN_GRID['min_samples'],
+    'cluster_selection_method': HDBSCAN_GRID['cluster_selection_method']
     }
 
     print(f"Parameter grid for HDBSCAN tuning: {param_grid}") if show_info else None
@@ -635,7 +640,7 @@ def form_consensus(latent_spaces: dict, labels: dict, n_samples: int, weighted: 
 
     if not contributors:
         print("No models with positive weights contributing to consensus clustering. Returning -1 for all points.")
-        return -1, np.array([-1] * n_samples), pd.DataFrame(), np.zeros((n_samples, n_samples)), None,  None
+        return -1, np.array([-1] * n_samples), pd.DataFrame(), np.zeros((n_samples, n_samples)), None,  None, None
 
     coassociation_matrix = weighted_coassociation_matrix(labels, weights, n_samples)
     distance_matrix, linkage_matrix= _consensus_tree(coassociation_matrix)
