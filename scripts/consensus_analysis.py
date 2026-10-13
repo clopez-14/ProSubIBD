@@ -17,6 +17,7 @@ import pandas as pd
 
 from matplotlib_venn import venn2
 import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
 import seaborn as sns
 from umap import UMAP
 
@@ -35,6 +36,66 @@ def parse_args():
 
 print(f"Project root: {PROJECT_ROOT}")
 
+MODEL_NAME_MAP = {
+    'ae': 'AE',
+    'dae': 'DAE',
+    'betavae': 'BetaVAE',
+    'vgae': 'VGAE',
+    'arvga': 'ARVGA',
+}
+
+
+def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
+    """
+    Visualise the latent spaces of different models using UMAP and scatter plots.
+    """
+    latent_spaces = {}
+    for file in os.listdir(latent_dir):
+        if file.endswith("_z.npy"):
+            model_name = file.split("_z.npy")[0].lower()
+            model_name = MODEL_NAME_MAP.get(model_name, model_name)
+            latent_space = np.load(os.path.join(latent_dir, file))
+            latent_spaces[model_name] = latent_space
+            print(f"Loaded {model_name} latent space shape: {latent_space.shape}")
+
+    # value counts of labels
+    unique, counts = np.unique(labels, return_counts=True)
+    label_counts = dict(zip(unique, counts))
+    print(f"Label counts: {label_counts}")
+
+    names = list(latent_spaces.keys())
+    # reorder model names to have: AE, DAE, BetaVAE, VGAE, ARVGA
+    name_order = ['AE', 'DAE', 'BetaVAE', 'VGAE', 'ARVGA']
+    names = [name for name in name_order if name in names]
+
+    if len(names) != 5:
+        print(f"Warning: Expected 5 models, but found {len(names)}. Found models: {names}")
+    
+    fig = plt.figure(figsize=(20, 10))
+    gs = gridspec.GridSpec(2, 6, figure=fig)
+
+    slots = [gs[0, 0:2], gs[0, 2:4], gs[0, 4:6], 
+             gs[1, 1:3], gs[1, 3:5]]
+
+    # if 'cluster' in title.lower() legend title = "Cluster"
+    legend_title = "Cluster" if 'cluster' in title.lower() else "Batch"
+
+    for slot, z in zip(slots, names):
+        ax = fig.add_subplot(slot)
+        latent_space = latent_spaces[z]
+        # UMAP projection
+        z_umap = UMAP(n_components=2, random_state=seed, n_jobs=1).fit_transform(latent_space)
+        sns.scatterplot(x=z_umap[:, 0], y=z_umap[:, 1], hue=labels.flatten(), palette="Set2", ax=ax)
+        ax.set_title(f"{z.upper()}", fontsize=14, fontweight='bold')
+        ax.set_xlabel("UMAP 1")
+        ax.set_ylabel("UMAP 2")
+        ax.legend(title=legend_title, loc='best', fontsize=10, title_fontsize=12)
+
+    fig.suptitle(f"{title}", fontsize=16, fontweight='bold')
+    plt.tight_layout()
+    plt.savefig(os.path.join(save_dir, f"{figure_name}.png"), dpi=300, bbox_inches='tight')
+    plt.close()
+
 
 def main():
 
@@ -42,6 +103,7 @@ def main():
 
     seed = args.seed
     dataset = args.dataset
+    diseases = ['CD']  # cd only
 
     print(f"Biological analysis for {dataset} with seed {seed}")
 
@@ -61,7 +123,7 @@ def main():
         {'min_pathway_size': 5, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'}
     ]
 
-    for disease in ['CD', 'UC']:
+    for disease in diseases:
         # perform limma
         if dataset == 'ukb':
             r_script = os.path.join(PROJECT_ROOT, "scripts", "ukb_dea.R")
@@ -89,40 +151,40 @@ def main():
         consensus_labels = labels_df[["consensus_labels"]].values
         consensus_labels += 1  # shift to start from 1 instead of 0
 
-        # get all latent spaces from _z.npy files
-        latent_spaces = {}
+        # visualise consensus labels
         latent_dir = os.path.join(results_path, "latent_spaces")
-        for file in os.listdir(latent_dir):
-            if file.endswith("_z.npy"):
-                model_name = file.split("_z.npy")[0]
-                latent_space = np.load(os.path.join(latent_dir, file))
-                latent_spaces[model_name] = latent_space
-                print(f"Loaded {model_name} latent space shape: {latent_space.shape}")
-
-        print(f"Consensus Value Counts: {labels_df[['consensus_labels']].value_counts()}")
-
-        # 3 columns, 2 rows
-        fig, axes = plt.subplots(2, 3, figsize=(18, 12))
-        ax = axes.flatten()
-        for i, z in enumerate(latent_spaces.keys()):
-            latent_space = latent_spaces[z]
-            labels = consensus_labels
-            # UMAP projection
-            z_umap = UMAP(n_components=2, random_state=seed, n_jobs=1).fit_transform(latent_space)
-            sns.scatterplot(x=z_umap[:, 0], y=z_umap[:, 1], hue=labels.flatten(), palette="Set2", ax=ax[i])
-            ax[i].set_title(f"{z.upper()}", fontsize=14, fontweight='bold')
-            ax[i].set_xlabel("UMAP 1")
-            ax[i].set_ylabel("UMAP 2")
-            ax[i].legend(title="Cluster", loc='best', fontsize=10, title_fontsize=12)
-
-        fig.suptitle(f"{dataset_map[dataset]} - {disease} Consensus Clustering UMAP Projection", fontsize=16, fontweight='bold')
-        fig_dir = os.path.join(results_path, "figures")
-        os.makedirs(fig_dir, exist_ok=True)
-        fig_path = os.path.join(fig_dir, f"consensus_clustering_umap.png")
-        plt.savefig(fig_path, dpi=300, bbox_inches='tight')
-        plt.close(fig)
+        figure_dir = os.path.join(results_path, "figures")
+        os.makedirs(figure_dir, exist_ok=True)
+        model_visualisation(latent_dir, consensus_labels, 
+                            f"{dataset_map[dataset]} - {disease} Consensus Clustering", 
+                            seed, save_dir=figure_dir, figure_name=f"{dataset}_{disease}_consensus_clustering")
 
         # exit(0)  # Exit after plotting UMAPs for testing purposes
+
+
+        # for ibdome print batch labels 
+        if dataset == 'ibdome':
+            data_dir = os.path.join(PROJECT_ROOT, "data", dataset, "preprocessed", f"{disease.lower()}")
+            metadata_path = os.path.join(data_dir, "metadata.csv")
+            metadata = pd.read_csv(metadata_path)
+            metadata = metadata[['subject_id', 'dataset']]
+
+            assert set(metadata['subject_id']) == set(labels_df['subject_id']), "Mismatch between metadata and labels_df subject_ids"
+
+            # merge with labels_df
+            merged_df = pd.merge(labels_df, metadata, on='subject_id', how='inner')
+            batch_labels = merged_df['dataset'].values
+
+            batch_mapping = {
+                'ibdome_berlin': 'Berlin',
+                'ibdome_erlangen': 'Erlangen'
+            }
+
+            batch_labels_mapped = [batch_mapping.get(label, label) for label in batch_labels]
+
+            model_visualisation(latent_dir, np.array(batch_labels_mapped),
+                                f"{dataset_map[dataset]} - {disease} Batch Labels",
+                                seed, save_dir=figure_dir, figure_name=f"{dataset}_{disease}_batch_labels")
 
         # limma results
         limma_path = os.path.join(results_path, "r_results/full_limma.csv")
@@ -134,7 +196,7 @@ def main():
         for comparison in comparisons:
             volcano_plot(limma_results, dataset=dataset, disease=disease,
                         comparison=comparison, log2fc_threshold=log2fc_threshold, alpha=alpha,
-                        save_dir=fig_dir)
+                        save_dir=figure_dir)
             plt.close()
 
         # ora
@@ -180,8 +242,8 @@ def main():
         ora_c2 = run_ora(c2_proteins, f'{disease}_C2_down', out_dir=out_dir)
 
         make_hallmark_plot(dataset=dataset, disease=disease, seed=seed)
-        make_hallmark_panel(dataset=dataset, seed=seed)
-        make_hallmark_panel_v2(dataset=dataset, seed=seed)
+        make_hallmark_panel(dataset=dataset, seed=seed) if len(diseases) > 1 else None
+        make_hallmark_panel_v2(dataset=dataset, seed=seed) if len(diseases) > 1 else None
         
         # gsea
         settings = gsea_settings[['CD', 'UC'].index(disease)]
@@ -202,7 +264,7 @@ def main():
                         title=f"{dataset_map[dataset]} - {disease} GSEA Dot Plot",
                         dataset=dataset,
                         disease=disease,
-                        save_dir = fig_dir)
+                        save_dir = figure_dir)
             plt.close()
 
             # # hub proteins from gsea pathways
@@ -281,47 +343,49 @@ def main():
 
         make_heatmap(dataset=dataset, disease=disease, seed=seed)
 
+    if diseases == ['CD', 'UC']:
+        """
+        Cross-disease Analysis - CD vs UC
+        """
+        print(f"Cross-disease analysis for {dataset} with seed {seed}")
+        # cross disease comparison of significant proteins
+        overlap_up = set(sig_proteins['CD_up']).intersection(set(sig_proteins['UC_up']))
+        overlap_down = set(sig_proteins['CD_down']).intersection(set(sig_proteins['UC_down']))
+        print(f"Overlap of upregulated proteins between CD and UC: {len(overlap_up)}")
+        if len(overlap_up) > 0:
+            print(f"Overlapping upregulated proteins: {overlap_up}")
 
-    """
-    Cross-disease Analysis - CD vs UC
-    """
-    # cross disease comparison of significant proteins
-    overlap_up = set(sig_proteins['CD_up']).intersection(set(sig_proteins['UC_up']))
-    overlap_down = set(sig_proteins['CD_down']).intersection(set(sig_proteins['UC_down']))
-    print(f"Overlap of upregulated proteins between CD and UC: {len(overlap_up)}")
-    if len(overlap_up) > 0:
-        print(f"Overlapping upregulated proteins: {overlap_up}")
+        print(f"Overlap of downregulated proteins between CD and UC: {len(overlap_down)}")
+        if len(overlap_down) > 0:
+            print(f"Overlapping downregulated proteins: {overlap_down}")
 
-    print(f"Overlap of downregulated proteins between CD and UC: {len(overlap_down)}")
-    if len(overlap_down) > 0:
-        print(f"Overlapping downregulated proteins: {overlap_down}")
+        cd_only = set(sig_proteins['CD_up']).difference(set(sig_proteins['UC_up']))
+        uc_only = set(sig_proteins['UC_up']).difference(set(sig_proteins['CD_up']))
 
-    cd_only = set(sig_proteins['CD_up']).difference(set(sig_proteins['UC_up']))
-    uc_only = set(sig_proteins['UC_up']).difference(set(sig_proteins['CD_up']))
+        if len(cd_only) > 0:
+            print(f"Proteins upregulated only in CD: {len(cd_only)}")
+            print(cd_only)
+        if len(uc_only) > 0:
+            print(f"Proteins upregulated only in UC: {len(uc_only)}")
+            print(uc_only)
 
-    if len(cd_only) > 0:
-        print(f"Proteins upregulated only in CD: {len(cd_only)}")
-        print(cd_only)
-    if len(uc_only) > 0:
-        print(f"Proteins upregulated only in UC: {len(uc_only)}")
-        print(uc_only)
-
-    plt.figure(figsize=(8, 6))
-    v = venn2([set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], set_labels=('CD Upregulated', 'UC Upregulated'))
-    label_venn_regions(v, [set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], ['10', '01', '11'], font_size=8)
-    plt.title('Overlap of Upregulated Proteins between CD and UC', fontsize=16, fontweight='bold')
-    plt.tight_layout()
-    fig_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"overlap_upregulated_proteins_venn.png")
-    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
-    plt.close()
+        plt.figure(figsize=(8, 6))
+        v = venn2([set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], set_labels=('CD Upregulated', 'UC Upregulated'))
+        label_venn_regions(v, [set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], ['10', '01', '11'], font_size=8)
+        plt.title('Overlap of Upregulated Proteins between CD and UC', fontsize=16, fontweight='bold')
+        plt.tight_layout()
+        fig_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"overlap_upregulated_proteins_venn.png")
+        plt.savefig(fig_path, dpi=300, bbox_inches='tight')
+        plt.close()
 
 
-    # panel figures
-    volcano_panel(dataset, ['CD', 'UC'], seed, log2fc_threshold=0.5, alpha=0.05)
+        # panel figures
+        volcano_panel(dataset, ['CD', 'UC'], seed, log2fc_threshold=0.5, alpha=0.05)
 
-    gsea_dot_panel(dataset, ['CD', 'UC'], seed, gsea_settings, top_n=10)
+        gsea_dot_panel(dataset, ['CD', 'UC'], seed, gsea_settings, top_n=10)
 
     print(F"Biological analysis completed for {dataset} | {seed}")
+
 
 if __name__ == "__main__":
     main()
