@@ -304,6 +304,10 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
     elif dataset == "ukb":
         print(f"Skipping batch leaking test for {dataset} - no batch labels available.")
 
+    if consensus_k == -1:
+        print(f"No valid consensus clustering found. Returning empty summary.")
+        return {}
+    
     sc = silhouette_score(distance_matrix, consensus_labels, metric='precomputed')
     chi = calinski_harabasz_score(distance_matrix, consensus_labels)
     dbi = davies_bouldin_score(distance_matrix, consensus_labels)
@@ -324,14 +328,10 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
 
     print(f"Consensus clustering completed for {dataset} | {disease}. \n\n\n")
 
-    return {
-        'consensus_k': consensus_k,
-        'pac': pac,
-        'consensus_labels': consensus_labels,
-        'ari_consensus_vs_batch': ari_consensus_batch,
-        'nmi_consensus_vs_batch': nmi_consensus_batch,
-        'model_labels_df': labels_df
-    }
+    consensus_summary['consensus_labels'] = consensus_labels
+    consensus_summary['model_labels_df'] = labels_df
+
+    return consensus_summary
 
     return {}
 
@@ -624,6 +624,7 @@ def main():
 
     for disease in diseases:
         runs = []
+        n_empty_runs = 0
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
             if seed == 42:
@@ -638,7 +639,12 @@ def main():
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
                                            use_saved_models=use_saved_models, compute_ig=False, use_saved_z=used_saved_z)
-            runs.append(run_result)
+
+            if run_result:  # only append if run_result is not empty
+                runs.append(run_result)
+            else:
+                n_empty_runs += 1
+                print(f"Run for seed {seed} returned empty results. Skipping this run.")
         ks = [run_results['consensus_k'] for run_results in runs]
         pacs = [run_results['pac'] for run_results in runs]
         print(f"Consensus k values across {len(seeds)} runs for {dataset} | {disease}: {ks}")
@@ -679,6 +685,8 @@ def main():
                 'dataset': dataset,
                 'disease': disease,
                 'seeds': seeds,
+                'n_runs': len(runs),
+                'n_empty_runs': n_empty_runs,
                 'consensus_k_values': ks,
                 'mean_consensus_k': np.mean(ks),
                 'std_consensus_k': np.std(ks),
