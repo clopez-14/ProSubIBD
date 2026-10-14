@@ -1,0 +1,17 @@
+{
+    "model": "AE",
+    "dataset": "ibdome",
+    "disease": "CD",
+    "run_seed": 1,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "dropout": 0.1171133355112063,
+        "lr": 0.0014675358204837726,
+        "beta": -1,
+        "noise_factor": -1,
+        "mmd_weight": -1
+    }
+}

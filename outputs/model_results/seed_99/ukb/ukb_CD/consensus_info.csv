@@ -1,0 +1,16 @@
+model_name,included,n_clusters,score,weight,ari_to_consensus,nmi_to_consensus
+ae_kmeans,0,0,,0.0,0.0,0.0
+ae_hdbscan,0,0,,0.0,0.0,0.0
+ae_ward,0,0,,0.0,0.0,0.0
+dae_kmeans,0,0,,0.0,0.0,0.0
+dae_hdbscan,0,0,,0.0,0.0,0.0
+dae_ward,0,0,,0.0,0.0,0.0
+betavae_kmeans,0,0,,0.0,0.0,0.0
+betavae_hdbscan,0,0,,0.0,0.0,0.0
+betavae_ward,0,0,,0.0,0.0,0.0
+vgae_kmeans,1,2,0.39777103066444397,1.0,0.6595599277161557,0.6089722584176126
+vgae_hdbscan,0,0,,0.0,0.0,0.0
+vgae_ward,1,2,0.38165315985679626,1.0,1.0,1.0
+arvga_kmeans,1,7,0.2519754469394684,1.0,0.2298341415584103,0.33146751141798525
+arvga_hdbscan,0,0,,0.0,0.0,0.0
+arvga_ward,1,3,0.16309767961502075,1.0,0.21400617857492105,0.26999416019530786

@@ -1,0 +1,17 @@
+{
+    "model": "BetaVAE",
+    "dataset": "ukb",
+    "disease": "CD",
+    "run_seed": 30,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "dropout": 0.13955992304485004,
+        "lr": 0.004948768975079734,
+        "beta": 0.00048450713071692574,
+        "noise_factor": -1,
+        "mmd_weight": -1
+    }
+}
