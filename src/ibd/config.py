@@ -7,6 +7,7 @@ from pathlib import Path
 SEED = 42
 SEEDS = [10*(1+i) for i in range (0, 9)] # list with seeds with difference of 10, for example: [1, 11, 21, 31, 41, 51, 61, 71, 81, 91]
 SEED_10 = [1, SEED, 20, 30, 50, 60, 70, 80, 90, 99]
+SEED_25 = SEED_10 + [x*10 for x in SEED_10] + [x*100 for x in SEED_10[:5]]
 
 SEED_100 = SEED_10 + [x*(10**i) for i in range(1, 10) for x in SEED_10]
 
