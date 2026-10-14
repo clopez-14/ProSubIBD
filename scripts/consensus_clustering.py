@@ -1,5 +1,5 @@
 import ibd # for changing global seed for multiple runs
-from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT, SEED_10, SEED_100
+from ibd.config import set_seed, SEED, DEVICE, PROJECT_ROOT, SEED_10, SEED_100, SEED_25
 from ibd.data import prepare_data
 from ibd.utils import create_graph, to_pyg_data, save_graph
 
@@ -611,6 +611,9 @@ def main():
         seeds = [1, 42, 20, 30, 50]
     elif n_seeds == 10:
         seeds = SEED_10
+    elif n_seeds == 25:
+        seeds = SEED_25
+        assert len(seeds) == 25, "SEED_25 should contain 25 seeds."
     elif n_seeds == 100:
         seeds = SEED_100
         assert len(seeds) == 100, "SEED_100 should contain 100 seeds."
