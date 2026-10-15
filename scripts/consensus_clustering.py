@@ -58,7 +58,7 @@ def parse_args():
                         help="Disease to use")
 
     parser.add_argument("--n_seeds", type=int, default=1,
-                        choices=[1, 5, 10, 100],
+                        choices=[1, 5, 10, 25, 100],
                         help="Number of random seeds to use")
 
     parser.add_argument("--use_saved_hyperparameters", action="store_true",
