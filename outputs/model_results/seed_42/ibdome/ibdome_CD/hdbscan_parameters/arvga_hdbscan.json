@@ -1,5 +1,1 @@
-{
-    "min_cluster_size": 3,
-    "min_samples": 5,
-    "cluster_selection_method": "eom"
-}
+null
