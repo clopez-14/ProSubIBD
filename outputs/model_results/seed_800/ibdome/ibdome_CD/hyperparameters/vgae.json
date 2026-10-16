@@ -1,0 +1,19 @@
+{
+    "model": "VGAE",
+    "dataset": "ibdome",
+    "disease": "CD",
+    "run_seed": 800,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "heads": 1,
+        "dropout": 0.10488559362866093,
+        "lr": 0.0076115021491565986,
+        "beta": 0.0010554868474872954,
+        "discriminator_hidden_dim": -1,
+        "disc_lr": -1,
+        "n_disc_steps": -1
+    }
+}

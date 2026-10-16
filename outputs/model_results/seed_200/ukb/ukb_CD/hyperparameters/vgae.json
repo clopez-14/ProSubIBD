@@ -1,0 +1,19 @@
+{
+    "model": "VGAE",
+    "dataset": "ukb",
+    "disease": "CD",
+    "run_seed": 200,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "heads": 2,
+        "dropout": 0.21555040648213983,
+        "lr": 0.009823919546692166,
+        "beta": 0.0011792275649795375,
+        "discriminator_hidden_dim": -1,
+        "disc_lr": -1,
+        "n_disc_steps": -1
+    }
+}

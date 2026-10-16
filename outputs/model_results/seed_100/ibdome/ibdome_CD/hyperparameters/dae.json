@@ -1,0 +1,17 @@
+{
+    "model": "DAE",
+    "dataset": "ibdome",
+    "disease": "CD",
+    "run_seed": 100,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "dropout": 0.08375439826479716,
+        "lr": 0.0034475137621435095,
+        "noise_factor": 0.14340590461265665,
+        "beta": -1,
+        "mmd_weight": -1
+    }
+}

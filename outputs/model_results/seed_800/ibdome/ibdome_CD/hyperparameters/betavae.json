@@ -1,0 +1,17 @@
+{
+    "model": "BetaVAE",
+    "dataset": "ibdome",
+    "disease": "CD",
+    "run_seed": 800,
+    "best_params": {
+        "latent_dim": 4,
+        "hidden_dims": [
+            32
+        ],
+        "dropout": 0.17088869985223612,
+        "lr": 0.007014628056015727,
+        "beta": 6.0594364193429845e-05,
+        "noise_factor": -1,
+        "mmd_weight": -1
+    }
+}

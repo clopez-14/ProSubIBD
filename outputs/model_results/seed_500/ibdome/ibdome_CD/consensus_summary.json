@@ -1,0 +1,9 @@
+{
+    "consensus_k": 4,
+    "pac": 0.0664,
+    "silhouette_score": 0.304,
+    "calinski_harabasz_index": 8.6253,
+    "davies_bouldin_index": 1.1715,
+    "ari_consensus_vs_batch": -0.0214,
+    "nmi_consensus_vs_batch": 0.0344
+}

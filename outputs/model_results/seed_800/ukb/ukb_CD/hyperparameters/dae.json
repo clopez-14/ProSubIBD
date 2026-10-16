@@ -1,0 +1,17 @@
+{
+    "model": "DAE",
+    "dataset": "ukb",
+    "disease": "CD",
+    "run_seed": 800,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "dropout": 0.08622699047326195,
+        "lr": 0.005145420807453712,
+        "noise_factor": 0.27741069373397753,
+        "beta": -1,
+        "mmd_weight": -1
+    }
+}

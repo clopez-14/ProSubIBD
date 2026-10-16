@@ -1,0 +1,19 @@
+{
+    "model": "ARVGA",
+    "dataset": "ukb",
+    "disease": "CD",
+    "run_seed": 990,
+    "best_params": {
+        "latent_dim": 8,
+        "hidden_dims": [
+            32
+        ],
+        "heads": 4,
+        "dropout": 0.12999831662528538,
+        "lr": 0.0005741095807324779,
+        "beta": 0.0025435640210690258,
+        "discriminator_hidden_dim": 32,
+        "disc_lr": 0.007203735984532528,
+        "n_disc_steps": 5
+    }
+}
