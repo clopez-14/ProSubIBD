@@ -1,0 +1,104 @@
+Running on bear-pg0105u12a
+Dataset: ukb
+Project root: /rds/homes/c/cxl1251/ProSubIBD
+Biological analysis for ukb with seed 1
+[1] "Loading model labels from directory: outputs/model_results/seed_1/ukb/ukb_CD"
+Loading UKB labels from outputs/model_results/seed_1/ukb/ukb_CD 
+[1] "Number of clusters: 2"
+C1 AGE:Mean:  55.94595 ,   SD:  7.929297 
+C2 AGE:Mean:  56.29286 ,   SD:  8.370466 
+[1] "id"       "EIF4EBP1" "FLT3LG"   "FGF23"    "FGF21"    "FGF19"   
+[1] "EIF4EBP1" "FLT3LG"   "FGF23"    "FGF21"    "FGF19"    "SULT1A1" 
+       C1_vs_C2
+Down          1
+NotSig       40
+Up           17
+Only one pairwise contrast exists (n_clusters = 2)
+   skipping omnibus F-test
+DEA completed for ukb dataset and disease: CD 
+Completed DEA for ukb | CD with seed 1
+UK Biobank - CD Model Results
+Loading ukb | CD model results from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD
+Loaded AE latent space shape: (214, 8)
+Loaded DAE latent space shape: (214, 8)
+Loaded ARVGA latent space shape: (214, 8)
+Loaded VGAE latent space shape: (214, 4)
+Loaded BetaVAE latent space shape: (214, 8)
+Label counts: {np.int64(1): np.int64(74), np.int64(2): np.int64(140)}
+Significant proteins for UK Biobank - CD (C1 vs C2):
+Upregulated: 11 proteins
+   protein     logFC     adj.P.Val
+0  SULT1A1  1.858509  8.947766e-22
+1   STAMBP  0.907613  1.946727e-20
+2    SIRT2  1.206218  4.479919e-20
+3    AXIN1  1.305257  6.164990e-20
+4      IL7  0.828726  1.989169e-16
+5    CASP8  0.783573  1.867087e-15
+6    CXCL1  0.953834  5.130417e-12
+7    CXCL5  1.206870  5.776452e-11
+8    CXCL6  0.786782  3.067507e-09
+9  TNFSF14  0.512859  2.839159e-08
+No significant downregulated proteins found.
+
+Low expression proteins (logFC < 0): 28
+      protein     logFC  adj.P.Val
+14       TGFA -0.287756   0.003489
+19        OSM -0.273593   0.084791
+21      FGF23 -0.213295   0.107898
+24      IL17C -0.212326   0.137771
+26      CDCP1 -0.173381   0.203690
+27     IL10RA -0.187934   0.215969
+29     SLAMF1 -0.137839   0.244354
+30      CCL19 -0.289951   0.266182
+31      FGF21 -0.324993   0.271941
+32  TNFRSF11B -0.091312   0.271941
+ORA: CD_C1_up with 11 significant proteins
+Running ORA for Reactome
+Reactome: 46 significant terms found
+Top term in Reactome: Chemokine Receptors Bind Chemokines with FDR q-val 1.81e-06
+Running ORA for GO_BP
+GO_BP: 134 significant terms found
+Top term in GO_BP: Chemokine-Mediated Signaling Pathway with FDR q-val 2.82e-06
+Running ORA for KEGG
+KEGG: 13 significant terms found
+Top term in KEGG: Viral protein interaction with cytokine and cytoki with FDR q-val 7.26e-08
+Running ORA for Hallmark
+Hallmark: 8 significant terms found
+Top term in Hallmark: IL-6/JAK/STAT3 Signaling with FDR q-val 9.33e-03
+Not enough significant proteins for ORA (found 0, required 2)
+Saved: hallmark_CD_up.png
+Running GSEA for C1_vs_C2 with min_pathway_size=10 and max_pathway_size=60
+Loading limma results for ukb CD from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/r_results/full_limma.csv
+Creating ranked list for C1_vs_C2
+Running preranked GSEA
+No significant pathways found for C1_vs_C2 with FDR q-val < 0.05
+
+CD_C1_all_sig: 11 proteins
+  Mapped: 11/11 proteins
+  Interactions: 10
+  Unique proteins in network: 7
+
+CD_C1_all_sig network metrics:
+  Nodes    : 7
+  Edges    : 10
+  Density  : 0.4762
+
+  Hub proteins (top 10):
+    CCL13: degree=4
+    CXCL1: degree=4
+    CXCL5: degree=4
+    IL7: degree=3
+    CXCL6: degree=3
+    STAMBP: degree=1
+    SULT1A1: degree=1
+
+  Top betweenness centrality:
+    CCL13: 0.0222
+    CXCL1: 0.0222
+    CXCL5: 0.0222
+    IL7: 0.0000
+    CXCL6: 0.0000
+Saved: CD_C1_all_sig.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ppi_networks/CD_C1_all_sig_degree_table.csv
+Saved: heatmap_CD.png
+Biological analysis completed for ukb | 1

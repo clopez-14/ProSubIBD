@@ -1,9 +1,9 @@
-Running on bear-pg0102u04a.bear.cluster
+Running on bear-pg0208u11a
 Python: /rds/homes/c/cxl1251/.conda/envs/thesis_env/bin/python
 CONDA_PREFIX: /rds/homes/c/cxl1251/.conda/envs/thesis_env
 Dataset: ukb
 Disease: cd
-Running consensus clustering script on 2026-10-15 21:48:03
+Running consensus clustering script on 2026-10-16 11:33:05
 Running consensus clustering on UKB dataset
 Running 25 times for ukb | CD with different seeds: [1, 42, 20, 30, 50, 60, 70, 80, 90, 99, 10, 420, 200, 300, 500, 600, 700, 800, 900, 990, 100, 4200, 2000, 3000, 5000]
 Consensus Clustering for ukb | CD with seed 1...
@@ -28,15 +28,7 @@ Running model: AE...
 AE --- ukb | CD | seed 1
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.13922508316946863, 'lr': 0.0019713363361856654, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6723
-Best AE model score details:
-  mean_val_loss: 0.6723
-  std_val_loss: 0.0363
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 103 for final model refit
 Evaluating AE model on held-out test set...
@@ -49,15 +41,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 1
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.1563786526597326, 'lr': 0.004122629402343374, 'noise_factor': 0.10146233586838176, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6729
-Best DAE model score details:
-  mean_val_loss: 0.6729
-  std_val_loss: 0.0348
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 108 for final model refit
 Evaluating DAE model on held-out test set...
@@ -70,15 +54,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 1
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.1416547552958187, 'lr': 0.0024910846256605786, 'beta': 3.153450428574707e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6781
-Best BetaVAE model score details:
-  mean_val_loss: 0.6781
-  std_val_loss: 0.0345
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 85 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -89,10 +65,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 1
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32, 16], 'heads': 4, 'dropout': 0.11780816337270444, 'lr': 0.006090047128667218, 'beta': 0.00101391798082498, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1471 ± 0.0295
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 34 for final model training with best val loss: 1.1833
 Evaluating VGAE model on held-out test set...
@@ -103,10 +76,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 1
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.0832027788658991, 'lr': 0.006540740486006309, 'beta': 0.0014792750191586703, 'discriminator_hidden_dim': 16, 'disc_lr': 0.0006816858764384985, 'n_disc_steps': 3}
-Best mean validation loss: 0.5951 ± 0.0285
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 53 for final model training with best val loss: 0.8843
 Evaluating ARVGA model on held-out test set...
@@ -400,15 +370,7 @@ Running model: AE...
 AE --- ukb | CD | seed 42
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.13922508316946863, 'lr': 0.0019713363361856654, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6623
-Best AE model score details:
-  mean_val_loss: 0.6623
-  std_val_loss: 0.0665
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_42/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 101 for final model refit
 Evaluating AE model on held-out test set...
@@ -421,15 +383,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 42
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.0898847530124431, 'lr': 0.0016081049231586693, 'noise_factor': 0.15707425158309002, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6585
-Best DAE model score details:
-  mean_val_loss: 0.6585
-  std_val_loss: 0.0678
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_42/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 145 for final model refit
 Evaluating DAE model on held-out test set...
@@ -442,15 +396,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 42
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11962110144825801, 'lr': 0.004073203981397204, 'beta': 2.645948598376502e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6516
-Best BetaVAE model score details:
-  mean_val_loss: 0.6516
-  std_val_loss: 0.0469
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_42/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 55 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -461,10 +407,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 42
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.11776559160223252, 'lr': 0.0030370820836854665, 'beta': 0.0012916502709264595, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1520 ± 0.0372
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_42/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 33 for final model training with best val loss: 1.2105
 Evaluating VGAE model on held-out test set...
@@ -475,10 +418,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 42
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.17159632888559012, 'lr': 0.000566359393597049, 'beta': 0.0010568723536997534, 'discriminator_hidden_dim': 16, 'disc_lr': 0.0003371070290314227, 'n_disc_steps': 4}
-Best mean validation loss: 0.5910 ± 0.0220
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_42/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 94 for final model training with best val loss: 1.3157
 Evaluating ARVGA model on held-out test set...
@@ -773,15 +713,7 @@ Running model: AE...
 AE --- ukb | CD | seed 20
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12231712704870774, 'lr': 0.0008972396573689584, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6696
-Best AE model score details:
-  mean_val_loss: 0.6696
-  std_val_loss: 0.0191
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_20/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 62 for final model refit
 Evaluating AE model on held-out test set...
@@ -794,15 +726,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 20
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.079755755313418, 'lr': 0.0032458693815640228, 'noise_factor': 0.37231995575440957, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6597
-Best DAE model score details:
-  mean_val_loss: 0.6597
-  std_val_loss: 0.0268
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_20/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 122 for final model refit
 Evaluating DAE model on held-out test set...
@@ -815,15 +739,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 20
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.1238287407947345, 'lr': 0.005372619684503564, 'beta': 0.00041469303740966325, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6776
-Best BetaVAE model score details:
-  mean_val_loss: 0.6776
-  std_val_loss: 0.0218
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_20/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 90 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -834,10 +750,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 20
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.1303308904494758, 'lr': 0.0024872505434444755, 'beta': 0.0010224313666815853, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1641 ± 0.0280
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_20/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 64 for final model training with best val loss: 1.1232
 Evaluating VGAE model on held-out test set...
@@ -848,10 +761,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 20
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.20748311254274454, 'lr': 0.004938003852137595, 'beta': 0.001430546500181947, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00020930312850686881, 'n_disc_steps': 2}
-Best mean validation loss: 0.5922 ± 0.0068
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_20/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 71 for final model training with best val loss: 0.6346
 Evaluating ARVGA model on held-out test set...
@@ -1145,15 +1055,7 @@ Running model: AE...
 AE --- ukb | CD | seed 30
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11510133917184162, 'lr': 0.004042065755174829, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6540
-Best AE model score details:
-  mean_val_loss: 0.654
-  std_val_loss: 0.053
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_30/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 117 for final model refit
 Evaluating AE model on held-out test set...
@@ -1166,15 +1068,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 30
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.09710112099214233, 'lr': 0.0006309448213999335, 'noise_factor': 0.4964699342201818, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.7107
-Best DAE model score details:
-  mean_val_loss: 0.7107
-  std_val_loss: 0.0574
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_30/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 112 for final model refit
 Evaluating DAE model on held-out test set...
@@ -1187,15 +1081,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 30
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.13955992304485004, 'lr': 0.004948768975079734, 'beta': 0.00048450713071692574, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6651
-Best BetaVAE model score details:
-  mean_val_loss: 0.6651
-  std_val_loss: 0.0553
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_30/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 73 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -1206,10 +1092,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 30
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.12399509929193764, 'lr': 0.004861176660851507, 'beta': 0.0010191745793399483, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1350 ± 0.0295
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_30/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 57 for final model training with best val loss: 1.0711
 Evaluating VGAE model on held-out test set...
@@ -1220,10 +1103,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 30
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.31674217387840925, 'lr': 0.0049720961608422315, 'beta': 0.0011866239474493036, 'discriminator_hidden_dim': 32, 'disc_lr': 0.001661815082391533, 'n_disc_steps': 1}
-Best mean validation loss: 0.5751 ± 0.0217
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_30/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 105 for final model training with best val loss: 0.7216
 Evaluating ARVGA model on held-out test set...
@@ -1516,15 +1396,7 @@ Running model: AE...
 AE --- ukb | CD | seed 50
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.13922508316946863, 'lr': 0.0019713363361856654, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6664
-Best AE model score details:
-  mean_val_loss: 0.6664
-  std_val_loss: 0.0306
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_50/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 87 for final model refit
 Evaluating AE model on held-out test set...
@@ -1537,15 +1409,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 50
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.16347347639304063, 'lr': 0.002725067582051122, 'noise_factor': 0.12343989702635835, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6672
-Best DAE model score details:
-  mean_val_loss: 0.6672
-  std_val_loss: 0.0284
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_50/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 130 for final model refit
 Evaluating DAE model on held-out test set...
@@ -1558,15 +1422,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 50
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10069604906284516, 'lr': 0.005020059229289601, 'beta': 0.00014650204928637963, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6665
-Best BetaVAE model score details:
-  mean_val_loss: 0.6665
-  std_val_loss: 0.0259
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_50/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 77 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -1577,10 +1433,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 50
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.2559384947709221, 'lr': 0.008849813138190736, 'beta': 0.001216476028707107, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1807 ± 0.0176
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_50/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 45 for final model training with best val loss: 1.2430
 Evaluating VGAE model on held-out test set...
@@ -1591,10 +1444,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 50
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.14634810544672006, 'lr': 0.006924391881414525, 'beta': 0.0018552519640557417, 'discriminator_hidden_dim': 64, 'disc_lr': 0.0003312940472563306, 'n_disc_steps': 2}
-Best mean validation loss: 0.5843 ± 0.0255
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_50/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 116 for final model training with best val loss: 0.7709
 Evaluating ARVGA model on held-out test set...
@@ -1887,15 +1737,7 @@ Running model: AE...
 AE --- ukb | CD | seed 60
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11510133917184162, 'lr': 0.004042065755174829, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6521
-Best AE model score details:
-  mean_val_loss: 0.6521
-  std_val_loss: 0.0501
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_60/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 130 for final model refit
 Evaluating AE model on held-out test set...
@@ -1908,15 +1750,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 60
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.08345560431606916, 'lr': 0.002496969232439478, 'noise_factor': 0.08448879268300867, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6532
-Best DAE model score details:
-  mean_val_loss: 0.6532
-  std_val_loss: 0.0522
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_60/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 104 for final model refit
 Evaluating DAE model on held-out test set...
@@ -1929,15 +1763,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 60
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11529999543018342, 'lr': 0.0042259723860127866, 'beta': 2.3485294207313486e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6495
-Best BetaVAE model score details:
-  mean_val_loss: 0.6495
-  std_val_loss: 0.0412
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_60/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 96 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -1948,10 +1774,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 60
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.07637769926262797, 'lr': 0.0015830645941072431, 'beta': 0.0010229938895185587, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1636 ± 0.0368
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_60/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 64 for final model training with best val loss: 1.1209
 Evaluating VGAE model on held-out test set...
@@ -1962,10 +1785,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 60
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.07266909813416857, 'lr': 0.004021788656954042, 'beta': 0.0015094579114684461, 'discriminator_hidden_dim': 64, 'disc_lr': 0.00037407453150054, 'n_disc_steps': 4}
-Best mean validation loss: 0.5838 ± 0.0212
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_60/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 93 for final model training with best val loss: 0.7815
 Evaluating ARVGA model on held-out test set...
@@ -2259,15 +2079,7 @@ Running model: AE...
 AE --- ukb | CD | seed 70
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.09776587887803484, 'lr': 0.0014055727696142075, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6723
-Best AE model score details:
-  mean_val_loss: 0.6723
-  std_val_loss: 0.1032
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_70/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 103 for final model refit
 Evaluating AE model on held-out test set...
@@ -2280,15 +2092,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 70
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.1569797807324435, 'lr': 0.001568103025960419, 'noise_factor': 0.09574606943023795, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.7316
-Best DAE model score details:
-  mean_val_loss: 0.7316
-  std_val_loss: 0.0993
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_70/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 110 for final model refit
 Evaluating DAE model on held-out test set...
@@ -2301,15 +2105,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 70
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10860986648306345, 'lr': 0.0016754909374137293, 'beta': 2.127078817614938e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6782
-Best BetaVAE model score details:
-  mean_val_loss: 0.6782
-  std_val_loss: 0.1034
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_70/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 97 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -2320,10 +2116,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 70
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.17982111473469575, 'lr': 0.006589560936365381, 'beta': 0.0012855390270283683, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1589 ± 0.0533
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_70/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 45 for final model training with best val loss: 1.2219
 Evaluating VGAE model on held-out test set...
@@ -2334,10 +2127,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 70
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.20594841132837133, 'lr': 0.0006761711543766496, 'beta': 0.005785469041257303, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0001492528710436922, 'n_disc_steps': 3}
-Best mean validation loss: 0.5881 ± 0.0159
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_70/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 88 for final model training with best val loss: 1.2102
 Evaluating ARVGA model on held-out test set...
@@ -2631,15 +2421,7 @@ Running model: AE...
 AE --- ukb | CD | seed 80
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11510133917184162, 'lr': 0.004042065755174829, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6763
-Best AE model score details:
-  mean_val_loss: 0.6763
-  std_val_loss: 0.0547
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_80/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 94 for final model refit
 Evaluating AE model on held-out test set...
@@ -2652,15 +2434,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 80
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12733000825167673, 'lr': 0.0029644585016953746, 'noise_factor': 0.4815926461109768, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6685
-Best DAE model score details:
-  mean_val_loss: 0.6685
-  std_val_loss: 0.058
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_80/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 85 for final model refit
 Evaluating DAE model on held-out test set...
@@ -2673,15 +2447,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 80
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11558805472516204, 'lr': 0.00582143551680084, 'beta': 1.696272482728061e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6723
-Best BetaVAE model score details:
-  mean_val_loss: 0.6723
-  std_val_loss: 0.0496
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_80/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 73 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -2692,10 +2458,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 80
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.16046979038027354, 'lr': 0.004179762215417129, 'beta': 0.0011658586626949149, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1502 ± 0.0193
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_80/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 57 for final model training with best val loss: 1.1343
 Evaluating VGAE model on held-out test set...
@@ -2706,10 +2469,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 80
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.12042573914904511, 'lr': 0.006535649984162024, 'beta': 0.002886038780173563, 'discriminator_hidden_dim': 32, 'disc_lr': 0.000655009919367976, 'n_disc_steps': 4}
-Best mean validation loss: 0.5904 ± 0.0084
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_80/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 54 for final model training with best val loss: 0.8079
 Evaluating ARVGA model on held-out test set...
@@ -2999,15 +2759,7 @@ Running model: AE...
 AE --- ukb | CD | seed 90
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10866400731771454, 'lr': 0.0019645719385484386, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6530
-Best AE model score details:
-  mean_val_loss: 0.653
-  std_val_loss: 0.0686
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_90/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 125 for final model refit
 Evaluating AE model on held-out test set...
@@ -3020,15 +2772,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 90
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.079755755313418, 'lr': 0.0032458693815640228, 'noise_factor': 0.37231995575440957, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6509
-Best DAE model score details:
-  mean_val_loss: 0.6509
-  std_val_loss: 0.0637
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_90/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 90 for final model refit
 Evaluating DAE model on held-out test set...
@@ -3041,15 +2785,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 90
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10793649692682171, 'lr': 0.002035574576665074, 'beta': 3.5561719594780444e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6552
-Best BetaVAE model score details:
-  mean_val_loss: 0.6552
-  std_val_loss: 0.0723
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_90/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 118 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -3060,10 +2796,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 90
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32, 16], 'heads': 2, 'dropout': 0.10616679956154065, 'lr': 0.006246943137225927, 'beta': 0.0018780581785749768, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.2000 ± 0.0258
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_90/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 57 for final model training with best val loss: 1.1531
 Evaluating VGAE model on held-out test set...
@@ -3074,10 +2807,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 90
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.021548547301861884, 'lr': 0.0037489448324055197, 'beta': 0.0015011575952920077, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00022483053547121267, 'n_disc_steps': 2}
-Best mean validation loss: 0.5879 ± 0.0161
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_90/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 93 for final model training with best val loss: 0.6110
 Evaluating ARVGA model on held-out test set...
@@ -3366,15 +3096,7 @@ Running model: AE...
 AE --- ukb | CD | seed 99
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10866400731771454, 'lr': 0.0019645719385484386, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6707
-Best AE model score details:
-  mean_val_loss: 0.6707
-  std_val_loss: 0.0692
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_99/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 98 for final model refit
 Evaluating AE model on held-out test set...
@@ -3387,15 +3109,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 99
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.03310127340689282, 'lr': 0.0035457751044339196, 'noise_factor': 0.48156606646022126, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6637
-Best DAE model score details:
-  mean_val_loss: 0.6637
-  std_val_loss: 0.0713
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_99/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 111 for final model refit
 Evaluating DAE model on held-out test set...
@@ -3408,15 +3122,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 99
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [16], 'dropout': 0.07753960850662074, 'lr': 0.004212660818098857, 'beta': 2.965604694116533e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.7009
-Best BetaVAE model score details:
-  mean_val_loss: 0.7009
-  std_val_loss: 0.0803
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_99/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 63 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -3427,10 +3133,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 99
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [16], 'heads': 4, 'dropout': 0.13858185380932964, 'lr': 0.005931084524814319, 'beta': 0.0011640161455958135, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1973 ± 0.0184
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_99/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 45 for final model training with best val loss: 1.1797
 Evaluating VGAE model on held-out test set...
@@ -3441,10 +3144,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 99
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.049058404406266715, 'lr': 0.004321939588213266, 'beta': 0.0013938919799362762, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0005681578674294164, 'n_disc_steps': 3}
-Best mean validation loss: 0.5963 ± 0.0288
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_99/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 110 for final model training with best val loss: 0.6207
 Evaluating ARVGA model on held-out test set...
@@ -3739,15 +3439,7 @@ Running model: AE...
 AE --- ukb | CD | seed 10
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.09776587887803484, 'lr': 0.001565786965023158, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6695
-Best AE model score details:
-  mean_val_loss: 0.6695
-  std_val_loss: 0.0408
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_10/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 103 for final model refit
 Evaluating AE model on held-out test set...
@@ -3760,15 +3452,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 10
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.09287992283464348, 'lr': 0.004146640411327522, 'noise_factor': 0.1950093700207527, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.7239
-Best DAE model score details:
-  mean_val_loss: 0.7239
-  std_val_loss: 0.0348
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_10/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 59 for final model refit
 Evaluating DAE model on held-out test set...
@@ -3781,15 +3465,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 10
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.14780932301421829, 'lr': 0.0017683006667081702, 'beta': 1.1812275132263365e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6646
-Best BetaVAE model score details:
-  mean_val_loss: 0.6646
-  std_val_loss: 0.0445
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_10/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 112 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -3800,10 +3476,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 10
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.002466132998727581, 'lr': 0.0037068611919498884, 'beta': 0.0012189980734424698, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1898 ± 0.0116
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_10/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 64 for final model training with best val loss: 1.0694
 Evaluating VGAE model on held-out test set...
@@ -3814,10 +3487,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 10
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.07715586646825222, 'lr': 0.0034088828946053497, 'beta': 0.001477012775738679, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0007594340589605041, 'n_disc_steps': 3}
-Best mean validation loss: 0.5940 ± 0.0196
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_10/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 154 for final model training with best val loss: 0.8673
 Evaluating ARVGA model on held-out test set...
@@ -4111,15 +3781,7 @@ Running model: AE...
 AE --- ukb | CD | seed 420
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.13922508316946863, 'lr': 0.0019713363361856654, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6649
-Best AE model score details:
-  mean_val_loss: 0.6649
-  std_val_loss: 0.0565
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_420/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 97 for final model refit
 Evaluating AE model on held-out test set...
@@ -4132,15 +3794,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 420
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10624697302105438, 'lr': 0.0012976922623031382, 'noise_factor': 0.4088707307895903, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6588
-Best DAE model score details:
-  mean_val_loss: 0.6588
-  std_val_loss: 0.0501
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_420/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 123 for final model refit
 Evaluating DAE model on held-out test set...
@@ -4153,15 +3807,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 420
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.1530082758145849, 'lr': 0.002367201270461402, 'beta': 1.3085396938197734e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6646
-Best BetaVAE model score details:
-  mean_val_loss: 0.6646
-  std_val_loss: 0.0553
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_420/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 118 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -4172,10 +3818,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 420
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32, 16], 'heads': 2, 'dropout': 0.16529218749252148, 'lr': 0.006605888224273644, 'beta': 0.0010461789751182054, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1793 ± 0.0455
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_420/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 33 for final model training with best val loss: 1.2666
 Evaluating VGAE model on held-out test set...
@@ -4186,10 +3829,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 420
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.1300235009405324, 'lr': 0.0008983187745403622, 'beta': 0.0012721604212532229, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0004953301954701029, 'n_disc_steps': 4}
-Best mean validation loss: 0.5787 ± 0.0146
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_420/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 53 for final model training with best val loss: 1.2253
 Evaluating ARVGA model on held-out test set...
@@ -4482,15 +4122,7 @@ Running model: AE...
 AE --- ukb | CD | seed 200
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.087201783267862, 'lr': 0.002204117421209893, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6577
-Best AE model score details:
-  mean_val_loss: 0.6577
-  std_val_loss: 0.0891
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_200/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 106 for final model refit
 Evaluating AE model on held-out test set...
@@ -4503,15 +4135,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 200
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.05965040400543198, 'lr': 0.0009413218774119044, 'noise_factor': 0.3336207863813685, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6547
-Best DAE model score details:
-  mean_val_loss: 0.6547
-  std_val_loss: 0.0924
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_200/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 138 for final model refit
 Evaluating DAE model on held-out test set...
@@ -4524,15 +4148,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 200
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [16], 'dropout': 0.06345250965020052, 'lr': 0.005486941624121883, 'beta': 0.00023072780861536807, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6819
-Best BetaVAE model score details:
-  mean_val_loss: 0.6819
-  std_val_loss: 0.0966
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_200/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 90 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -4543,10 +4159,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 200
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.21555040648213983, 'lr': 0.009823919546692166, 'beta': 0.0011792275649795375, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1756 ± 0.0214
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_200/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 45 for final model training with best val loss: 1.2283
 Evaluating VGAE model on held-out test set...
@@ -4557,10 +4170,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 200
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.2869028639021584, 'lr': 0.002743600274924466, 'beta': 0.0012236686997226132, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0006074237490046776, 'n_disc_steps': 4}
-Best mean validation loss: 0.5739 ± 0.0215
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_200/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 58 for final model training with best val loss: 1.1364
 Evaluating ARVGA model on held-out test set...
@@ -4854,15 +4464,7 @@ Running model: AE...
 AE --- ukb | CD | seed 300
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11510133917184162, 'lr': 0.004042065755174829, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6820
-Best AE model score details:
-  mean_val_loss: 0.682
-  std_val_loss: 0.0763
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_300/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 73 for final model refit
 Evaluating AE model on held-out test set...
@@ -4875,15 +4477,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 300
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.079755755313418, 'lr': 0.0032458693815640228, 'noise_factor': 0.37231995575440957, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6764
-Best DAE model score details:
-  mean_val_loss: 0.6764
-  std_val_loss: 0.0829
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_300/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 91 for final model refit
 Evaluating DAE model on held-out test set...
@@ -4896,15 +4490,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 300
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.06673560770424192, 'lr': 0.0012383934346183493, 'beta': 8.748009561459854e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6715
-Best BetaVAE model score details:
-  mean_val_loss: 0.6715
-  std_val_loss: 0.0632
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_300/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 124 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -4915,10 +4501,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 300
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.25156382688933165, 'lr': 0.0057265976420602, 'beta': 0.0010828850845193483, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1729 ± 0.0254
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_300/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 46 for final model training with best val loss: 1.2467
 Evaluating VGAE model on held-out test set...
@@ -4929,10 +4512,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 300
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.16330274207728293, 'lr': 0.004534157607665499, 'beta': 0.0013302116924774766, 'discriminator_hidden_dim': 16, 'disc_lr': 0.001983742251718745, 'n_disc_steps': 4}
-Best mean validation loss: 0.5947 ± 0.0244
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_300/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 35 for final model training with best val loss: 1.2432
 Evaluating ARVGA model on held-out test set...
@@ -5227,15 +4807,7 @@ Running model: AE...
 AE --- ukb | CD | seed 500
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11510133917184162, 'lr': 0.004042065755174829, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6763
-Best AE model score details:
-  mean_val_loss: 0.6763
-  std_val_loss: 0.0964
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_500/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 94 for final model refit
 Evaluating AE model on held-out test set...
@@ -5248,15 +4820,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 500
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.1563786526597326, 'lr': 0.004122629402343374, 'noise_factor': 0.10146233586838176, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6742
-Best DAE model score details:
-  mean_val_loss: 0.6742
-  std_val_loss: 0.0835
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_500/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 84 for final model refit
 Evaluating DAE model on held-out test set...
@@ -5269,15 +4833,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 500
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.114082283427573, 'lr': 0.007376850647055359, 'beta': 2.8809047870047568e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6751
-Best BetaVAE model score details:
-  mean_val_loss: 0.6751
-  std_val_loss: 0.0902
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_500/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 101 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -5288,10 +4844,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 500
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.21378012772044724, 'lr': 0.005535433045220735, 'beta': 0.0016572758406123934, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.2047 ± 0.0321
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_500/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 45 for final model training with best val loss: 1.2415
 Evaluating VGAE model on held-out test set...
@@ -5302,10 +4855,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 500
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.1465492384494542, 'lr': 0.004138056829710331, 'beta': 0.0014591827017399928, 'discriminator_hidden_dim': 32, 'disc_lr': 0.0006748007647636977, 'n_disc_steps': 2}
-Best mean validation loss: 0.6054 ± 0.0216
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_500/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 48 for final model training with best val loss: 1.7440
 Evaluating ARVGA model on held-out test set...
@@ -5599,15 +5149,7 @@ Running model: AE...
 AE --- ukb | CD | seed 600
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11107254097437379, 'lr': 0.0017117711793788691, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6606
-Best AE model score details:
-  mean_val_loss: 0.6606
-  std_val_loss: 0.0486
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_600/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 119 for final model refit
 Evaluating AE model on held-out test set...
@@ -5620,15 +5162,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 600
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [8], 'dropout': 0.0021515900840361445, 'lr': 0.0025630705850238863, 'noise_factor': 0.4331769236967159, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6543
-Best DAE model score details:
-  mean_val_loss: 0.6543
-  std_val_loss: 0.0266
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_600/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 60 for final model refit
 Evaluating DAE model on held-out test set...
@@ -5641,15 +5175,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 600
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10810819929248228, 'lr': 0.0025431103203690402, 'beta': 1.4846372289474546e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6511
-Best BetaVAE model score details:
-  mean_val_loss: 0.6511
-  std_val_loss: 0.0353
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_600/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 74 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -5660,10 +5186,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 600
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.0813414582880447, 'lr': 0.003909800943888266, 'beta': 0.0010240986885423303, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1554 ± 0.0322
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_600/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 40 for final model training with best val loss: 1.0779
 Evaluating VGAE model on held-out test set...
@@ -5674,10 +5197,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 600
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [8], 'heads': 2, 'dropout': 0.12853149591830104, 'lr': 0.007789086763808653, 'beta': 0.0026675248497297064, 'discriminator_hidden_dim': 64, 'disc_lr': 0.0018604846678135535, 'n_disc_steps': 1}
-Best mean validation loss: 0.6166 ± 0.0203
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_600/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 52 for final model training with best val loss: 0.6528
 Evaluating ARVGA model on held-out test set...
@@ -5970,15 +5490,7 @@ Running model: AE...
 AE --- ukb | CD | seed 700
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.05793452976256486, 'lr': 0.005323617594751502, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6501
-Best AE model score details:
-  mean_val_loss: 0.6501
-  std_val_loss: 0.0867
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_700/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 66 for final model refit
 Evaluating AE model on held-out test set...
@@ -5991,15 +5503,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 700
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.1845252513227299, 'lr': 0.003275813443416503, 'noise_factor': 0.08041141620993494, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.7048
-Best DAE model score details:
-  mean_val_loss: 0.7048
-  std_val_loss: 0.0948
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_700/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 62 for final model refit
 Evaluating DAE model on held-out test set...
@@ -6012,15 +5516,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 700
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12880376825303855, 'lr': 0.005573172257310573, 'beta': 0.0006167991051710391, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6411
-Best BetaVAE model score details:
-  mean_val_loss: 0.6411
-  std_val_loss: 0.0766
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_700/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 69 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -6031,10 +5527,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 700
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.08748353486930864, 'lr': 0.002295832206024579, 'beta': 0.0010154903536983063, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1617 ± 0.0304
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_700/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 57 for final model training with best val loss: 1.1180
 Evaluating VGAE model on held-out test set...
@@ -6045,10 +5538,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 700
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.06422806472137194, 'lr': 0.0008284313948644227, 'beta': 0.0012355071470573152, 'discriminator_hidden_dim': 32, 'disc_lr': 0.00028968037075792187, 'n_disc_steps': 5}
-Best mean validation loss: 0.6171 ± 0.0252
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_700/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 72 for final model training with best val loss: 1.6822
 Evaluating ARVGA model on held-out test set...
@@ -6338,15 +5828,7 @@ Running model: AE...
 AE --- ukb | CD | seed 800
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.10271657725213418, 'lr': 0.0008306391049368, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6599
-Best AE model score details:
-  mean_val_loss: 0.6599
-  std_val_loss: 0.071
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_800/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 86 for final model refit
 Evaluating AE model on held-out test set...
@@ -6359,15 +5841,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 800
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.08622699047326195, 'lr': 0.005145420807453712, 'noise_factor': 0.27741069373397753, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6510
-Best DAE model score details:
-  mean_val_loss: 0.651
-  std_val_loss: 0.0718
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_800/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 89 for final model refit
 Evaluating DAE model on held-out test set...
@@ -6380,15 +5854,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 800
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.2274158097498319, 'lr': 0.004467459103174029, 'beta': 1.7519767423355084e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.7246
-Best BetaVAE model score details:
-  mean_val_loss: 0.7246
-  std_val_loss: 0.0771
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_800/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 72 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -6399,10 +5865,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 800
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.084350843993373, 'lr': 0.008619109890596166, 'beta': 0.001095997569660812, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.2003 ± 0.0661
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_800/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 59 for final model training with best val loss: 1.0332
 Evaluating VGAE model on held-out test set...
@@ -6413,10 +5876,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 800
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.2784318946551009, 'lr': 0.004157568387616389, 'beta': 0.0052549253297698795, 'discriminator_hidden_dim': 32, 'disc_lr': 0.003790948221967471, 'n_disc_steps': 3}
-Best mean validation loss: 0.6171 ± 0.0216
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_800/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 35 for final model training with best val loss: 1.3280
 Evaluating ARVGA model on held-out test set...
@@ -6710,15 +6170,7 @@ Running model: AE...
 AE --- ukb | CD | seed 900
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.08663704036614908, 'lr': 0.0017383010332396203, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6970
-Best AE model score details:
-  mean_val_loss: 0.697
-  std_val_loss: 0.1109
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_900/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 106 for final model refit
 Evaluating AE model on held-out test set...
@@ -6731,15 +6183,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 900
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.050042763901046686, 'lr': 0.0012873063578815879, 'noise_factor': 0.4567352418199454, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6915
-Best DAE model score details:
-  mean_val_loss: 0.6915
-  std_val_loss: 0.1134
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_900/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 128 for final model refit
 Evaluating DAE model on held-out test set...
@@ -6752,15 +6196,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 900
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.14298673426979744, 'lr': 0.0035171073335568993, 'beta': 5.525630849773689e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.7621
-Best BetaVAE model score details:
-  mean_val_loss: 0.7621
-  std_val_loss: 0.1164
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_900/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 84 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -6771,10 +6207,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 900
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.26590768303926376, 'lr': 0.002249002278860625, 'beta': 0.0014631256402874208, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1656 ± 0.0425
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_900/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 32 for final model training with best val loss: 1.3525
 Evaluating VGAE model on held-out test set...
@@ -6785,10 +6218,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 900
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.17358582116747648, 'lr': 0.0028520839323211127, 'beta': 0.0018521718456240655, 'discriminator_hidden_dim': 16, 'disc_lr': 0.005055728880526123, 'n_disc_steps': 5}
-Best mean validation loss: 0.5875 ± 0.0189
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_900/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 55 for final model training with best val loss: 1.5821
 Evaluating ARVGA model on held-out test set...
@@ -7080,15 +6510,7 @@ Running model: AE...
 AE --- ukb | CD | seed 990
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.1425129202133811, 'lr': 0.0012437681327643229, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6594
-Best AE model score details:
-  mean_val_loss: 0.6594
-  std_val_loss: 0.0347
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_990/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 181 for final model refit
 Evaluating AE model on held-out test set...
@@ -7101,15 +6523,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 990
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.14831485894442756, 'lr': 0.0006344064660999767, 'noise_factor': 0.10891343809425384, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.7216
-Best DAE model score details:
-  mean_val_loss: 0.7216
-  std_val_loss: 0.048
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_990/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 90 for final model refit
 Evaluating DAE model on held-out test set...
@@ -7122,15 +6536,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 990
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.14790274027976208, 'lr': 0.0026347419800103497, 'beta': 1.0740391779458622e-05, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6602
-Best BetaVAE model score details:
-  mean_val_loss: 0.6602
-  std_val_loss: 0.0438
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_990/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 90 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -7141,10 +6547,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 990
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.16610417976108077, 'lr': 0.002862125986742089, 'beta': 0.0010758920875521773, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1720 ± 0.0263
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_990/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 61 for final model training with best val loss: 1.1670
 Evaluating VGAE model on held-out test set...
@@ -7155,10 +6558,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 990
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.12999831662528538, 'lr': 0.0005741095807324779, 'beta': 0.0025435640210690258, 'discriminator_hidden_dim': 32, 'disc_lr': 0.007203735984532528, 'n_disc_steps': 5}
-Best mean validation loss: 0.5953 ± 0.0242
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_990/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 40 for final model training with best val loss: 1.6097
 Evaluating ARVGA model on held-out test set...
@@ -7455,15 +6855,7 @@ Running model: AE...
 AE --- ukb | CD | seed 100
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.03503165105157627, 'lr': 0.0007176764113163138, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6733
-Best AE model score details:
-  mean_val_loss: 0.6733
-  std_val_loss: 0.0462
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_100/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 139 for final model refit
 Evaluating AE model on held-out test set...
@@ -7476,15 +6868,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 100
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.274924750781502, 'lr': 0.009013985266442875, 'noise_factor': 0.14902368515850625, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6992
-Best DAE model score details:
-  mean_val_loss: 0.6992
-  std_val_loss: 0.0394
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_100/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 44 for final model refit
 Evaluating DAE model on held-out test set...
@@ -7497,15 +6881,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 100
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.11227966166691195, 'lr': 0.003282681099371606, 'beta': 0.0002551599394180841, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6669
-Best BetaVAE model score details:
-  mean_val_loss: 0.6669
-  std_val_loss: 0.0285
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_100/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 110 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -7516,10 +6892,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 100
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.1917451437997688, 'lr': 0.004330757540001681, 'beta': 0.0010603446142730404, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1656 ± 0.0410
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_100/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 59 for final model training with best val loss: 1.1631
 Evaluating VGAE model on held-out test set...
@@ -7530,10 +6903,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 100
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [8], 'heads': 2, 'dropout': 0.06620028198411493, 'lr': 0.003938647824698509, 'beta': 0.004674465019143105, 'discriminator_hidden_dim': 64, 'disc_lr': 0.0015212226054002846, 'n_disc_steps': 5}
-Best mean validation loss: 0.6081 ± 0.0123
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_100/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 47 for final model training with best val loss: 1.4603
 Evaluating ARVGA model on held-out test set...
@@ -7828,15 +7198,7 @@ Running model: AE...
 AE --- ukb | CD | seed 4200
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.087201783267862, 'lr': 0.002204117421209893, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6735
-Best AE model score details:
-  mean_val_loss: 0.6735
-  std_val_loss: 0.103
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_4200/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 106 for final model refit
 Evaluating AE model on held-out test set...
@@ -7849,15 +7211,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 4200
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12069332788230053, 'lr': 0.0016781077496121903, 'noise_factor': 0.23033866184750693, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6699
-Best DAE model score details:
-  mean_val_loss: 0.6699
-  std_val_loss: 0.101
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_4200/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 112 for final model refit
 Evaluating DAE model on held-out test set...
@@ -7870,15 +7224,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 4200
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.16596300689279592, 'lr': 0.004143544212196399, 'beta': 0.0004595438254521624, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6784
-Best BetaVAE model score details:
-  mean_val_loss: 0.6784
-  std_val_loss: 0.1034
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_4200/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 85 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -7889,10 +7235,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 4200
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.17779090856589938, 'lr': 0.009641400485425208, 'beta': 0.0011183344586043822, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1423 ± 0.0386
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_4200/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 41 for final model training with best val loss: 1.1371
 Evaluating VGAE model on held-out test set...
@@ -7903,10 +7246,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 4200
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.14090488041215957, 'lr': 0.0047463128108857664, 'beta': 0.0018397449712104221, 'discriminator_hidden_dim': 64, 'disc_lr': 0.0003232499473522716, 'n_disc_steps': 3}
-Best mean validation loss: 0.5892 ± 0.0155
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_4200/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 87 for final model training with best val loss: 0.8905
 Evaluating ARVGA model on held-out test set...
@@ -8200,15 +7540,7 @@ Running model: AE...
 AE --- ukb | CD | seed 2000
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12231712704870774, 'lr': 0.0008972396573689584, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6643
-Best AE model score details:
-  mean_val_loss: 0.6643
-  std_val_loss: 0.0683
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_2000/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 130 for final model refit
 Evaluating AE model on held-out test set...
@@ -8221,15 +7553,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 2000
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12561969143274593, 'lr': 0.0013468193921584372, 'noise_factor': 0.3476850998608761, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6575
-Best DAE model score details:
-  mean_val_loss: 0.6575
-  std_val_loss: 0.0687
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_2000/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 86 for final model refit
 Evaluating DAE model on held-out test set...
@@ -8242,15 +7566,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 2000
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.17007900596774456, 'lr': 0.0049274310680946926, 'beta': 0.00012455914443868882, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.7218
-Best BetaVAE model score details:
-  mean_val_loss: 0.7218
-  std_val_loss: 0.0745
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_2000/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 91 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -8261,10 +7577,7 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 2000
-Hyperparameter tuning for VGAE model...
-Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32, 16], 'heads': 4, 'dropout': 0.05718088474670773, 'lr': 0.00399304917738766, 'beta': 0.0010053073820206657, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
-Best mean validation loss: 1.1376 ± 0.0386
-Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_2000/ukb/ukb_CD/hyperparameters/vgae.json
+Using saved hyperparameters for VGAE model...
 Refitting VGAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 64 for final model training with best val loss: 1.1077
 Evaluating VGAE model on held-out test set...
@@ -8275,10 +7588,7 @@ Not computing IG attributions for VGAE...
 Running model: ARVGA...
 ====================================================================================================
 ARVGA --- ukb | CD | seed 2000
-Hyperparameter tuning for ARVGA model...
-Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [8], 'heads': 4, 'dropout': 0.09354287295250381, 'lr': 0.006596060306403828, 'beta': 0.0012660179200613703, 'discriminator_hidden_dim': 64, 'disc_lr': 0.00011933455532326924, 'n_disc_steps': 2}
-Best mean validation loss: 0.5779 ± 0.0154
-Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_2000/ukb/ukb_CD/hyperparameters/arvga.json
+Using saved hyperparameters for ARVGA model...
 Refitting ARVGA model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 96 for final model training with best val loss: 0.5602
 Evaluating ARVGA model on held-out test set...
@@ -8571,15 +7881,7 @@ Running model: AE...
 AE --- ukb | CD | seed 3000
 Using batch-corrected (ComBat) data for AE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for AE model...
-Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.13152662444961755, 'lr': 0.0024578734504036013, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
-Best AE model score: 0.6556
-Best AE model score details:
-  mean_val_loss: 0.6556
-  std_val_loss: 0.0379
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/ae.json
+Using saved hyperparameters for AE model...
 Refitting AE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 90 for final model refit
 Evaluating AE model on held-out test set...
@@ -8592,15 +7894,7 @@ Running model: DAE...
 DAE --- ukb | CD | seed 3000
 Using batch-corrected (ComBat) data for DAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for DAE model...
-Best DAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.02884418157489558, 'lr': 0.000966459468188882, 'noise_factor': 0.4888476049017996, 'beta': -1, 'mmd_weight': -1}
-Best DAE model score: 0.6531
-Best DAE model score details:
-  mean_val_loss: 0.6531
-  std_val_loss: 0.036
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/dae.json
+Using saved hyperparameters for DAE model...
 Refitting DAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 85 for final model refit
 Evaluating DAE model on held-out test set...
@@ -8613,15 +7907,7 @@ Running model: BetaVAE...
 BetaVAE --- ukb | CD | seed 3000
 Using batch-corrected (ComBat) data for BetaVAE model.
 Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
-Hyperparameter tuning for BetaVAE model...
-Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.12625617343779, 'lr': 0.006709491309101021, 'beta': 0.001009500987080291, 'noise_factor': -1, 'mmd_weight': -1}
-Best BetaVAE model score: 0.6560
-Best BetaVAE model score details:
-  mean_val_loss: 0.656
-  std_val_loss: 0.0345
-  batch_auc: None
-  leaky_penalty: None
-Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/betavae.json
+Using saved hyperparameters for BetaVAE model...
 Refitting BetaVAE model with best hyperparameters on the entire train+val set...
 Early stopping at epoch 64 for final model refit
 Evaluating BetaVAE model on held-out test set...
@@ -8632,4 +7918,681 @@ Not computing IG attributions for BetaVAE...
 Running model: VGAE...
 ====================================================================================================
 VGAE --- ukb | CD | seed 3000
-Hyperparameter tuning for VGAE model...
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/vgae.json...
+Hyperparameter tuning for VGAE...
+Best hyperparameters for VGAE: {'latent_dim': 4, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.1106290629751132, 'lr': 0.0012464967320387466, 'beta': 0.0010665848731644073, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
+Best mean validation loss: 1.1677 ± 0.0386
+Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/vgae.json
+Refitting VGAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 57 for final model training with best val loss: 1.1844
+Evaluating VGAE model on held-out test set...
+Test -- Loss: 1.1847 | Recon: 1.1803 | KL: 4.1201 | AUC: 0.7687 | AP: 0.7604
+Not computing IG attributions for VGAE...
+
+====================================================================================================
+Running model: ARVGA...
+====================================================================================================
+ARVGA --- ukb | CD | seed 3000
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/arvga.json...
+Hyperparameter tuning for ARVGA...
+Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 4, 'dropout': 0.1831890673562269, 'lr': 0.0017148252865308816, 'beta': 0.002323559200022287, 'discriminator_hidden_dim': 32, 'disc_lr': 0.009789701934956941, 'n_disc_steps': 5}
+Best mean validation loss: 0.5940 ± 0.0116
+Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hyperparameters/arvga.json
+Refitting ARVGA model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 24 for final model training with best val loss: 1.4997
+Evaluating ARVGA model on held-out test set...
+Test -- Loss: 0.6371 | Recon: 0.6356 | KL: 0.6114 | AUC: 0.7318 | AP: 0.7110
+Not computing IG attributions for ARVGA...
+Clustering latent space for ae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=1.1053 +/- 0.0299
+k=2: Gap=1.0671 +/- 0.0270
+k=3: Gap=1.0849 +/- 0.0284
+k=4: Gap=1.0635 +/- 0.0216
+k=5: Gap=1.0804 +/- 0.0329
+k=6: Gap=1.0903 +/- 0.0293
+k=7: Gap=1.0809 +/- 0.0264
+k=8: Gap=1.0845 +/- 0.0191
+k=9: Gap=1.0813 +/- 0.0220
+k=10: Gap=1.0897 +/- 0.0168
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=1.1053 +/- 0.0299
+k=2: Gap=1.0380 +/- 0.0364
+k=3: Gap=1.0537 +/- 0.0247
+k=4: Gap=1.0430 +/- 0.0232
+k=5: Gap=1.0559 +/- 0.0326
+k=6: Gap=1.0700 +/- 0.0200
+k=7: Gap=1.0814 +/- 0.0271
+k=8: Gap=1.0755 +/- 0.0269
+k=9: Gap=1.0763 +/- 0.0198
+k=10: Gap=1.0832 +/- 0.0253
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hdbscan_parameters/ae_hdbscan.json
+Kmeans vs WARD comparison for ae:
+ARI = 1.0000 | NMI = 1.0000
+
+Clustering latent space for dae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=1.0287 +/- 0.0391
+k=2: Gap=0.9461 +/- 0.0337
+k=3: Gap=0.9632 +/- 0.0336
+k=4: Gap=0.9493 +/- 0.0265
+k=5: Gap=0.9690 +/- 0.0306
+k=6: Gap=0.9741 +/- 0.0268
+k=7: Gap=0.9762 +/- 0.0237
+k=8: Gap=0.9749 +/- 0.0212
+k=9: Gap=0.9670 +/- 0.0199
+k=10: Gap=0.9708 +/- 0.0177
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=1.0287 +/- 0.0391
+k=2: Gap=0.9512 +/- 0.0538
+k=3: Gap=0.9499 +/- 0.0341
+k=4: Gap=0.9369 +/- 0.0281
+k=5: Gap=0.9239 +/- 0.0349
+k=6: Gap=0.9399 +/- 0.0259
+k=7: Gap=0.9323 +/- 0.0180
+k=8: Gap=0.9544 +/- 0.0272
+k=9: Gap=0.9374 +/- 0.0287
+k=10: Gap=0.9613 +/- 0.0196
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hdbscan_parameters/dae_hdbscan.json
+Kmeans vs WARD comparison for dae:
+ARI = 1.0000 | NMI = 1.0000
+
+Clustering latent space for betavae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=1.1461 +/- 0.0303
+k=2: Gap=1.1242 +/- 0.0279
+k=3: Gap=1.1206 +/- 0.0253
+k=4: Gap=1.1007 +/- 0.0213
+k=5: Gap=1.0906 +/- 0.0304
+k=6: Gap=1.0826 +/- 0.0336
+k=7: Gap=1.0854 +/- 0.0244
+k=8: Gap=1.0773 +/- 0.0206
+k=9: Gap=1.0891 +/- 0.0192
+k=10: Gap=1.0905 +/- 0.0160
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=1.1461 +/- 0.0303
+k=2: Gap=1.1048 +/- 0.0353
+k=3: Gap=1.1150 +/- 0.0329
+k=4: Gap=1.0842 +/- 0.0303
+k=5: Gap=1.0935 +/- 0.0347
+k=6: Gap=1.0994 +/- 0.0320
+k=7: Gap=1.1027 +/- 0.0282
+k=8: Gap=1.1005 +/- 0.0266
+k=9: Gap=1.1093 +/- 0.0138
+k=10: Gap=1.1017 +/- 0.0198
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hdbscan_parameters/betavae_hdbscan.json
+Kmeans vs WARD comparison for betavae:
+ARI = 1.0000 | NMI = 1.0000
+
+Clustering latent space for vgae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=0.5745 +/- 0.0276
+k=2: Gap=0.7837 +/- 0.0451
+k=3: Gap=0.7533 +/- 0.0299
+k=4: Gap=0.6786 +/- 0.0345
+k=5: Gap=0.7322 +/- 0.0376
+k=6: Gap=0.7550 +/- 0.0342
+k=7: Gap=0.7789 +/- 0.0254
+k=8: Gap=0.8090 +/- 0.0344
+k=9: Gap=0.7979 +/- 0.0395
+k=10: Gap=0.8153 +/- 0.0300
+Gap statistic suggests best k=2
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -0.0409
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=0.5745 +/- 0.0276
+k=2: Gap=0.7299 +/- 0.0534
+k=3: Gap=0.7056 +/- 0.0428
+k=4: Gap=0.6895 +/- 0.0309
+k=5: Gap=0.7071 +/- 0.0332
+k=6: Gap=0.7170 +/- 0.0319
+k=7: Gap=0.7441 +/- 0.0293
+k=8: Gap=0.7760 +/- 0.0389
+k=9: Gap=0.7750 +/- 0.0387
+k=10: Gap=0.7903 +/- 0.0397
+Gap statistic suggests best k=2
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hdbscan_parameters/vgae_hdbscan.json
+Kmeans vs WARD comparison for vgae:
+ARI = 0.5998 | NMI = 0.4970
+
+Clustering latent space for arvga...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=0.7873 +/- 0.0293
+k=2: Gap=0.8593 +/- 0.0361
+k=3: Gap=0.8684 +/- 0.0349
+k=4: Gap=0.8789 +/- 0.0243
+k=5: Gap=0.9003 +/- 0.0278
+k=6: Gap=0.9363 +/- 0.0347
+k=7: Gap=0.9432 +/- 0.0254
+k=8: Gap=0.9706 +/- 0.0208
+k=9: Gap=0.9845 +/- 0.0250
+k=10: Gap=0.9992 +/- 0.0197
+Gap statistic suggests best k=2
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=0.7873 +/- 0.0293
+k=2: Gap=0.8436 +/- 0.0320
+k=3: Gap=0.8771 +/- 0.0323
+k=4: Gap=0.8806 +/- 0.0284
+k=5: Gap=0.9113 +/- 0.0355
+k=6: Gap=0.9557 +/- 0.0357
+k=7: Gap=0.9603 +/- 0.0262
+k=8: Gap=0.9648 +/- 0.0237
+k=9: Gap=0.9909 +/- 0.0195
+k=10: Gap=1.0060 +/- 0.0238
+Gap statistic suggests best k=3
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/hdbscan_parameters/arvga_hdbscan.json
+Kmeans vs WARD comparison for arvga:
+ARI = 0.3073 | NMI = 0.4327
+
+Saved model labels to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/model_labels.csv
+Forming consensus...
+Model ae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model ae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model ae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model vgae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model arvga_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+
+Rank-based Weights:
+vgae_kmeans: sc=0.3820 rank=4 weight=0.4000 (40.0%)
+vgae_ward: sc=0.3326 rank=3 weight=0.3000 (30.0%)
+arvga_kmeans: sc=0.2446 rank=2 weight=0.2000 (20.0%)
+arvga_ward: sc=0.1562 rank=1 weight=0.1000 (10.0%)
+ae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+ae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+ae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+vgae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+arvga_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+
+Using unweighted co-association matrix for consensus clustering, setting all model weights to 1.0.
+Models contributing to consensus clustering: ['vgae_kmeans', 'vgae_ward', 'arvga_kmeans', 'arvga_ward']
+Forming consensus clustering using weighted co-association matrix...
+Shape of coassociation matrix (214, 214)
+Evaluating consensus clustering for k in range(2, 3)...
+Consensus k search (range range(2, 4)):
+Merge gap suggests k=2
+Silhouette score suggests k=2
+PAC score=0.5756
+Top merge heights from linkage matrix: [0.49  0.494 0.826]
+Cluster sizes at k_gap=2: [ 92 122]
+Cluster sizes at k_sc=2: [ 92 122]
+Consensus clustering with k from merge gap: 2 clusters
+Metrics for distance_matrix and consensus labels: 
+SC: 0.6711, CHI: 673.8813, DBI: 0.4773
+
+Consensus clustering with k from silhouette score: 2 clusters
+Metrics for distance_matrix and consensus labels: 
+SC: 0.6711, CHI: 673.8813, DBI: 0.4773
+
+Using k from merge gap for final consensus clustering: 2 clusters
+Cluster metrics for each model latent space with consensus labels:
+ae: {'sc': 0.0768, 'chi': 20.609, 'dbi': 2.9282}
+
+dae: {'sc': 0.0851, 'chi': 22.4347, 'dbi': 2.7718}
+
+betavae: {'sc': 0.0801, 'chi': 19.3425, 'dbi': 3.0466}
+
+vgae: {'sc': 0.3696, 'chi': 162.9472, 'dbi': 1.0405}
+
+arvga: {'sc': 0.1799, 'chi': 53.844, 'dbi': 1.8501}
+
+Consensus clustering completed with k=2
+     model_name  included  n_clusters    score  weight  ari_to_consensus  nmi_to_consensus
+      ae_kmeans         0           0      NaN     0.0          0.000000          0.000000
+     ae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+        ae_ward         0           0      NaN     0.0          0.000000          0.000000
+     dae_kmeans         0           0      NaN     0.0          0.000000          0.000000
+    dae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+       dae_ward         0           0      NaN     0.0          0.000000          0.000000
+ betavae_kmeans         0           0      NaN     0.0          0.000000          0.000000
+betavae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+   betavae_ward         0           0      NaN     0.0          0.000000          0.000000
+    vgae_kmeans         1           2 0.382009     1.0          0.820975          0.737999
+   vgae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+      vgae_ward         1           2 0.332632     1.0          0.754303          0.688305
+   arvga_kmeans         1           2 0.244589     1.0          0.389236          0.334994
+  arvga_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+     arvga_ward         1           3 0.156197     1.0          0.325100          0.352326
+Saved model labels and consensus labels to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD/model_labels.csv
+Consensus Clustering for ukb | CD results saved to: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_3000/ukb/ukb_CD
+Skipping batch leaking test for ukb - no batch labels available.
+Consensus clustering completed for ukb | CD. 
+
+
+
+Consensus Clustering for ukb | CD with seed 5000...
+DEVICE: cuda
+Loading ComBat-corrected and Uncorrected data for ukb | CD
+Loading processed metadata for dataset: ukb
+Loading processed metadata for ukb
+Loading processed metadata CSV from: /rds/homes/c/cxl1251/ProSubIBD/data/ukb/preprocessed/cd/metadata.csv
+Processed Metadata shape: (214, 9), Columns: ['id', 'sex', 'age', 'bmi', 'smoking_status', 'smoking_past', 'hba1c', 'ibd_status', 'diagnosis']
+Data extraction complete for ukb | CD
+Batch labels for ukb | CD: [0]
+Using StratifiedKFold - batch labels provided with 1 unique batches.
+Train+Val loader length: 171, Test loader length: 43
+in_dim: 58, n_batches: 1
+Creating graph with k=5, metric=pearson, normalise=False, self_loops=False...
+Graph adjacency matrix shape: (214, 214)
+PyG data shape: <bound method BaseData.size of Data(x=[214, 58], edge_index=[2, 1442], edge_index_M=[2, 7650], num_nodes=214, num_features=58)>
+
+====================================================================================================
+Running model: AE...
+====================================================================================================
+AE --- ukb | CD | seed 5000
+Using batch-corrected (ComBat) data for AE model.
+Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/ae.json...
+Hyperparameter tuning for AE...
+Best AE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.05793452976256486, 'lr': 0.005323617594751502, 'beta': -1, 'noise_factor': -1, 'mmd_weight': -1}
+Best AE model score: 0.6640
+Best AE model score details:
+  mean_val_loss: 0.664
+  std_val_loss: 0.0411
+  batch_auc: None
+  leaky_penalty: None
+Save hyperparameters for AE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/ae.json
+Refitting AE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 151 for final model refit
+Evaluating AE model on held-out test set...
+Test (Reconstruction) Loss: 0.6937
+Not computing IG attributions for AE...
+
+====================================================================================================
+Running model: DAE...
+====================================================================================================
+DAE --- ukb | CD | seed 5000
+Using batch-corrected (ComBat) data for DAE model.
+Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/dae.json...
+Hyperparameter tuning for DAE...
+Best DAE model parameters: {'latent_dim': 4, 'hidden_dims': [32], 'dropout': 0.1569797807324435, 'lr': 0.001568103025960419, 'noise_factor': 0.09574606943023795, 'beta': -1, 'mmd_weight': -1}
+Best DAE model score: 0.7158
+Best DAE model score details:
+  mean_val_loss: 0.7158
+  std_val_loss: 0.0452
+  batch_auc: None
+  leaky_penalty: None
+Save hyperparameters for DAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/dae.json
+Refitting DAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 58 for final model refit
+Evaluating DAE model on held-out test set...
+Test (Reconstruction) Loss: 0.7200
+Not computing IG attributions for DAE...
+
+====================================================================================================
+Running model: BetaVAE...
+====================================================================================================
+BetaVAE --- ukb | CD | seed 5000
+Using batch-corrected (ComBat) data for BetaVAE model.
+Features shape: (214, 58)Fold loaders: 5 folds | Test loader: 2 samples | Train+Val loader: 5 samples
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/betavae.json...
+Hyperparameter tuning for BetaVAE...
+Best BetaVAE model parameters: {'latent_dim': 8, 'hidden_dims': [32], 'dropout': 0.09785883797198629, 'lr': 0.004752544962679602, 'beta': 6.229838469886928e-05, 'noise_factor': -1, 'mmd_weight': -1}
+Best BetaVAE model score: 0.6628
+Best BetaVAE model score details:
+  mean_val_loss: 0.6628
+  std_val_loss: 0.0434
+  batch_auc: None
+  leaky_penalty: None
+Save hyperparameters for BetaVAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/betavae.json
+Refitting BetaVAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 112 for final model refit
+Evaluating BetaVAE model on held-out test set...
+Test Loss -- Total 0.6461 | Recon: 0.6457 | KL: 6.2711
+Not computing IG attributions for BetaVAE...
+
+====================================================================================================
+Running model: VGAE...
+====================================================================================================
+VGAE --- ukb | CD | seed 5000
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/vgae.json...
+Hyperparameter tuning for VGAE...
+Best hyperparameters for VGAE: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 2, 'dropout': 0.11932703736681521, 'lr': 0.0035578621301755793, 'beta': 0.0013916464762745025, 'discriminator_hidden_dim': -1, 'disc_lr': -1, 'n_disc_steps': -1}
+Best mean validation loss: 1.1805 ± 0.0399
+Save hyperparameters for VGAE on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/vgae.json
+Refitting VGAE model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 49 for final model training with best val loss: 1.1721
+Evaluating VGAE model on held-out test set...
+Test -- Loss: 1.3051 | Recon: 1.2927 | KL: 8.9244 | AUC: 0.7115 | AP: 0.6787
+Not computing IG attributions for VGAE...
+
+====================================================================================================
+Running model: ARVGA...
+====================================================================================================
+ARVGA --- ukb | CD | seed 5000
+No parameters found at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/arvga.json...
+Hyperparameter tuning for ARVGA...
+Best hyperparameters for ARVGA: {'latent_dim': 8, 'hidden_dims': [32], 'heads': 1, 'dropout': 0.0628063614782361, 'lr': 0.003173592169878958, 'beta': 0.001288608943368913, 'discriminator_hidden_dim': 16, 'disc_lr': 0.0005308750075834327, 'n_disc_steps': 4}
+Best mean validation loss: 0.5818 ± 0.0148
+Save hyperparameters for ARVGA on ukb | CD to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hyperparameters/arvga.json
+Refitting ARVGA model with best hyperparameters on the entire train+val set...
+Early stopping at epoch 70 for final model training with best val loss: 1.0962
+Evaluating ARVGA model on held-out test set...
+Test -- Loss: 0.6185 | Recon: 0.6176 | KL: 0.6752 | AUC: 0.7726 | AP: 0.7190
+Not computing IG attributions for ARVGA...
+Clustering latent space for ae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=1.1701 +/- 0.0279
+k=2: Gap=1.1715 +/- 0.0242
+k=3: Gap=1.1616 +/- 0.0299
+k=4: Gap=1.1446 +/- 0.0227
+k=5: Gap=1.1461 +/- 0.0289
+k=6: Gap=1.1523 +/- 0.0323
+k=7: Gap=1.1264 +/- 0.0211
+k=8: Gap=1.1301 +/- 0.0214
+k=9: Gap=1.1385 +/- 0.0204
+k=10: Gap=1.1404 +/- 0.0186
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=1.1701 +/- 0.0279
+k=2: Gap=1.1714 +/- 0.0223
+k=3: Gap=1.1783 +/- 0.0314
+k=4: Gap=1.1509 +/- 0.0312
+k=5: Gap=1.1515 +/- 0.0254
+k=6: Gap=1.1558 +/- 0.0259
+k=7: Gap=1.1521 +/- 0.0257
+k=8: Gap=1.1545 +/- 0.0209
+k=9: Gap=1.1544 +/- 0.0173
+k=10: Gap=1.1514 +/- 0.0197
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hdbscan_parameters/ae_hdbscan.json
+Kmeans vs WARD comparison for ae:
+ARI = 1.0000 | NMI = 1.0000
+
+Clustering latent space for dae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=1.2785 +/- 0.0353
+k=2: Gap=1.1455 +/- 0.0412
+k=3: Gap=1.1075 +/- 0.0284
+k=4: Gap=1.0771 +/- 0.0366
+k=5: Gap=1.1168 +/- 0.0362
+k=6: Gap=1.1119 +/- 0.0183
+k=7: Gap=1.1122 +/- 0.0248
+k=8: Gap=1.1208 +/- 0.0265
+k=9: Gap=1.0717 +/- 0.0387
+k=10: Gap=1.0703 +/- 0.0217
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=1.2785 +/- 0.0353
+k=2: Gap=1.1208 +/- 0.0311
+k=3: Gap=1.0789 +/- 0.0409
+k=4: Gap=1.0476 +/- 0.0398
+k=5: Gap=1.0842 +/- 0.0377
+k=6: Gap=1.1000 +/- 0.0291
+k=7: Gap=1.0976 +/- 0.0227
+k=8: Gap=1.1054 +/- 0.0263
+k=9: Gap=1.0850 +/- 0.0497
+k=10: Gap=1.0859 +/- 0.0284
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hdbscan_parameters/dae_hdbscan.json
+Kmeans vs WARD comparison for dae:
+ARI = 1.0000 | NMI = 1.0000
+
+Clustering latent space for betavae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=1.1245 +/- 0.0289
+k=2: Gap=1.1119 +/- 0.0266
+k=3: Gap=1.1009 +/- 0.0234
+k=4: Gap=1.0703 +/- 0.0229
+k=5: Gap=1.0747 +/- 0.0313
+k=6: Gap=1.0743 +/- 0.0252
+k=7: Gap=1.0800 +/- 0.0287
+k=8: Gap=1.0724 +/- 0.0220
+k=9: Gap=1.0798 +/- 0.0165
+k=10: Gap=1.0937 +/- 0.0200
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=1.1245 +/- 0.0289
+k=2: Gap=1.1102 +/- 0.0309
+k=3: Gap=1.1087 +/- 0.0308
+k=4: Gap=1.0872 +/- 0.0241
+k=5: Gap=1.0751 +/- 0.0306
+k=6: Gap=1.0939 +/- 0.0241
+k=7: Gap=1.0856 +/- 0.0363
+k=8: Gap=1.0977 +/- 0.0243
+k=9: Gap=1.0896 +/- 0.0230
+k=10: Gap=1.0927 +/- 0.0244
+Gap statistic suggests k=1, indicating no real structure in the data. Returning -1 for all points.
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hdbscan_parameters/betavae_hdbscan.json
+Kmeans vs WARD comparison for betavae:
+ARI = 1.0000 | NMI = 1.0000
+
+Clustering latent space for vgae...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=0.6692 +/- 0.0306
+k=2: Gap=0.8010 +/- 0.0300
+k=3: Gap=0.8315 +/- 0.0336
+k=4: Gap=0.8281 +/- 0.0250
+k=5: Gap=0.8833 +/- 0.0226
+k=6: Gap=0.8987 +/- 0.0326
+k=7: Gap=0.9131 +/- 0.0190
+k=8: Gap=0.9356 +/- 0.0250
+k=9: Gap=0.9416 +/- 0.0266
+k=10: Gap=0.9626 +/- 0.0165
+Gap statistic suggests best k=2
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=0.6692 +/- 0.0306
+k=2: Gap=0.8125 +/- 0.0335
+k=3: Gap=0.8427 +/- 0.0301
+k=4: Gap=0.8262 +/- 0.0290
+k=5: Gap=0.8456 +/- 0.0203
+k=6: Gap=0.8798 +/- 0.0298
+k=7: Gap=0.8963 +/- 0.0187
+k=8: Gap=0.9042 +/- 0.0236
+k=9: Gap=0.9287 +/- 0.0272
+k=10: Gap=0.9484 +/- 0.0193
+Gap statistic suggests best k=3
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hdbscan_parameters/vgae_hdbscan.json
+Kmeans vs WARD comparison for vgae:
+ARI = 0.5596 | NMI = 0.4763
+
+Clustering latent space for arvga...
+Running three clustering algorithms on the latent space...
+k-means...
+k=1: Gap=0.9268 +/- 0.0306
+k=2: Gap=1.1102 +/- 0.0307
+k=3: Gap=1.1308 +/- 0.0303
+k=4: Gap=1.1383 +/- 0.0244
+k=5: Gap=1.1705 +/- 0.0240
+k=6: Gap=1.1866 +/- 0.0272
+k=7: Gap=1.1973 +/- 0.0231
+k=8: Gap=1.2153 +/- 0.0284
+k=9: Gap=1.2410 +/- 0.0235
+k=10: Gap=1.2711 +/- 0.0233
+Gap statistic suggests best k=2
+HDBSCAN...
+Parameter grid for HDBSCAN tuning: {'min_cluster_size': [21, 53, 107], 'min_samples': [3, 5, 10, 15, 20, None], 'cluster_selection_method': ['eom', 'leaf']}
+Best validity index: -inf
+Warning: Best validity index is non-positive, indicating poor clustering quality.
+Setting best_labels and soft_labels to -1 for all points.
+No valid clustering found with the given parameter grid.
+Ward...
+k=1: Gap=0.9268 +/- 0.0306
+k=2: Gap=1.1081 +/- 0.0395
+k=3: Gap=1.1383 +/- 0.0450
+k=4: Gap=1.1327 +/- 0.0299
+k=5: Gap=1.1619 +/- 0.0337
+k=6: Gap=1.2052 +/- 0.0188
+k=7: Gap=1.2182 +/- 0.0273
+k=8: Gap=1.2571 +/- 0.0235
+k=9: Gap=1.2687 +/- 0.0184
+k=10: Gap=1.2858 +/- 0.0243
+Gap statistic suggests best k=2
+Saved HDBSCAN parameters to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/hdbscan_parameters/arvga_hdbscan.json
+Kmeans vs WARD comparison for arvga:
+ARI = 0.6146 | NMI = 0.5589
+
+Saved model labels to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/model_labels.csv
+Forming consensus...
+Model ae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model ae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model ae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model dae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_kmeans has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model betavae_ward has less than 2 clusters, removing from ranking (weight = 0)
+Model vgae_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+Model arvga_hdbscan has less than 2 clusters, removing from ranking (weight = 0)
+
+Rank-based Weights:
+arvga_kmeans: sc=0.3038 rank=4 weight=0.4000 (40.0%)
+arvga_ward: sc=0.2814 rank=3 weight=0.3000 (30.0%)
+vgae_kmeans: sc=0.2790 rank=2 weight=0.2000 (20.0%)
+vgae_ward: sc=0.2356 rank=1 weight=0.1000 (10.0%)
+ae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+ae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+ae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+dae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_kmeans (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+betavae_ward (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+vgae_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+arvga_hdbscan (excluded): sc=N\A rank=N\A weight=0.0000 (0.0%)
+
+Using unweighted co-association matrix for consensus clustering, setting all model weights to 1.0.
+Models contributing to consensus clustering: ['vgae_kmeans', 'vgae_ward', 'arvga_kmeans', 'arvga_ward']
+Forming consensus clustering using weighted co-association matrix...
+Shape of coassociation matrix (214, 214)
+Evaluating consensus clustering for k in range(2, 3)...
+Consensus k search (range range(2, 4)):
+Merge gap suggests k=2
+Silhouette score suggests k=2
+PAC score=0.4434
+Top merge heights from linkage matrix: [0.456 0.504 0.87 ]
+Cluster sizes at k_gap=2: [124  90]
+Cluster sizes at k_sc=2: [124  90]
+Consensus clustering with k from merge gap: 2 clusters
+Metrics for distance_matrix and consensus labels: 
+SC: 0.7419, CHI: 1010.8724, DBI: 0.3684
+
+Consensus clustering with k from silhouette score: 2 clusters
+Metrics for distance_matrix and consensus labels: 
+SC: 0.7419, CHI: 1010.8724, DBI: 0.3684
+
+Using k from merge gap for final consensus clustering: 2 clusters
+Cluster metrics for each model latent space with consensus labels:
+ae: {'sc': 0.0773, 'chi': 14.7214, 'dbi': 3.5377}
+
+dae: {'sc': 0.1381, 'chi': 25.3737, 'dbi': 2.6029}
+
+betavae: {'sc': 0.1033, 'chi': 20.3682, 'dbi': 3.0681}
+
+vgae: {'sc': 0.2451, 'chi': 81.7733, 'dbi': 1.5397}
+
+arvga: {'sc': 0.2903, 'chi': 97.6387, 'dbi': 1.3553}
+
+Consensus clustering completed with k=2
+     model_name  included  n_clusters    score  weight  ari_to_consensus  nmi_to_consensus
+      ae_kmeans         0           0      NaN     0.0          0.000000          0.000000
+     ae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+        ae_ward         0           0      NaN     0.0          0.000000          0.000000
+     dae_kmeans         0           0      NaN     0.0          0.000000          0.000000
+    dae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+       dae_ward         0           0      NaN     0.0          0.000000          0.000000
+ betavae_kmeans         0           0      NaN     0.0          0.000000          0.000000
+betavae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+   betavae_ward         0           0      NaN     0.0          0.000000          0.000000
+    vgae_kmeans         1           2 0.278958     1.0          0.644327          0.545098
+   vgae_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+      vgae_ward         1           3 0.235649     1.0          0.447042          0.355911
+   arvga_kmeans         1           2 0.303821     1.0          0.722022          0.684759
+  arvga_hdbscan         0           0      NaN     0.0          0.000000          0.000000
+     arvga_ward         1           2 0.281399     1.0          0.872765          0.792743
+Saved model labels and consensus labels to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD/model_labels.csv
+Consensus Clustering for ukb | CD results saved to: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_5000/ukb/ukb_CD
+Skipping batch leaking test for ukb - no batch labels available.
+Consensus clustering completed for ukb | CD. 
+
+
+
+Consensus k values across 25 runs for ukb | CD: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2, 3, 2, 3, 4, 3, 2, 2, 2]
+PAC values across 25 runs for ukb | CD: [np.float64(0.5293), np.float64(0.5603), np.float64(0.4981), np.float64(0.5524), np.float64(0.5216), np.float64(0.5762), np.float64(0.7277), np.float64(0.3977), np.float64(0.4728), np.float64(0.5733), np.float64(0.4101), np.float64(0.5402), np.float64(0.3628), np.float64(0.5229), np.float64(0.5149), np.float64(0.6396), np.float64(0.5739), np.float64(0.5066), np.float64(0.2422), np.float64(0.234), np.float64(0.3968), np.float64(0.4972), np.float64(0.4447), np.float64(0.5756), np.float64(0.4434)]
+Mean consensus k for ukb | CD: 2.3200 +/- 0.5455
+Mean PAC for ukb | CD: 0.4926 +/- 0.1086
+Pairwise ARI values across runs for ukb | CD: [0.6209997000096847, 0.10899250889544232, 0.7859402387892981, 0.27975435381910996, 0.7357311814946328, 0.18544149461165363, 0.673751694085472, 0.6743458060428925, 0.23945591343182393, 0.5425561798402347, 0.37398177710454006, 0.44206999082970816, 0.44868091335610527, 0.26997468456270796, 0.584213810866146, 0.5988584256831248, 0.3625421969654815, 0.3429954349471881, 0.44657305267272224, 0.3425304127615884, 0.42425023345071017, 0.5291607002488842, 0.5423516279694132, 0.2790638572075329, 0.022911567410250026, 0.5930416473773807, 0.14071355719768447, 0.6052622916613959, 0.05767878886694672, 0.47101345598551003, 0.4228193532312631, 0.08333187358886192, 0.38773201864208473, 0.3499792788063593, 0.3532942226466246, 0.33921455829613495, 0.14846786423505068, 0.4719633223647061, 0.40924701525703755, 0.38511484483644104, 0.34198785911534396, 0.37134935692556653, 0.23213066819773226, 0.30818610592848605, 0.33248257629127814, 0.36375015523455556, 0.1109978058719047, 0.1846665137196537, 0.32128973689036716, 0.12900063408710785, 0.386783472465614, 0.19506858446730893, 0.2501344692988768, 0.43614583826554626, 0.27983641854309144, 0.24570899371754476, 0.2314263127488818, 0.2224917957852663, 0.3771674055534678, 0.24937802202568743, 0.24017315112884124, 0.22166499248740387, 0.27983641854309144, 0.24422417318080286, 0.2687715665328452, 0.24879115598856333, 0.35469794286186, 0.2598737732088558, 0.5147997314239031, 0.36562121319727103, 0.7691555482650227, 0.23916910941791536, 0.7373688440711647, 0.7377324228594312, 0.27872275547419223, 0.6592760668888997, 0.4481984311905968, 0.4486099648267774, 0.47329329624588584, 0.35439096905496886, 0.6741870306970966, 0.6286348496732607, 0.3694106633801054, 0.36562121319727103, 0.45056705841578104, 0.35808701137940574, 0.4846640656656119, 0.6443106407206673, 0.6591602354702694, 0.3208676626506559, 0.3105432566925505, 0.5996385338653993, 0.450010986444005, 0.4757513056197442, 0.5997040781783818, 0.5710146816088958, 0.42271486895000043, 0.4625539642741956, 0.42844023576036766, 0.6443046580968478, 0.450052090282397, 0.46279897420084054, 0.411741233834904, 0.3007047837683474, 0.4211952700242988, 0.25982127309105874, 0.25765656327505715, 0.5291957259725146, 0.4375869759527001, 0.5154967772526304, 0.17699923046083865, 0.6582656887128284, 0.6589283362061872, 0.21209788505196756, 0.5287380012938634, 0.3606564704265369, 0.427560477694101, 0.4341557805002839, 0.30023895933252304, 0.5697931631864227, 0.6434023199398426, 0.3494731817127447, 0.3319762348256908, 0.446080348944279, 0.3526462430056907, 0.3688146219715685, 0.571020509520505, 0.6139348207827583, 0.2690400221087118, 0.2891626433801946, 0.3320360132656356, 0.72152061136368, 0.3657431510183432, 0.43350272604558593, 0.42656361124747216, 0.38907874796978276, 0.6143433478435205, 0.28942582876687867, 0.2794425772570936, 0.4957810768508415, 0.188741239674625, 0.3537594123043653, 0.2621312308778653, 0.20008982388864638, 0.42527290200320067, 0.30024847215702466, 0.599426876527025, 0.6901961284745677, 0.31033337446584364, 0.7379541571485004, 0.37163580997137147, 0.42190542164564865, 0.4267439734171699, 0.32163404187663297, 0.6591231527813666, 0.7377871912262984, 0.3490990703052809, 0.4756449516408686, 0.4498418953946258, 0.34048178210994007, 0.36486211679535285, 0.6595028682455302, 0.6746867022043646, 0.4006114166363935, 0.4007172457391906, 0.674813090125758, 0.4452187229122142, 0.43363064904912807, 0.446709954968003, 0.4628700967368118, 0.6291269711276887, 0.6143120068703029, 0.3626288095768774, 0.332511079731819, 0.49401142576330126, 0.3437534422969016, 0.4196163204316838, 0.6595091456186607, 0.6442381453784602, 0.4250883301457256, 0.41289931466162655, 0.47364936747192304, 0.509792033507277, 0.5109953793055396, 0.6747838333524563, 0.3769170686544722, 0.36548332417951884, 0.4647556469689358, 0.2415445691800917, 0.45278132761757167, 0.2352769377238415, 0.2260216850675097, 0.5021563113062969, 0.3657409617513897, 0.6290666956911819, 0.4307606547486067, 0.4350913027253099, 0.44715695948604195, 0.4501773212377871, 0.7060214605515958, 0.6292259586641096, 0.3533089876195458, 0.4628907224726765, 0.4806854780629138, 0.3478359193956727, 0.3720516169079772, 0.7706968186330253, 0.6903568744009247, 0.4628333834757424, 0.6624774957701984, 0.5975704839216355, 0.43672836313230706, 0.4136895602801187, 0.3289264190399668, 0.6759125227767542, 0.264072962007916, 0.5543218916997524, 0.35947723751442595, 0.36462376103144445, 0.4118808496046148, 0.3765221558536213, 0.41865615953673263, 0.763378641860386, 0.4380958591247092, 0.42085738117247695, 0.42064242704803806, 0.6506855698608528, 0.28868208160163267, 0.6225173505969082, 0.3954261399169025, 0.35375454943686224, 0.42714138894662695, 0.40946000310588443, 0.4234490556101943, 0.5021606657118326, 0.44551960578459504, 0.434026345481039, 0.6337223664316982, 0.28360428020094436, 0.643469845750198, 0.3872866301800122, 0.32729673281673544, 0.4520555591943384, 0.42185325658564404, 0.37323694870420215, 0.36591243135758056, 0.37742789940150123, 0.44696026426284735, 0.25113536825571225, 0.3951616641837311, 0.2522904730004493, 0.25317579599702317, 0.5155947177680096, 0.40100778100523704, 0.5020901908970122, 0.6141803833664423, 0.35072450058740695, 0.47568413970578727, 0.46462534539305067, 0.29350238289249925, 0.34976271649501917, 0.6595051809888757, 0.6441704563919864, 0.37716993958184947, 0.32783957245306167, 0.48878124603687834, 0.46694778039178375, 0.31838793262316367, 0.3487654756294154, 0.6748635757360208, 0.7218825785978571, 0.4373590033560426, 0.24116806000264573, 0.49662307326679583, 0.3354011297617321, 0.3038499501665208, 0.3615129797097012, 0.3401609602384124, 0.3952054861412016, 0.34560771157523507, 0.26645729801085105, 0.23036966974793863, 0.4502164442158069, 0.4130121247146782, 0.3434630242481296, 0.4132813789612778, 0.285448231153489, 0.47178082740385663, 0.4409210452300081, 0.469423241722237, 0.43395423511183884, 0.32986538580816155, 0.31822595980990576, 0.2724985704640288, 0.38196362986339966, 0.35945554226648196, 0.29720125017035887, 0.7061079863393975, 0.5853547474577355, 0.4129190690478889]
+Mean pairwise ARI for ukb | CD: 0.4251 +/- 0.1490
+Pairwise NMI values across runs for ukb | CD: [0.5470419854474885, 0.2146776541308327, 0.6764484892279325, 0.3339758069572337, 0.6116333079783862, 0.29837381120449535, 0.5717284541768219, 0.6122991817725961, 0.36030484891648246, 0.470951750849166, 0.42958789615588117, 0.5242131076919961, 0.5163701500318966, 0.31176581605830406, 0.4824046566052378, 0.5022198550902827, 0.4589350292822313, 0.2717887340823445, 0.49944072501650627, 0.4478078418212246, 0.4693336791962614, 0.48923429338609525, 0.4601092291114257, 0.3834513503430952, 0.21928317934704902, 0.5568471239051543, 0.28627875961369526, 0.5157112289902492, 0.23989075864455106, 0.443836243899375, 0.4452985023716877, 0.25451289854900194, 0.4242815707547818, 0.4942730312379606, 0.4580225925654308, 0.4395800376026237, 0.29051718817628747, 0.4757178729817807, 0.38431913807497536, 0.4984116465642743, 0.34443098441175524, 0.4439470636193719, 0.3803140722023672, 0.43204750229976346, 0.3921812328165595, 0.35712639631036747, 0.26994269905860746, 0.3283120146809517, 0.24974892194065473, 0.26389874557113846, 0.2830658799420963, 0.268205222498785, 0.30118030798212425, 0.33332791982884563, 0.31889759131748097, 0.30121214676781505, 0.2935235399184008, 0.2850334284581723, 0.3026218101451586, 0.33704941820061507, 0.3115851629087368, 0.28372997115477605, 0.31889759131748097, 0.3224183178036662, 0.32785898128204816, 0.30654388633670143, 0.38004724532531553, 0.3069879063170116, 0.41781437075990074, 0.4366111707225419, 0.658223943553871, 0.3611797820889382, 0.6320233245705342, 0.6671033604283723, 0.38472834166096204, 0.5871686557994891, 0.519021126619805, 0.5401410344160258, 0.5588141091208273, 0.40065067410077165, 0.5679419127992448, 0.5224259594874053, 0.480252958189141, 0.28649279897323005, 0.49556752701873014, 0.4558626962389136, 0.5551756170377877, 0.6193198352600281, 0.5740939545050333, 0.40979926591941956, 0.4012924369061424, 0.5028484981306798, 0.49111462401929407, 0.4625929338738368, 0.49432659114290695, 0.5726151541739183, 0.470823044992654, 0.5035286101329555, 0.4573082369152976, 0.5335719152198337, 0.4634457465900231, 0.471891799107329, 0.46546320267524705, 0.2636439003710321, 0.42422021343031746, 0.30443140161966753, 0.30491896252993944, 0.4739416077942636, 0.41022267512657634, 0.41062203748603443, 0.2930204319895563, 0.5577602225647402, 0.599481158550265, 0.31380094635605854, 0.46012371057094004, 0.41572185996417343, 0.5016929689542937, 0.4965630636840471, 0.3654464523144456, 0.4701068352500437, 0.5567406005119232, 0.43693378334927674, 0.263356884444501, 0.5011383936808177, 0.4624275223635483, 0.40602854647040576, 0.5636226964928021, 0.548134678095612, 0.3770969540705316, 0.36233869156464804, 0.36910780757206835, 0.6092110813631741, 0.3899016077086984, 0.4856889602781166, 0.4743087404168819, 0.4338587194375867, 0.5222638295701462, 0.34300402936036023, 0.3210065268470029, 0.5531318071479968, 0.18921520558072433, 0.4111457577612977, 0.36059146072142434, 0.25641560113836037, 0.4272387926570255, 0.32024584045358845, 0.4905554259890488, 0.582106782464436, 0.35617413425510863, 0.646058779229863, 0.4033594963959137, 0.48843975585526606, 0.46202137110867675, 0.31245053991994226, 0.5428133347525044, 0.6276787240039784, 0.44018171728128774, 0.3774960138619957, 0.46975394367664197, 0.40576191178839827, 0.40616787051364317, 0.5795769362758564, 0.5681373770939103, 0.4600368676450539, 0.4317893419003541, 0.5645119743597093, 0.5257440985219366, 0.5111995048146447, 0.49974150515968263, 0.43942577206267514, 0.5167240809781539, 0.5015450013377971, 0.4671135288362071, 0.2520348858078602, 0.5365380369034157, 0.40089556153255446, 0.4599191515331228, 0.5586437175275077, 0.5316466987344926, 0.4290947604503617, 0.42072961918736085, 0.5327017834880451, 0.5622984718382104, 0.5590901286256961, 0.5750738363768219, 0.44538082177167837, 0.40967338247474067, 0.5170731166665854, 0.23009205145098566, 0.49902325905588607, 0.29252144564593735, 0.27931776825305027, 0.4973223745599125, 0.37545104310390653, 0.5158406847936889, 0.4944534286811761, 0.5104354110342489, 0.4978163891589723, 0.4083324307488735, 0.6033752871050384, 0.5210246799172236, 0.44067598161949023, 0.3636165780865852, 0.48916052313786285, 0.40541041545350576, 0.40723646815611086, 0.6739020650899673, 0.5800987745331743, 0.453891416071085, 0.6314822572914793, 0.5721554226352089, 0.4894346821157594, 0.4575485843454895, 0.3528714341039578, 0.6614497144710196, 0.25759325532532573, 0.5737868965155792, 0.4146108901796445, 0.39325132403251445, 0.4587758670262011, 0.40749416050674403, 0.46494704318935326, 0.7192490795085635, 0.47581647780264735, 0.48558305713744604, 0.4845148531775773, 0.6203866140288699, 0.2862010555274971, 0.6040241959525682, 0.451000537916988, 0.4133019519779031, 0.4848604394885903, 0.4554931431150549, 0.46077579396972573, 0.5411680757076264, 0.500893084276578, 0.47375551134597316, 0.6111748936120278, 0.27392675763984425, 0.6226160619185062, 0.4385998143057706, 0.3847559315409693, 0.4993756311981485, 0.4506794673331296, 0.40528161441439686, 0.35138193520108146, 0.359050690523238, 0.5115506646112904, 0.2162109766866983, 0.39760740352593443, 0.2826305443659202, 0.29789185736878143, 0.4544825326220103, 0.3655251436388247, 0.3995522114215267, 0.4987281848419602, 0.44147944862708494, 0.3759183082611523, 0.4991589258034104, 0.3247953440260669, 0.37277271528994965, 0.5707492574721057, 0.5335055134627646, 0.39815761125025484, 0.39196848296375914, 0.38716174981350227, 0.4858165913996131, 0.3601886306941352, 0.37969067315467525, 0.5840580777674715, 0.6140181568412334, 0.4834694393225464, 0.2666686181928707, 0.5016116838017962, 0.42266274711652535, 0.3930188556722114, 0.4453565801455363, 0.42029283584615496, 0.4429872769716164, 0.3338621604773052, 0.2851437394306908, 0.2595066816553364, 0.355908748579133, 0.3197855719716128, 0.3186050450813242, 0.4662948214236582, 0.34538463171349854, 0.48367348665120535, 0.427681308657555, 0.49958863930828773, 0.45870498264747145, 0.3755306058147296, 0.35638640406154676, 0.3207159910692801, 0.43508280603821115, 0.38286486445286, 0.35259001405529505, 0.6061575977386108, 0.582286954784382, 0.4062544315538093]
+Mean pairwise NMI for ukb | CD: 0.4384 +/- 0.1049

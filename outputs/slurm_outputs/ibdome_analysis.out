@@ -1,0 +1,127 @@
+Running on bear-pg0104u04b
+Dataset: ibdome
+Project root: /rds/homes/c/cxl1251/ProSubIBD
+Biological analysis for ibdome with seed 1
+Running DEA for IBDome dataset and disease: CD 
+[1] "Loading model labels from directory: outputs/model_results/seed_1/ibdome/ibdome_CD"
+Loading IBDome labels from outputs/model_results/seed_1/ibdome/ibdome_CD 
+[1] "Number of clusters: 2"
+C1 AGE:Mean:  38.3 ,   SD:  13.76067 
+C2 AGE:Mean:  38.05 ,   SD:  15.96462 
+[1] "subject_id" "CXCL8"      "VEGFA"      "CD8A"       "CCL7"      
+[6] "CDCP1"     
+[1] "CXCL8" "VEGFA" "CD8A"  "CCL7"  "CDCP1" "IL7"  
+       C1_vs_C2
+Down         24
+NotSig       22
+Up           12
+Only one pairwise contrast exists (n_clusters = 2)
+   skipping omnibus F-test
+DEA completed for ibdome dataset and disease: CD 
+Completed DEA for ibdome | CD with seed 1
+IBDome - CD Model Results
+Loading ibdome | CD model results from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD
+Loaded AE latent space shape: (201, 8)
+Loaded DAE latent space shape: (201, 8)
+Loaded ARVGA latent space shape: (201, 8)
+Loaded VGAE latent space shape: (201, 4)
+Loaded BetaVAE latent space shape: (201, 8)
+Label counts: {np.int64(1): np.int64(161), np.int64(2): np.int64(40)}
+Loaded AE latent space shape: (201, 8)
+Loaded DAE latent space shape: (201, 8)
+Loaded ARVGA latent space shape: (201, 8)
+Loaded VGAE latent space shape: (201, 4)
+Loaded BetaVAE latent space shape: (201, 8)
+Label counts: {np.str_('Berlin'): np.int64(130), np.str_('Erlangen'): np.int64(71)}
+Significant proteins for IBDome - CD (C1 vs C2):
+Upregulated: 4 proteins
+    protein     logFC     adj.P.Val
+0     KITLG  0.781707  2.520166e-14
+5     CCL13  0.679968  5.136090e-06
+11  TNFSF11  0.628985  2.218651e-04
+14  S100A12  0.645345  4.847477e-04
+Downregulated: 10 proteins
+   protein     logFC     adj.P.Val
+1     IFNG -1.960378  2.202611e-12
+2    CXCL9 -1.276582  4.949888e-09
+3      IL6 -1.309320  6.472933e-07
+4    CCL23 -0.511862  1.785425e-06
+6    IL17A -0.652810  8.802254e-06
+7    FGF21 -1.257080  3.295529e-05
+12     OSM -0.646480  4.839597e-04
+13   CCL20 -0.707377  4.847477e-04
+17  CXCL11 -0.639494  1.671606e-03
+20  CXCL10 -0.504882  4.212102e-03
+ORA: CD_C1_up with 4 significant proteins
+Running ORA for Reactome
+Reactome: 24 significant terms found
+Top term in Reactome: Advanced Glycosylation Endproduct Receptor Signali with FDR q-val 4.33e-02
+Running ORA for GO_BP
+GO_BP: 68 significant terms found
+Top term in GO_BP: Monocyte Chemotaxis with FDR q-val 2.96e-06
+Running ORA for KEGG
+KEGG: 11 significant terms found
+Top term in KEGG: NF-kappa B signaling pathway with FDR q-val 2.87e-03
+Running ORA for Hallmark
+Hallmark: 3 significant terms found
+Top term in Hallmark: IL-2/STAT5 Signaling with FDR q-val 3.94e-02
+ORA: CD_C2_down with 10 significant proteins
+Running ORA for Reactome
+Reactome: 27 significant terms found
+Top term in Reactome: Chemokine Receptors Bind Chemokines with FDR q-val 5.62e-07
+Running ORA for GO_BP
+GO_BP: 318 significant terms found
+Top term in GO_BP: Cytokine-Mediated Signaling Pathway with FDR q-val 1.10e-11
+Running ORA for KEGG
+KEGG: 24 significant terms found
+Top term in KEGG: Cytokine-cytokine receptor interaction with FDR q-val 2.17e-14
+Running ORA for Hallmark
+Hallmark: 7 significant terms found
+Top term in Hallmark: Inflammatory Response with FDR q-val 2.64e-09
+Saved: hallmark_CD_up.png
+Saved: hallmark_CD_down.png
+Running GSEA for C1_vs_C2 with min_pathway_size=10 and max_pathway_size=60
+Loading limma results for ibdome CD from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/r_results/full_limma.csv
+Creating ranked list for C1_vs_C2
+Running preranked GSEA
+No significant pathways found for C1_vs_C2 with FDR q-val < 0.05
+
+CD_C1_all_sig: 4 proteins
+  Mapped: 4/4 proteins
+  No interactions found
+
+CD_C2_all_sig: 10 proteins
+  Mapped: 10/10 proteins
+  Interactions: 32
+  Unique proteins in network: 10
+No network file found for CD C1_all_sig
+
+CD_C2_all_sig network metrics:
+  Nodes    : 10
+  Edges    : 32
+  Density  : 0.7111
+  Diameter : 2
+  Avg path : 1.29
+
+  Hub proteins (top 10):
+    IL6: degree=9
+    CXCL10: degree=8
+    IFNG: degree=8
+    IL17A: degree=7
+    CCL20: degree=7
+    CXCL11: degree=7
+    CXCL9: degree=7
+    CCL23: degree=6
+    OSM: degree=4
+    FGF21: degree=1
+
+  Top betweenness centrality:
+    IL6: 0.2569
+    CXCL10: 0.0347
+    IFNG: 0.0347
+    IL17A: 0.0208
+    CCL20: 0.0046
+Saved: CD_C2_all_sig.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ppi_networks/CD_C2_all_sig_degree_table.csv
+Saved: heatmap_CD.png
+Biological analysis completed for ibdome | 1
