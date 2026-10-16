@@ -1,0 +1,243 @@
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:19:13 2026 for cxl1251(941529)
+| Identity jobid 56790259 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:21:20 2026 for cxl1251(941529)
+| Identity jobid 56790455 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:21:02 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:06.357 cputime, 684212K memory used) - 00:01:50 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56790259
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Cores: 1
+CPU Utilized: 00:00:06
+CPU Efficiency: 5.45% of 00:01:50 core-walltime
+Job Wall-clock time: 00:01:50
+Memory Utilized: 668.18 MB
+Memory Efficiency: 16.31% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:21:47 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:19.786 cputime, 1816K memory used) - 00:00:28 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56790455
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Cores: 1
+CPU Utilized: 00:00:20
+CPU Efficiency: 71.43% of 00:00:28 core-walltime
+Job Wall-clock time: 00:00:28
+Memory Utilized: 1.77 MB
+Memory Efficiency: 0.04% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:22:24 2026 for cxl1251(941529)
+| Identity jobid 56790562 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:22:47 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:19.563 cputime, 798K memory used) - 00:00:25 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56790562
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Cores: 1
+CPU Utilized: 00:00:20
+CPU Efficiency: 80.00% of 00:00:25 core-walltime
+Job Wall-clock time: 00:00:25
+Memory Utilized: 798.00 KB
+Memory Efficiency: 0.02% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:24:30 2026 for cxl1251(941529)
+| Identity jobid 56790593 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:26:43 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:21.375 cputime, 687322K memory used) - 00:02:08 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56790593
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Cores: 1
+CPU Utilized: 00:00:21
+CPU Efficiency: 16.41% of 00:02:08 core-walltime
+Job Wall-clock time: 00:02:08
+Memory Utilized: 671.21 MB
+Memory Efficiency: 16.39% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:28:43 2026 for cxl1251(941529)
+| Identity jobid 56791577 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:30:38 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:21.026 cputime, 706206K memory used) - 00:01:58 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56791577
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Cores: 1
+CPU Utilized: 00:00:21
+CPU Efficiency: 17.80% of 00:01:58 core-walltime
+Job Wall-clock time: 00:01:58
+Memory Utilized: 689.65 MB
+Memory Efficiency: 16.84% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:32:01 2026 for cxl1251(941529)
+| Identity jobid 56792277 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:33:59 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:44.523 cputime, 858578K memory used) - 00:02:03 walltime
+| JobState COMPLETING - Reason None
+| Exitcode 0:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56792277
+Cluster: paddington
+User/Group: cxl1251/users
+State: COMPLETED (exit code 0)
+Cores: 1
+CPU Utilized: 00:00:45
+CPU Efficiency: 36.59% of 00:02:03 core-walltime
+Job Wall-clock time: 00:02:03
+Memory Utilized: 838.46 MB
+Memory Efficiency: 20.47% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 13:51:51 2026 for cxl1251(941529)
+| Identity jobid 56793473 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 13:55:07 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:44.796 cputime, 863256K memory used) - 00:03:19 walltime
+| JobState COMPLETING - Reason None
+| Exitcode 0:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56793473
+Cluster: paddington
+User/Group: cxl1251/users
+State: COMPLETED (exit code 0)
+Cores: 1
+CPU Utilized: 00:00:45
+CPU Efficiency: 22.61% of 00:03:19 core-walltime
+Job Wall-clock time: 00:03:19
+Memory Utilized: 843.02 MB
+Memory Efficiency: 20.58% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 15:38:02 2026 for cxl1251(941529)
+| Identity jobid 56805144 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Fri Oct  9 15:38:02 2026 for cxl1251(941529)
+| Identity jobid 56805177 jobname cd_preprocessing
+| Running against project acharjea-multi-omics and in partition emerald-shared
+| Requested cpu=1,mem=4G,node=1,billing=1 - 00:30:00 walltime
+| Allocated cpu=1,mem=4G,node=1,billing=1
+| Assigned to nodes bear-pg0201u04b
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/preprocessing.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 15:40:41 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:45.935 cputime, 877226K memory used) - 00:02:42 walltime
+| JobState COMPLETING - Reason None
+| Exitcode 0:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56805144
+Cluster: paddington
+User/Group: cxl1251/users
+State: COMPLETED (exit code 0)
+Cores: 1
+CPU Utilized: 00:00:46
+CPU Efficiency: 28.40% of 00:02:42 core-walltime
+Job Wall-clock time: 00:02:42
+Memory Utilized: 856.67 MB
+Memory Efficiency: 20.91% of 4.00 GB (4.00 GB/node)
++--------------------------------------------------------------------------+
+| Finished at Fri Oct  9 15:38:03 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (Unknown) - 00:00:04 walltime
+| JobState COMPLETING - Reason Prolog
+| Exitcode 0:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 56805177
+Cluster: paddington
+User/Group: cxl1251/users
+State: CANCELLED (exit code 0)
+Cores: 1
+CPU Utilized: 00:00:00
+CPU Efficiency: 0.00% of 00:00:04 core-walltime
+Job Wall-clock time: 00:00:04
+Memory Utilized: 0.00 MB
+Memory Efficiency: 0.00% of 4.00 GB (4.00 GB/node)

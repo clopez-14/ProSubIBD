@@ -1,0 +1,26 @@
+[2026-10-13T14:37:52.245] error: *** JOB 57350993 ON bear-pg0208u04a CANCELLED AT 2026-10-13T14:37:52 DUE to SIGNAL Terminated ***
+Traceback (most recent call last):
+  File "/rds/homes/c/cxl1251/ProSubIBD/scripts/stable_k.py", line 10, in <module>
+    for seed in SEED_10[0]:
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+  File "/rds/homes/c/cxl1251/ProSubIBD/scripts/stable_k.py", line 16, in <module>
+    consensus_info = pd.read_csv(result_dir / "consensus_info.csv")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/rds/homes/c/cxl1251/.conda/envs/thesis_env/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 1026, in read_csv
+    return _read(filepath_or_buffer, kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/rds/homes/c/cxl1251/.conda/envs/thesis_env/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 620, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/rds/homes/c/cxl1251/.conda/envs/thesis_env/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 1620, in __init__
+    self._engine = self._make_engine(f, self.engine)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/rds/homes/c/cxl1251/.conda/envs/thesis_env/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 1898, in _make_engine
+    return mapping[engine](f, **self.options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/rds/homes/c/cxl1251/.conda/envs/thesis_env/lib/python3.11/site-packages/pandas/io/parsers/c_parser_wrapper.py", line 93, in __init__
+    self._reader = parsers.TextReader(src, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pandas/_libs/parsers.pyx", line 581, in pandas._libs.parsers.TextReader.__cinit__
+pandas.errors.EmptyDataError: No columns to parse from file

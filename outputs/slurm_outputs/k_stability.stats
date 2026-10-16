@@ -1,0 +1,168 @@
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Sun Oct 11 16:16:31 2026 for cxl1251(941529)
+| Identity jobid 57056768 jobname k_stability
+| Running against project acharjea-multi-omics and in partition icelake-gpua100-shared
+| Requested cpu=2,mem=8G,node=1,billing=2,gres/gpu=1 - 02:00:00 walltime
+| Allocated cpu=2,mem=8G,node=1,billing=2,gres/gpu=1
+| Assigned to nodes bear-pg0208u09a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/stability.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Sun Oct 11 16:16:58 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:06.368 cputime, 2012K memory used) - 00:00:27 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 57056768
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Nodes: 1
+Cores per node: 2
+CPU Utilized: 00:00:06
+CPU Efficiency: 11.11% of 00:00:54 core-walltime
+Job Wall-clock time: 00:00:27
+Memory Utilized: 1.96 MB
+Memory Efficiency: 0.02% of 8.00 GB (8.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Sun Oct 11 16:19:39 2026 for cxl1251(941529)
+| Identity jobid 57056989 jobname k_stability
+| Running against project acharjea-multi-omics and in partition icelake-gpua100-shared
+| Requested cpu=2,mem=8G,node=1,billing=2,gres/gpu=1 - 02:00:00 walltime
+| Allocated cpu=2,mem=8G,node=1,billing=2,gres/gpu=1
+| Assigned to nodes bear-pg0208u03a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/stability.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Sun Oct 11 16:55:11 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (33:59.811 cputime, 725269K memory used) - 00:35:32 walltime
+| JobState COMPLETING - Reason None
+| Exitcode 0:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 57056989
+Cluster: paddington
+User/Group: cxl1251/users
+State: COMPLETED (exit code 0)
+Nodes: 1
+Cores per node: 2
+CPU Utilized: 00:34:00
+CPU Efficiency: 47.84% of 01:11:04 core-walltime
+Job Wall-clock time: 00:35:32
+Memory Utilized: 708.27 MB
+Memory Efficiency: 8.65% of 8.00 GB (8.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Tue Oct 13 14:29:23 2026 for cxl1251(941529)
+| Identity jobid 57350993 jobname k_stability
+| Running against project acharjea-multi-omics and in partition icelake-gpua100-shared
+| Requested cpu=2,mem=8G,node=1,billing=2,gres/gpu=1 - 12:00:00 walltime
+| Allocated cpu=2,mem=8G,node=1,billing=2,gres/gpu=1
+| Assigned to nodes bear-pg0208u04a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/stability.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Tue Oct 13 14:37:52 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:01.478 cputime, 724525K memory used) - 00:08:29 walltime
+| JobState COMPLETING - Reason None
+| Exitcode 0:15
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 57350993
+Cluster: paddington
+User/Group: cxl1251/users
+State: CANCELLED (exit code 0)
+Nodes: 1
+Cores per node: 2
+CPU Utilized: 00:00:01
+CPU Efficiency: 0.10% of 00:16:58 core-walltime
+Job Wall-clock time: 00:08:29
+Memory Utilized: 707.54 MB
+Memory Efficiency: 8.64% of 8.00 GB (8.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Wed Oct 14 10:49:49 2026 for cxl1251(941529)
+| Identity jobid 57464800 jobname k_stability
+| Running against project acharjea-multi-omics and in partition icelake-gpua100-shared
+| Requested cpu=2,mem=8G,node=1,billing=2,gres/gpu=1 - 12:00:00 walltime
+| Allocated cpu=2,mem=8G,node=1,billing=2,gres/gpu=1
+| Assigned to nodes bear-pg0208u23a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/stability.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Wed Oct 14 10:50:16 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (00:06.371 cputime, 972K memory used) - 00:00:28 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 57464800
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Nodes: 1
+Cores per node: 2
+CPU Utilized: 00:00:06
+CPU Efficiency: 10.71% of 00:00:56 core-walltime
+Job Wall-clock time: 00:00:28
+Memory Utilized: 972.00 KB
+Memory Efficiency: 0.01% of 8.00 GB (8.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Wed Oct 14 12:26:11 2026 for cxl1251(941529)
+| Identity jobid 57476926 jobname k_stability
+| Running against project acharjea-multi-omics and in partition icelake-gpua100-shared
+| Requested cpu=2,mem=8G,node=1,billing=2,gres/gpu=1 - 12:00:00 walltime
+| Allocated cpu=2,mem=8G,node=1,billing=2,gres/gpu=1
+| Assigned to nodes bear-pg0208u15a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/stability.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Wed Oct 14 14:41:35 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (02:13:28 cputime, 736113K memory used) - 02:15:25 walltime
+| JobState COMPLETING - Reason None
+| Exitcode 0:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 57476926
+Cluster: paddington
+User/Group: cxl1251/users
+State: COMPLETED (exit code 0)
+Nodes: 1
+Cores per node: 2
+CPU Utilized: 02:13:29
+CPU Efficiency: 49.29% of 04:30:50 core-walltime
+Job Wall-clock time: 02:15:25
+Memory Utilized: 718.86 MB
+Memory Efficiency: 8.78% of 8.00 GB (8.00 GB/node)
++--------------------------------------------------------------------------+
+| Job on the BlueBEAR cluster:
+| Starting at Wed Oct 14 16:34:41 2026 for cxl1251(941529)
+| Identity jobid 57495912 jobname k_stability
+| Running against project acharjea-multi-omics and in partition icelake-gpua100-shared
+| Requested cpu=2,mem=8G,node=1,billing=2,gres/gpu=1 - 12:00:00 walltime
+| Allocated cpu=2,mem=8G,node=1,billing=2,gres/gpu=1
+| Assigned to nodes bear-pg0208u24a
+| Command /rds/homes/c/cxl1251/ProSubIBD/sh_scripts/stability.sh
+| WorkDir /rds/homes/c/cxl1251/ProSubIBD
++--------------------------------------------------------------------------+
++--------------------------------------------------------------------------+
+| Finished at Wed Oct 14 18:49:37 2026 for cxl1251(941529) on the BlueBEAR Cluster
+| Required (02:12:35 cputime, 726609K memory used) - 02:14:56 walltime
+| JobState COMPLETING - Reason NonZeroExitCode
+| Exitcode 1:0
++--------------------------------------------------------------------------+
+Job efficiency stats from seff for Job ID: 57495912
+Cluster: paddington
+User/Group: cxl1251/users
+State: FAILED (exit code 1)
+Nodes: 1
+Cores per node: 2
+CPU Utilized: 02:12:36
+CPU Efficiency: 49.14% of 04:29:52 core-walltime
+Job Wall-clock time: 02:14:56
+Memory Utilized: 709.58 MB
+Memory Efficiency: 8.66% of 8.00 GB (8.00 GB/node)
