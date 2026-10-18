@@ -181,9 +181,9 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
         #             facecolor='white',
         #             backend='pdf')
         
-        pngs_dir = os.path.join(save_dir, "pngs")
-        os.makedirs(pngs_dir, exist_ok=True)
-        plt.savefig(os.path.join(pngs_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.png"), 
+        # pngs_dir = os.path.join(save_dir, "pngs")
+        # os.makedirs(pngs_dir, exist_ok=True)
+        plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.png"), 
                     dpi=300)
 
 
@@ -226,9 +226,12 @@ def run_gsea(dataset: str,
     out_dir = os.path.join(dir, f"gsea_results/{comparison}/")
     os.makedirs(out_dir, exist_ok=True)
 
+    gene_set_dir = PROJECT_ROOT / 'gene_sets'
+    gene_sets = [os.path.join(gene_set_dir, f"{db_name}.gmt") for db_name in DATABASES.keys()]
+
     print(f"Running preranked GSEA")
     gsea_results = gp.prerank(rnk=ranked,
-                              gene_sets=list(DATABASES.keys()),
+                              gene_sets=gene_sets,
                               min_size=min_pathway_size,
                               max_size=max_pathway_size,
                               permutation_num=10000, # 10,000 permutations for more robust results
@@ -373,9 +376,9 @@ def gsea_dot_plot(
         #             facecolor='white',
         #             backend='pdf')
         
-        pngs_dir = os.path.join(save_dir, "pngs")
-        os.makedirs(pngs_dir, exist_ok=True)
-        plt.savefig(os.path.join(pngs_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.png"), 
+        # pngs_dir = os.path.join(save_dir, "pngs")
+        # os.makedirs(pngs_dir, exist_ok=True)
+        plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.png"), 
                     dpi=300,
                     bbox_inches='tight',
                     facecolor='white')
@@ -505,7 +508,7 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
     if len(significant_proteins) < min_proteins:
         print(f"Not enough significant proteins for ORA (found {len(significant_proteins)}, required {min_proteins})")
-        return {}
+        return pd.DataFrame(), pd.DataFrame()
 
 
     # map significant proteins to HGNC symbols for ORA
@@ -523,7 +526,7 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
     for db_key, db_name in DATABASES.items():
         print(f"Running ORA for {db_name}")
-        time.sleep(2)  # to avoid hitting API rate limits
+        time.sleep(10)  # to avoid hitting API rate limits
         # new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
         # os.makedirs(new_dir, exist_ok=True)
 
@@ -560,34 +563,35 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
     full_results_df.to_csv(os.path.join(out_dir, f"ora_results.csv"), index=False)
     sig_results_df.to_csv(os.path.join(out_dir, f"ora_significant_results.csv"), index=False)
-    return results
+
+    return full_results_df, sig_results_df # empty if no terms / significant terms found
 
 
 # panel figures
-def volcano_panel(dataset, disease_list, seed, log2fc_threshold=0.5, alpha=0.05):
+def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05):
     """
-    Create a panel of volcano plots for the given dataset and list of diseases.
+    Create a panel of volcano plots for a given disease and list of datasets
     """
 
-    fig, axes = plt.subplots(1, len(disease_list), figsize=(10 * len(disease_list), 8))
+    fig, axes = plt.subplots(1, len(dataset_list), figsize=(10 * len(dataset_list), 8))
 
-    for i, disease in enumerate(disease_list):
+    for i, dataset in enumerate(dataset_list):
         result_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}"
         limma_path = result_dir / "r_results" / "full_limma.csv"
         print(f"Loading limma results for {dataset} {disease} from {limma_path}")
         limma_results = pd.read_csv(limma_path)
-        ax = axes[i] if len(disease_list) > 1 else axes
+        ax = axes[i] if len(dataset_list) > 1 else axes
 
         volcano_plot(limma_results, dataset=dataset, disease=disease, 
                      comparison='C1_vs_C2', log2fc_threshold=log2fc_threshold, alpha=alpha, ax=ax)
-        ax.set_title(f"{disease}", fontweight='bold', fontsize=22)
+        ax.set_title(f"{DATASET_MAP[dataset]}", fontweight='bold', fontsize=22)
         ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
-    fig.suptitle(f"{DATASET_MAP[dataset]} - Volcano Plots", fontsize=24, fontweight='bold')
+    fig.suptitle(f"Cross Cohort Volcano Plots", fontsize=24, fontweight='bold')
     plt.tight_layout()
     
-    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}")
+    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
     os.makedirs(fig_dir, exist_ok=True)
-    fig_path = os.path.join(fig_dir, f"volcano_panel.png")
+    fig_path = os.path.join(fig_dir, f"cross_cohort_volcano.png")
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
     plt.close()
 
@@ -764,6 +768,7 @@ def network_metrics(edges, label):
 
 # ── PPI visualisation ─────────────────────────────
 def plot_ppi_network(edges_dict,
+                     label_name,
                       title, fname):
 
     fig, axes = plt.subplots(
@@ -852,7 +857,7 @@ def plot_ppi_network(edges_dict,
         # ax.set_facecolor('#F8F9FA')
         ax.axis('off')
         ax.set_title(
-            f'{label}\n'
+            f'{label_name}\n'
             f'{G.number_of_nodes()} nodes | '
             f'{G.number_of_edges()} edges',
             fontweight='700',
@@ -869,9 +874,9 @@ def plot_ppi_network(edges_dict,
     print(f'Saved: {os.path.basename(fname)}')
 
 
-def make_hallmark_plot(dataset, disease, seed):
+def make_hallmark_plot(dataset, disease, seed, direction='up'):
     ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" \
-        / f"{dataset}_{disease}" / "ora_results"
+        / f"{dataset}_{disease}" / "ora_results" / f"C1_{direction}"
 
     path = os.path.join(ora_dir, "ora_significant_results.csv")
 
@@ -942,19 +947,19 @@ def make_hallmark_plot(dataset, disease, seed):
             f'{disease.upper()} C1 — '
             f'Hallmark pathway enrichment\n'
             f'ORA | {len(hallmark_df)} significant pathways | '
-            f'C1 (up-regulated proteins)',
+            f'C1 {direction}-regulated proteins',
             fontsize=12, fontweight='700',
             loc='left', pad=10)
 
         plt.tight_layout()
     figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
     fname = (f'{figures_dir}/'
-                f'hallmark_{disease}.png')
+                f'hallmark_{disease}_{direction}.png')
     plt.savefig(fname, dpi=200,
                     bbox_inches='tight',
                     facecolor='white')
     plt.close()
-    print(f'Saved: hallmark_{disease}.png')
+    print(f'Saved: hallmark_{disease}_{direction}.png')
 
 def make_hallmark_panel(dataset, seed):
     fig, axes = plt.subplots(
@@ -1050,31 +1055,31 @@ def make_hallmark_panel_v2(dataset, seed):
     fig.patch.set_facecolor('white')
 
     dfs = {}
-    for disease in ['CD', 'UC']:
-        ora_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'ora_results'
-        path = f'{ora_dir}/ora_significant_results.csv'
+    for direction in ['up', 'down']:
+        ora_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_CD' / 'ora_results'
+        path = f'{ora_dir}/C1_{direction}/ora_significant_results.csv'
 
         if not os.path.exists(path):
-            print(f"ORA results not found for {dataset} {disease} at {path}")
-            dfs[disease] = pd.DataFrame(columns=['Term', 'log_fdr'])
+            print(f"ORA results not found for {dataset} CD {direction} at {path}")
+            dfs[direction] = pd.DataFrame(columns=['Term', 'log_fdr'])
             continue
 
         full_df = pd.read_csv(path)
         hallmark_df = full_df[full_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
         hallmark_df['log_fdr'] = -np.log10(hallmark_df['Adjusted P-value'].clip(lower=1e-300))
-        dfs[disease] = hallmark_df[['Term', 'log_fdr']]
+        dfs[direction] = hallmark_df[['Term', 'log_fdr']]
 
     # outer merge -- union of pathways significant in EITHER disease
     merged = pd.merge(
-        dfs['CD'].rename(columns={'log_fdr': 'CD'}),
-        dfs['UC'].rename(columns={'log_fdr': 'UC'}),
+        dfs['up'].rename(columns={'log_fdr': 'up'}),
+        dfs['down'].rename(columns={'log_fdr': 'down'}),
         on='Term', how='outer'
     )
     if merged.empty:
         print('No significant pathways in either cohort')
         return
 
-    merged['max_sig'] = merged[['CD', 'UC']].max(axis=1)
+    merged['max_sig'] = merged[['up', 'down']].max(axis=1)
     merged = merged.sort_values('max_sig', ascending=True).reset_index(drop=True)
 
     ax.set_facecolor('#FAFAFA')
@@ -1088,16 +1093,16 @@ def make_hallmark_panel_v2(dataset, seed):
     bar_h = 0.35
     cd_color, uc_color = '#D62728', '#1F77B4'   # red, blue
 
-    bars_cd = ax.barh(y - bar_h/2, merged['CD'].fillna(0), height=bar_h,
-                      color=cd_color, label='CD', edgecolor='white', linewidth=0.8, zorder=3)
-    bars_uc = ax.barh(y + bar_h/2, merged['UC'].fillna(0), height=bar_h,
-                      color=uc_color, label='UC', edgecolor='white', linewidth=0.8, zorder=3)
+    bars_up = ax.barh(y - bar_h/2, merged['up'].fillna(0), height=bar_h,
+                      color=cd_color, label='up', edgecolor='white', linewidth=0.8, zorder=3)
+    bars_down = ax.barh(y + bar_h/2, merged['down'].fillna(0), height=bar_h,
+                      color=uc_color, label='down', edgecolor='white', linewidth=0.8, zorder=3)
 
-    for bar, val in zip(bars_cd, merged['CD']):
+    for bar, val in zip(bars_up, merged['up']):
         if pd.notna(val):
             ax.text(bar.get_width()+0.1, bar.get_y()+bar.get_height()/2, f'{val:.1f}',
                     va='center', color='#444', fontweight='600', fontsize=14)
-    for bar, val in zip(bars_uc, merged['UC']):
+    for bar, val in zip(bars_down, merged['down']):
         if pd.notna(val):
             ax.text(bar.get_width()+0.1, bar.get_y()+bar.get_height()/2, f'{val:.1f}',
                     va='center', color='#444', fontweight='600', fontsize=14)
@@ -1107,11 +1112,11 @@ def make_hallmark_panel_v2(dataset, seed):
     ax.set_yticklabels([t[:55] for t in merged['Term']])
     ax.set_xlabel('-log10 (FDR q-value)')
     ax.legend()
-    ax.set_title('CD vs UC (C1 up-regulated) — ORA\nHallmark pathway enrichment',
+    ax.set_title('CD (C1 Up vs Down) — ORA\nHallmark pathway enrichment',
                  fontweight='700', loc='left', pad=10)
 
     plt.tight_layout()
-    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}'
+    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_CD' / 'figures'
     fname = f'{figures_dir}/hallmark_panelv2.png'
     plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
     plt.close()
@@ -1294,3 +1299,99 @@ def make_heatmap(dataset, disease, seed):
                     facecolor='white')
     plt.close()
     print(f'Saved: heatmap_{disease}.png')
+
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
+from matplotlib.lines import Line2D
+
+
+def load_hallmark(dataset, seed, direction, disease='CD', cluster='C1'):
+    """-log10(FDR) for MSigDB Hallmark terms for one dataset/direction. Empty df if file is missing."""
+    path = (PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / dataset / f'{dataset}_{disease}'
+            / 'ora_results' / f'{cluster}_{direction}' / 'ora_significant_results.csv')
+    if not os.path.exists(path):
+        print(f'ORA results not found for {dataset} {disease} {direction} at {path}')
+        return pd.DataFrame(columns=['Term', 'log_fdr'])
+    df = pd.read_csv(path)
+    df = df[df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
+    df['log_fdr'] = -np.log10(df['Adjusted P-value'].clip(lower=1e-300))
+    return df[['Term', 'log_fdr']]
+
+
+# (up, down) colour per dataset: same hue = same direction, shade = cohort
+COHORT_COLORS = {
+    0: ('#B71C1C', '#0D47A1'),   # first dataset: dark red / dark blue
+    1: ('#EF9A9A', '#90CAF9'),   # second dataset: light red / light blue
+}
+
+
+def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None):
+    """
+    One axis, 4 bars per pathway: [ds0 up, ds0 down, ds1 up, ds1 down].
+    datasets : list of exactly 2 dataset names
+    seeds    : int or dict {dataset: seed}
+    """
+    assert len(datasets) == 2, 'this layout is built for 2 cohorts'
+    if isinstance(seeds, int):
+        seeds = {d: seeds for d in datasets}
+
+    # ---- Term, up, down for each dataset ----
+    per_ds = {}
+    for ds in datasets:
+        up = load_hallmark(ds, seeds[ds], 'up', disease).rename(columns={'log_fdr': 'up'})
+        down = load_hallmark(ds, seeds[ds], 'down', disease).rename(columns={'log_fdr': 'down'})
+        per_ds[ds] = pd.merge(up, down, on='Term', how='outer').set_index('Term')
+
+    # ---- rows: union of pathways, strongest result in ANY dataset/direction at the top ----
+    stacked = pd.concat([d[['up', 'down']] for d in per_ds.values()])
+    if stacked.empty:
+        print('No significant pathways in any dataset')
+        return
+    order = (stacked.max(axis=1).groupby(level=0).max().sort_values(ascending=True).index.tolist())
+    y = np.arange(len(order))
+
+    fig, ax = plt.subplots(figsize=(13, max(8, 0.9 * len(order) + 2)))
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('#FAFAFA')
+    for s in ('top', 'right', 'left'):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis='x', alpha=0.2, linestyle='--', color='#ccc', zorder=0)
+    ax.tick_params(length=0, labelsize=14)
+
+    bar_h = 0.2
+    offsets = [-0.3, -0.1, 0.1, 0.3]       # 4 bars centred on each row (group height 1.0)
+    legend_handles, k = [], 0
+    for i, ds in enumerate(datasets):
+        d = per_ds[ds].reindex(order)
+        for direction in ('up', 'down'):
+            colour = COHORT_COLORS[i][0 if direction == 'up' else 1]
+            bars = ax.barh(y + offsets[k], d[direction].fillna(0), height=bar_h, color=colour,
+                           edgecolor='white', linewidth=0.6, zorder=3)
+            for bar, val in zip(bars, d[direction]):
+                if pd.notna(val):
+                    ax.text(bar.get_width() + 0.1, bar.get_y() + bar.get_height() / 2, f'{val:.1f}',
+                            va='center', color='#444', fontweight='600', fontsize=9)
+            legend_handles.append(Patch(color=colour, label=f'{DATASET_MAP.get(ds, ds)} {direction}'))
+            k += 1
+
+    ax.axvline(-np.log10(0.05), color='#E24B4A', linewidth=1.5, linestyle=':', alpha=0.8)
+    legend_handles.append(Line2D([0], [0], color='#E24B4A', linestyle=':', label='FDR = 0.05'))
+    ax.set_yticks(y)
+    ax.set_yticklabels([t[:55] for t in order], fontsize=14)
+    ax.set_ylim(-0.6, len(order) - 0.4)
+    ax.set_xlabel('-log10 (FDR q-value)', fontsize=18)
+    ax.set_ylabel('Pathway', fontsize=18)
+    ax.legend(handles=legend_handles, loc='lower right', frameon=False, fontsize=18)
+    ax.set_title(f'{disease} (C1 Up vs Down): ORA Hallmark pathway enrichment',
+                 fontweight='700', loc='left', pad=10, fontsize=20)
+
+    plt.tight_layout()
+
+    os.makedirs(out_dir, exist_ok=True)
+    fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}.png'
+    plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+    plt.close(fig)
+    print(f'Saved: {fname}')
