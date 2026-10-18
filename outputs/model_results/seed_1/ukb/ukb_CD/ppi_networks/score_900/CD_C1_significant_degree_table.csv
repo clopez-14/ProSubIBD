@@ -1,0 +1,4 @@
+protein,degree,neighbours
+CXCL6,2,"CXCL5, CXCL1"
+CXCL5,2,"CXCL6, CXCL1"
+CXCL1,2,"CXCL6, CXCL5"
