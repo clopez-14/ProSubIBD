@@ -630,14 +630,7 @@ def main():
         n_empty_runs = 0
         print(f"Running {len(seeds)} times for {dataset} | {disease} with different seeds: {seeds}")
         for seed in seeds:
-            if seed == 42:
-                dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
-            else:
-                if len(seeds) > 10:
-                    # overwriting same directory for all other seeds
-                    dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"last_seed", f"{dataset}", f"{dataset}_{disease}")
-                else:
-                    dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
+            dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             os.makedirs(dir, exist_ok=True)
             compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
