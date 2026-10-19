@@ -328,7 +328,7 @@ def main():
                         fname = os.path.join(ppi_dir, f"{contrast}.png")
                         plot_ppi_network(edges_dict, 
                                         title=f"{DATASET_MAP[dataset]} {DISEASE.upper()} PPI Network - STRING DB (Score > {score})",
-                                        label_name = contrast.split('_')[1:].join(' '),
+                                        label_name = contrast.split('_', 1)[1].replace('_', ' '),
                                         fname=fname)
 
                         edges = edges_dict[f"{contrast}"]
