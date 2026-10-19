@@ -3,14 +3,23 @@ from ibd.config import set_seed, PROJECT_ROOT, IBDOME92_TO_HGNC
 import gseapy as gp
 import pandas as pd
 import numpy as np
+
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import seaborn as sns
+
+
 from adjustText import adjust_text
 import os
 import networkx as nx
 import time
 import requests
+
+
+from scipy.stats import spearmanr
+from umap import UMAP
+from sklearn.decomposition import PCA
 
 set_seed()
 
@@ -70,7 +79,35 @@ def assign_regulation_colour(row, log2fc_threshold: float, alpha: float):
         return 'down'
     return 'ns'
 
-def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: float, alpha: float, save_dir: str = None, ax=None):
+REP_COLOUR = '#2CA02C'   # green for "significant in both"
+
+def replicated_proteins(limma_by_ds, comparison, log2fc_threshold, alpha):
+    """
+    limma_by_ds : {dataset: limma dataframe}  (exactly 2 datasets)
+    Returns (replicated protein set, spearman r, aligned limma dict)
+    """
+    (d1, df1), (d2, df2) = list(limma_by_ds.items())
+    s1 = df1[df1['comparison'] == comparison].copy()
+    s2 = df2[df2['comparison'] == comparison].copy()
+
+    shared = s1.merge(s2, on='protein', suffixes=('_1', '_2'))
+    r, _ = spearmanr(shared['logFC_1'], shared['logFC_2'])
+    flipped = r < 0
+    if flipped:
+        print(f'logFC of {d1} and {d2} are negatively correlated (r={r:.2f}); '
+              f'flipping the sign of {d2} so C1/C2 are aligned')
+        df2 = df2.copy()
+        df2.loc[df2['comparison'] == comparison, 'logFC'] *= -1
+        s2 = df2[df2['comparison'] == comparison].copy()
+        r = -r
+
+    s1['reg'] = s1.apply(lambda row: assign_regulation_colour(row, log2fc_threshold, alpha), axis=1)
+    s2['reg'] = s2.apply(lambda row: assign_regulation_colour(row, log2fc_threshold, alpha), axis=1)
+    m = s1[['protein', 'reg']].merge(s2[['protein', 'reg']], on='protein', suffixes=('_1', '_2'))
+    both = m[(m['reg_1'] != 'ns') & (m['reg_1'] == m['reg_2'])]
+    return set(both['protein']), r, {d1: df1, d2: df2}
+
+def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: float, alpha: float, save_dir: str = None, replicated=None, ax=None):
     """
     Create a volcano plot for the given limma results, dataset, disease, and comparison.
     """
@@ -95,7 +132,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     subset = limma_results[limma_results['comparison'] == comparison].copy()
     subset['regulation'] = subset.apply(lambda row: assign_regulation_colour(row, log2fc_threshold, alpha), axis=1)
     subset['color'] = subset['regulation'].map(colour_map)
-
+    subset['replicated'] = subset['protein'].isin(replicated) if replicated is not None else False
     subset['log10_adj_pval'] = -np.log10(subset['adj.P.Val'].clip(lower=1e-300))  # Avoid -inf for log10(0
 
     if ax is None:
@@ -104,22 +141,25 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
         axes = ax
 
     for group, colour in colour_map.items():
-        mask = subset['regulation'] == group
-        group_subset = subset[mask]
-
-        axes.scatter(group_subset['logFC'], group_subset['log10_adj_pval'],
-                     color=colour, label=regulation_map[group], alpha=1, s=20)
+        g = subset[(subset['regulation'] == group) & ~subset['replicated']]
+        axes.scatter(g['logFC'], g['log10_adj_pval'], color=colour, alpha=1, s=20)
+    rep = subset[subset['replicated']]
+    if not rep.empty:
+        axes.scatter(rep['logFC'], rep['log10_adj_pval'], color=REP_COLOUR,
+                    edgecolor='black', linewidth=0.8, s=45, zorder=3)
         
     # label top n significant up and down
     top_n = 5
     for direction in ['up', 'down']:
+        pool = subset[subset['replicated']] if replicated is not None else subset
         if direction == 'up':
-            top_subset = (subset[subset['regulation'] == direction]
+            pool = subset[subset['replicated']] if replicated is not None else subset
+            top_subset = (pool[pool['regulation'] == direction]
                           .sort_values(by='logFC', ascending=False)
                           .head(top_n))
 
         else:
-            top_subset = (subset[subset['regulation'] == direction]
+            top_subset = (pool[pool['regulation'] == direction]
                           .sort_values(by='logFC', ascending=True)
                             .head(top_n))
         if not top_subset.empty:
@@ -166,6 +206,9 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     axes.tick_params(axis='both', labelsize=16)
 
     pathches = [mpatches.Patch(color=colour_map[group], label=regulation_map[group]) for group in colour_map]
+
+    if replicated is not None and not subset[subset['replicated']].empty:
+        pathches.append(mpatches.Patch(color=REP_COLOUR, label='Replicated', edgecolor='black', linewidth=0.8))
 
     axes.legend(handles=pathches, 
                 loc = 'best',
@@ -500,8 +543,20 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     # return proteins from largest connected component in order of degree
     return [protein for protein, degree in sorted_degree if protein in largest_cc]
 
+import json
+LIB_DIR = PROJECT_ROOT / 'data' / 'gene_set_libraries'
 
-def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
+def get_library_cached(name):
+    os.makedirs(LIB_DIR, exist_ok=True)
+    path = LIB_DIR / f'{name}.json'
+    if not path.exists():                                   # needs internet only on the first call
+        lib = gp.get_library(name=name, organism='Human')   # dict: term -> list of genes
+        with open(path, 'w') as f:
+            json.dump(lib, f)
+    with open(path) as f:
+        return json.load(f)
+
+def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, background=None):
     """
     Run Over-Representation Analysis (ORA) on the list of significant proteins.
     """
@@ -513,6 +568,18 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
     # map significant proteins to HGNC symbols for ORA
     significant_proteins = [IBDOME92_TO_HGNC.get(p, p) for p in significant_proteins]
+
+    if background is not None:
+        background = sorted({IBDOME92_TO_HGNC.get(p, p) for p in background})
+        bg_set = set(background)
+        dropped = [p for p in significant_proteins if p not in bg_set]
+        significant_proteins = [p for p in significant_proteins if p in bg_set]
+        if dropped:
+            print(f'ORA: {len(dropped)} proteins not in background and dropped: {dropped}')
+        if len(significant_proteins) < min_proteins:
+            print('Not enough proteins left after restricting to the background')
+            return pd.DataFrame(), pd.DataFrame()
+        print(f'ORA background: {len(background)} measured proteins')
 
     print(f'ORA: {label} with {len(significant_proteins)} significant proteins')
 
@@ -526,17 +593,27 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
     for db_key, db_name in DATABASES.items():
         print(f"Running ORA for {db_name}")
-        time.sleep(10)  # to avoid hitting API rate limits
-        # new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
-        # os.makedirs(new_dir, exist_ok=True)
+        if background is None:
+            time.sleep(10)  # to avoid hitting API rate limits
 
-        enr = gp.enrichr(gene_list=protein_list,
-                        gene_sets=db_key,
-                        organism='human',
-                        verbose=False,
-                        outdir=None)  # do not save to disk, we will save manually below
+            # new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
+            # os.makedirs(new_dir, exist_ok=True)
+
+            enr = gp.enrichr(gene_list=protein_list,
+                            gene_sets=db_key,
+                            organism='human',
+                            verbose=False,
+                            outdir=None)  # do not save to disk, we will save manually below
+
+        else:
+            enr = gp.enrichr(gene_list=protein_list,
+                            gene_sets=get_library_cached(db_key),
+                            verbose=False,
+                            outdir=None,  # do not save to disk, we will save manually below
+                            background=background)
 
         results_df = enr.results.copy()
+        results_df["Gene_set"] = db_key
 
         results_df['Term_clean'] = (
             results_df['Term']
@@ -568,34 +645,32 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None):
 
 
 # panel figures
-def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05):
-    """
-    Create a panel of volcano plots for a given disease and list of datasets
-    """
+def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05, comparison='C1_vs_C2'):
+    assert len(dataset_list) == 2, 'replication panel is built for 2 cohorts'
+    limma = {}
+    for ds in dataset_list:
+        path = (PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / ds / f'{ds}_{disease}'
+                / 'r_results' / 'full_limma.csv')
+        limma[ds] = pd.read_csv(path)
 
-    fig, axes = plt.subplots(1, len(dataset_list), figsize=(10 * len(dataset_list), 8))
+    rep_set, r, limma = replicated_proteins(limma, comparison, log2fc_threshold, alpha)
+    print(f'{len(rep_set)} proteins significant in both cohorts with the same direction; '
+          f'Spearman r of logFC across shared proteins = {r:.2f}')
 
-    for i, dataset in enumerate(dataset_list):
-        result_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}"
-        limma_path = result_dir / "r_results" / "full_limma.csv"
-        print(f"Loading limma results for {dataset} {disease} from {limma_path}")
-        limma_results = pd.read_csv(limma_path)
-        ax = axes[i] if len(dataset_list) > 1 else axes
-
-        volcano_plot(limma_results, dataset=dataset, disease=disease, 
-                     comparison='C1_vs_C2', log2fc_threshold=log2fc_threshold, alpha=alpha, ax=ax)
-        ax.set_title(f"{DATASET_MAP[dataset]}", fontweight='bold', fontsize=22)
-        ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
-    fig.suptitle(f"Cross Cohort Volcano Plots", fontsize=24, fontweight='bold')
+    fig, axes = plt.subplots(1, 2, figsize=(20, 8))
+    for i, (ds, ax) in enumerate(zip(dataset_list, axes)):
+        volcano_plot(limma[ds], dataset=ds, disease=disease, comparison=comparison,
+                     log2fc_threshold=log2fc_threshold, alpha=alpha, replicated=rep_set, ax=ax)
+        ax.set_title(f"{DATASET_MAP[ds]}", fontweight='bold', fontsize=22)
+        ax.set_title(f"{chr(97 + i)})", loc='left', fontweight='bold', fontsize=24)
+    fig.suptitle(f'Cross-cohort volcano plots (fold-change correlation r = {r:.2f})',
+                 fontsize=24, fontweight='bold')
     plt.tight_layout()
-    
-    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
-    os.makedirs(fig_dir, exist_ok=True)
-    fig_path = os.path.join(fig_dir, f"cross_cohort_volcano.png")
-    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
-    plt.close()
 
-    print(f"Volcano panel saved to {fig_path}")
+    fig_dir = os.path.join(PROJECT_ROOT, 'outputs', 'model_results', f'seed_{seed}')
+    os.makedirs(fig_dir, exist_ok=True)
+    plt.savefig(os.path.join(fig_dir, 'cross_cohort_volcano.png'), dpi=300, bbox_inches='tight')
+    plt.close()
 
 def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
     """
@@ -675,6 +750,8 @@ def get_string_network(proteins, label,
 
     print(f'  Mapped: {len(string_ids)}'
             f'/{len(proteins)} proteins')
+
+    print(f'  Unmapped: {len(proteins) - len(string_ids)} proteins -- {set(proteins) - set(mapped_prots)}')
 
     if len(string_ids) < 3:
         print('  Too few proteins mapped')
@@ -826,7 +903,7 @@ def plot_ppi_network(edges_dict,
 
         nx.draw_networkx_edges(
             G, pos, ax=ax,
-            width=weights,
+            width=[1 + 4 * w for w in weights],
             alpha=0.4,
             edge_color="#342B2B")
 
@@ -1308,13 +1385,18 @@ from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
 
 
-def load_hallmark(dataset, seed, direction, disease='CD', cluster='C1'):
+
+def load_hallmark(dataset, seed, direction, disease='CD', cluster='C1', background: bool = False):
     """-log10(FDR) for MSigDB Hallmark terms for one dataset/direction. Empty df if file is missing."""
-    path = (PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / dataset / f'{dataset}_{disease}'
-            / 'ora_results' / f'{cluster}_{direction}' / 'ora_significant_results.csv')
+    ora_results_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / dataset / f'{dataset}_{disease}' / 'ora_results'
+    if background:
+        path = ora_results_dir / f'{cluster}_{direction}_background' / 'ora_significant_results.csv'
+    else:
+        path = ora_results_dir / f'{cluster}_{direction}' / 'ora_significant_results.csv'
     if not os.path.exists(path):
         print(f'ORA results not found for {dataset} {disease} {direction} at {path}')
         return pd.DataFrame(columns=['Term', 'log_fdr'])
+    print(f'Loading ORA results for {dataset} {disease} {direction} from {path}')
     df = pd.read_csv(path)
     df = df[df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
     df['log_fdr'] = -np.log10(df['Adjusted P-value'].clip(lower=1e-300))
@@ -1328,7 +1410,7 @@ COHORT_COLORS = {
 }
 
 
-def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None):
+def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None, background: bool = False):
     """
     One axis, 4 bars per pathway: [ds0 up, ds0 down, ds1 up, ds1 down].
     datasets : list of exactly 2 dataset names
@@ -1341,8 +1423,8 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None):
     # ---- Term, up, down for each dataset ----
     per_ds = {}
     for ds in datasets:
-        up = load_hallmark(ds, seeds[ds], 'up', disease).rename(columns={'log_fdr': 'up'})
-        down = load_hallmark(ds, seeds[ds], 'down', disease).rename(columns={'log_fdr': 'down'})
+        up = load_hallmark(ds, seeds[ds], 'up', disease, background=background).rename(columns={'log_fdr': 'up'})
+        down = load_hallmark(ds, seeds[ds], 'down', disease, background=background).rename(columns={'log_fdr': 'down'})
         per_ds[ds] = pd.merge(up, down, on='Term', how='outer').set_index('Term')
 
     # ---- rows: union of pathways, strongest result in ANY dataset/direction at the top ----
@@ -1391,7 +1473,160 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None):
     plt.tight_layout()
 
     os.makedirs(out_dir, exist_ok=True)
-    fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}.png'
+    if background:
+        fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}_background.png'
+    else:
+        fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}.png'
     plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
     plt.close(fig)
     print(f'Saved: {fname}')
+
+from matplotlib.patches import Ellipse
+from scipy.stats import chi2
+
+def add_cluster_ellipses(ax, xy, labels, colours, conf=0.95, fill_alpha=0.12, lw=2):
+    """Draw a `conf` normal-theory ellipse around each cluster. colours: {label: colour}."""
+    scale = np.sqrt(chi2.ppf(conf, df=2))            # 95% -> ~2.45 SD along each axis
+    for lab in np.unique(labels):
+        pts = xy[labels == lab]
+        if len(pts) < 3:
+            continue
+        mean = pts.mean(axis=0)
+        vals, vecs = np.linalg.eigh(np.cov(pts.T))
+        order = vals.argsort()[::-1]                 # major axis first
+        vals, vecs = vals[order], vecs[:, order]
+        angle = np.degrees(np.arctan2(vecs[1, 0], vecs[0, 0]))
+        width, height = 2 * scale * np.sqrt(vals)
+        ax.add_patch(Ellipse(mean, width, height, angle=angle,
+                             facecolor=colours[lab], edgecolor=colours[lab],
+                             alpha=fill_alpha, zorder=1))
+        ax.add_patch(Ellipse(mean, width, height, angle=angle,
+                             facecolor='none', edgecolor=colours[lab], lw=lw, zorder=4))
+
+def consensus_panel(datasets, seed, disease='CD', reducer='UMAP', out_dir=None, ellipse_conf=0.95):
+    """
+    Panel of consensus plots: for each dataset, take the model with the highest ARI to the consensus
+    and plot the consensus labels on its 2D projection, with a confidence ellipse per cluster.
+    """
+    if len(datasets) != 2:
+        raise NotImplementedError("Function only works for 2 datasets")
+    if reducer not in ('UMAP', 'PCA'):
+        raise ValueError(f"Unknown reducer: {reducer}")
+
+    loaded = []                                           # list of (dataset, model_name, z, labels)
+    for ds in datasets:
+        result_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / ds / f'{ds}_{disease}'
+        info_path = result_dir / 'consensus_info.csv'
+        labels_path = result_dir / 'model_labels.csv'
+        if not info_path.exists() or not labels_path.exists():
+            raise FileNotFoundError(f'Missing consensus_info.csv or model_labels.csv for {ds} {disease} in {result_dir}')
+
+        info = pd.read_csv(info_path)
+        best = info.loc[info['ari_to_consensus'].idxmax()]
+        model_name = best['model_name'].split('_')[0]
+        latent_path = result_dir / 'latent_spaces' / f'{model_name}_z.npy'
+        if not latent_path.exists():
+            raise FileNotFoundError(f'Latent space not found: {latent_path}')
+
+        z = np.load(latent_path)
+        lab = pd.read_csv(labels_path)['consensus_labels'].to_numpy() + 1     # 1-based for plotting
+        loaded.append((ds, model_name, z, lab))
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 6))
+    for ax, (ds, model_name, z, lab) in zip(axes, loaded):
+        if reducer == 'UMAP':
+            red = UMAP(n_components=2, random_state=seed, n_jobs=1)
+            xy = red.fit_transform(z)
+            xlabel, ylabel = 'UMAP 1', 'UMAP 2'
+        else:
+            red = PCA(n_components=2, random_state=seed)
+            xy = red.fit_transform(z)
+            evr = red.explained_variance_ratio_
+            xlabel, ylabel = f'PC1 ({evr[0]:.1%})', f'PC2 ({evr[1]:.1%})'
+
+        uniq = np.unique(lab[lab >= 1])
+        colours = dict(zip(uniq, sns.color_palette('Set2', len(uniq))))
+
+        sns.scatterplot(x=xy[:, 0], y=xy[:, 1], hue=lab, palette=colours, ax=ax)
+        add_cluster_ellipses(ax, xy, lab, colours, conf=ellipse_conf) 
+        ax.set_aspect('equal', adjustable='datalim')
+
+        ax.set_title(f'{DATASET_MAP.get(ds, ds)} ({model_name.upper()})', fontsize=18)
+        ax.set_xlabel(xlabel, fontsize=14)
+        ax.set_ylabel(ylabel, fontsize=14)
+        ax.legend(title='Cluster', loc='best', fontsize=14, title_fontsize=16)
+
+    fig.suptitle(f'{disease} Consensus', fontsize=20, fontweight='bold')
+    plt.tight_layout()
+
+    out_dir = out_dir or (PROJECT_ROOT / 'outputs' / 'cross_cohort_figures')
+    os.makedirs(out_dir, exist_ok=True)
+    fname = f'{out_dir}/consensus_panel_{"_".join(datasets)}_{disease}_{reducer}.png'
+    plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+    plt.close(fig)
+    print(f'Saved: {fname}')
+
+from scipy.stats import spearmanr
+import matplotlib.patches as mpatches
+
+SCATTER_COLOURS = {
+    'both_same': '#2CA02C',   # significant in both, same direction
+    'both_opp':  '#FF7F0E',   # significant in both, opposite direction
+    'only_1':    '#9467BD',   # significant in first cohort only
+    'only_2':    '#17BECF',   # significant in second cohort only
+    'neither':   '#BBBBBB',
+}
+
+def concordance_scatter(limma_by_ds, ds1, ds2, comparison='C1_vs_C2',
+                        log2fc_threshold=0.5, alpha=0.05, ax=None):
+    a = limma_by_ds[ds1].query('comparison == @comparison').copy()
+    b = limma_by_ds[ds2].query('comparison == @comparison').copy()
+    for d in (a, b):
+        d['sig'] = d.apply(lambda r: assign_regulation_colour(r, log2fc_threshold, alpha), axis=1) != 'ns'
+    m = a[['protein', 'logFC', 'sig']].merge(b[['protein', 'logFC', 'sig']],
+                                              on='protein', suffixes=('_1', '_2'))
+
+    same_sign = np.sign(m['logFC_1']) == np.sign(m['logFC_2'])
+    m['cat'] = 'neither'
+    m.loc[m['sig_1'] & ~m['sig_2'], 'cat'] = 'only_1'
+    m.loc[~m['sig_1'] & m['sig_2'], 'cat'] = 'only_2'
+    m.loc[m['sig_1'] & m['sig_2'] & same_sign, 'cat'] = 'both_same'
+    m.loc[m['sig_1'] & m['sig_2'] & ~same_sign, 'cat'] = 'both_opp'
+
+    r, _ = spearmanr(m['logFC_1'], m['logFC_2'])
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 8))
+    for cat, colour in SCATTER_COLOURS.items():
+        s = m[m['cat'] == cat]
+        big = cat in ('both_same', 'both_opp')
+        ax.scatter(s['logFC_1'], s['logFC_2'], color=colour, s=60 if big else 25,
+                   edgecolor='black' if big else 'none', linewidth=0.8, zorder=3 if big else 2)
+
+    ax.axhline(0, color='black', lw=1); ax.axvline(0, color='black', lw=1)
+    lim = [min(m['logFC_1'].min(), m['logFC_2'].min()), max(m['logFC_1'].max(), m['logFC_2'].max())]
+    ax.plot(lim, lim, color='black', lw=1, linestyle='--', zorder=1)       # y = x
+
+    # label proteins significant in both cohorts
+    both = m[m['cat'].isin(['both_same', 'both_opp'])]
+    texts = [ax.text(row['logFC_1'], row['logFC_2'], row['protein'], fontsize=14, fontweight='bold')
+             for _, row in both.iterrows()]
+    adjust_text(texts, ax=ax, arrowprops=dict(arrowstyle='-', color='black', lw=0.8))
+
+    n_same, n_opp = (m['cat'] == 'both_same').sum(), (m['cat'] == 'both_opp').sum()
+    ax.text(0.03, 0.97, f'Spearman r = {r:.2f}  (n = {len(m)} proteins)\n'
+                        f'Significant in both: {n_same} concordant, {n_opp} discordant',
+            transform=ax.transAxes, va='top', fontsize=14,
+            bbox=dict(boxstyle='round', facecolor='white', edgecolor='#999', alpha=0.9))
+
+    ax.set_xlabel(f'{DATASET_MAP[ds1]} log2 fold change (C1 vs C2)', fontsize=18)
+    ax.set_ylabel(f'{DATASET_MAP[ds2]} log2 fold change (C1 vs C2)', fontsize=18)
+    ax.tick_params(labelsize=14)
+    ax.legend(handles=[
+        mpatches.Patch(color=SCATTER_COLOURS['both_same'], label='Both, same direction'),
+        mpatches.Patch(color=SCATTER_COLOURS['both_opp'],  label='Both, opposite direction'),
+        mpatches.Patch(color=SCATTER_COLOURS['only_1'],    label=f'{DATASET_MAP[ds1]} only'),
+        mpatches.Patch(color=SCATTER_COLOURS['only_2'],    label=f'{DATASET_MAP[ds2]} only'),
+        mpatches.Patch(color=SCATTER_COLOURS['neither'],   label='Neither'),
+    ], loc='lower right', fontsize=12, frameon=True)
+    return r
