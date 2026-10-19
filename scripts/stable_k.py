@@ -13,7 +13,12 @@ for seed in SEED_10:
 
         result_dir = PROJECT_ROOT / "outputs" / "model_results" /\
                     f"seed_{seed}" / dataset / f"{dataset}_{DISEASE}"
-        consensus_info = pd.read_csv(result_dir / "consensus_info.csv")
+        
+        consensus_info_path = result_dir / "consensus_info.csv"
+        if not consensus_info_path.exists():
+            print(f"Consensus info file not found for seed: {seed}, dataset: {dataset}, disease: {DISEASE}. Skipping.")
+            continue
+        consensus_info = pd.read_csv(consensus_info_path)
         included_models = consensus_info[consensus_info["included"] == True]["model_name"].values
 
         print(f"Computing stability for {len(included_models)} models: {included_models}")

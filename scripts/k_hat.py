@@ -28,7 +28,8 @@ from sklearn.metrics import silhouette_score
 from hdbscan import HDBSCAN
 from hdbscan.validity import validity_index
 
-from ibd.config import PROJECT_ROOT
+from ibd.config import PROJECT_ROOT, SEED_10
+import pandas as pd
 
 
 # =====================================================================================================
@@ -196,29 +197,41 @@ def print_results(res):
 
 
 
-seed = 42
+B = 200 # n. subsamples per dataset (k-means/Ward)
+R = 50 # n. null datasets (k-means/Ward)
 
-B = 100 # n. subsamples per dataset (k-means/Ward)
-R = 20 # n. null datasets (k-means/Ward)
+hdb_B = B # n. subsamples for HDBSCAN (it is slow)
+hdb_R = R
 
-hdb_B = 50 # n. subsamples for HDBSCAN (it is slow)
-hdb_R = 10
+n_jobs = 4
 
-n_jobs = 1
-
-
+DISEASE = "CD"
 
 if __name__ == "__main__":
-    for dataset in ['joint', 'ibdome', 'ukb']:
-        for disease in ['CD', 'UC']:
-            outputs_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}"
-            latent_dir = os.path.join(outputs_dir, "latent_spaces")
+    for seed in [1, 20]: # SEED_10
+        for dataset in ['ibdome', 'ukb']:
+            for disease in ['CD']:
+                print(f"Running k_hat for seed: {seed}, dataset: {dataset}, disease: {disease}")
+                outputs_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}"
+                latent_dir = os.path.join(outputs_dir, "latent_spaces")
 
-            vgae_z_path = os.path.join(latent_dir, f"vgae_z.npy")
+                consensus_info_path = os.path.join(outputs_dir, "consensus_info.csv")
 
-            print(f"Running k_hat for {dataset} {disease} ({seed}) with VGAE latent space from {vgae_z_path}")
+                if not os.path.exists(consensus_info_path):
+                    print(f"Consensus info file not found for seed: {seed}, dataset: {dataset}, disease: {disease}. Skipping.")
+                    continue
+                consensus_info = pd.read_csv(consensus_info_path)
+                included_models = consensus_info[consensus_info["included"] == True]["model_name"].values
+                print(f"Computing stability for {len(included_models)} models: {included_models}")
+                for model_name in included_models:
+                    nn_name = model_name.split("_")[0]
+                    cluster_algorithm = model_name.split("_")[1]
 
-            res = run_all(np.load(vgae_z_path), seed=seed, B=B, R=R, n_jobs=n_jobs, hdb_B=hdb_B, hdb_R=hdb_R)
-            print_results(res)
+                    z_path = os.path.join(latent_dir, f"{nn_name}_z.npy")
 
-            print(f"\n\n\n")
+                    print(f"{nn_name} z")
+
+                    res = run_all(np.load(z_path), seed=seed, B=B, R=R, n_jobs=n_jobs, hdb_B=hdb_B, hdb_R=hdb_R)
+                    print_results(res)
+
+                    print(f"\n\n\n")
