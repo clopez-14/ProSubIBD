@@ -5,7 +5,10 @@ from ibd.biological_analysis import (volcano_plot, get_significant_proteins,
                                      volcano_panel, gsea_dot_panel,
                                      get_string_network, network_metrics, plot_ppi_network,
                                      make_hallmark_plot, make_hallmark_panel, make_hallmark_panel_v2,
-                                     make_heatmap)
+                                     make_heatmap, 
+                                     DATASET_MAP, volcano_panel,
+                                     cross_cohort_hallmark, assign_regulation_colour,
+                                     consensus_panel, concordance_scatter)
 # visualisation function to show all 5 (kmeans + hdbscan for VGAE and ARVGA, DAEGC only has kmeans)
 from ibd.cluster_vis import visualise_model_labels, visualise_consensus_labels
 from ibd.plotting import set_style, label_venn_regions
@@ -30,8 +33,7 @@ set_style()
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run biological analysis on consensus clustering results")
-    parser.add_argument('--seed', type=int, default=42, help='Seed for analysis')
-    parser.add_argument('--dataset', type=str, default='ibdome', choices=['ukb', 'ibdome'], help='Dataset to analyze')
+    parser.add_argument('--seed', type=int, default=1, help='Seed for analysis')
     return parser.parse_args()
 
 print(f"Project root: {PROJECT_ROOT}")
@@ -43,6 +45,13 @@ MODEL_NAME_MAP = {
     'vgae': 'VGAE',
     'arvga': 'ARVGA',
 }
+
+DATASETS = ['ibdome', 'ukb']
+
+DISEASE = 'CD'
+
+LOG2FC_THRESHOLD = 0.5
+ADJ_ALPHA = 0.05
 
 
 def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
@@ -86,12 +95,12 @@ def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
         # UMAP projection
         z_umap = UMAP(n_components=2, random_state=seed, n_jobs=1).fit_transform(latent_space)
         sns.scatterplot(x=z_umap[:, 0], y=z_umap[:, 1], hue=labels.flatten(), palette="Set2", ax=ax)
-        ax.set_title(f"{z.upper()}", fontsize=14, fontweight='bold')
-        ax.set_xlabel("UMAP 1")
-        ax.set_ylabel("UMAP 2")
-        ax.legend(title=legend_title, loc='best', fontsize=10, title_fontsize=12)
+        ax.set_title(f"{z.upper()}", fontsize=18, fontweight='bold')
+        ax.set_xlabel("UMAP 1", fontsize=14)
+        ax.set_ylabel("UMAP 2", fontsize=14)
+        ax.legend(title=legend_title, loc='best', fontsize=14, title_fontsize=16)
 
-    fig.suptitle(f"{title}", fontsize=16, fontweight='bold')
+    fig.suptitle(f"{title}", fontsize=20, fontweight='bold')
     plt.tight_layout()
     plt.savefig(os.path.join(save_dir, f"{figure_name}.png"), dpi=300, bbox_inches='tight')
     plt.close()
@@ -100,21 +109,7 @@ def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
 def main():
 
     args = parse_args()
-
     seed = args.seed
-    dataset = args.dataset
-    diseases = ['CD']  # cd only
-
-    print(f"Biological analysis for {dataset} with seed {seed}")
-
-    dataset_map = {
-        'ibdome': 'IBDome',
-        'ukb': 'UK Biobank',
-        'joint': 'Joint (IBDome + UK Biobank)'
-    }
-
-    log2fc_threshold = 0.5
-    alpha = 0.05
 
     sig_proteins = {}
 
@@ -123,26 +118,27 @@ def main():
         {'min_pathway_size': 5, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'}
     ]
 
-    for disease in diseases:
+    for dataset in DATASETS:
+        print(f"Biological analysis for {dataset} with seed {seed}")
         # perform limma
         if dataset == 'ukb':
             r_script = os.path.join(PROJECT_ROOT, "scripts", "ukb_dea.R")
-            subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
+            subprocess.run(["Rscript", r_script, dataset, DISEASE, str(seed)], check=True)
         elif dataset == 'ibdome':
             r_script = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
-            subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
+            subprocess.run(["Rscript", r_script, dataset, DISEASE, str(seed)], check=True)
         elif dataset == 'joint':
             r_script = os.path.join(PROJECT_ROOT, "scripts", "joint_dea.R")
-            subprocess.run(["Rscript", r_script, dataset, disease, str(seed)], check=True)
+            subprocess.run(["Rscript", r_script, dataset, DISEASE, str(seed)], check=True)
 
-        print(f"Completed DEA for {dataset} | {disease} with seed {seed}")
+        print(f"Completed DEA for {dataset} | {DISEASE} with seed {seed}")
 
-        print(f"{dataset_map[dataset]} - {disease} Model Results")
+        print(f"{DATASET_MAP[dataset]} - {DISEASE} Model Results")
 
         results_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}"
-        results_path = os.path.join(results_dir, f"{dataset}_{disease}")
+        results_path = os.path.join(results_dir, f"{dataset}_{DISEASE}")
 
-        print(f"Loading {dataset} | {disease} model results from {results_path}")
+        print(f"Loading {dataset} | {DISEASE} model results from {results_path}")
         labels_csv = os.path.join(results_path, "model_labels.csv")
 
         # load labels
@@ -156,15 +152,15 @@ def main():
         figure_dir = os.path.join(results_path, "figures")
         os.makedirs(figure_dir, exist_ok=True)
         model_visualisation(latent_dir, consensus_labels, 
-                            f"{dataset_map[dataset]} - {disease} Consensus Clustering", 
-                            seed, save_dir=figure_dir, figure_name=f"{dataset}_{disease}_consensus_clustering")
+                            f"{DATASET_MAP[dataset]} - {DISEASE} Consensus Clustering", 
+                            seed, save_dir=figure_dir, figure_name=f"{dataset}_{DISEASE}_consensus_clustering")
 
         # exit(0)  # Exit after plotting UMAPs for testing purposes
 
 
         # for ibdome print batch labels 
         if dataset == 'ibdome':
-            data_dir = os.path.join(PROJECT_ROOT, "data", dataset, "preprocessed", f"{disease.lower()}")
+            data_dir = os.path.join(PROJECT_ROOT, "data", dataset, "preprocessed", f"{DISEASE.lower()}")
             metadata_path = os.path.join(data_dir, "metadata.csv")
             metadata = pd.read_csv(metadata_path)
             metadata = metadata[['subject_id', 'dataset']]
@@ -183,8 +179,8 @@ def main():
             batch_labels_mapped = [batch_mapping.get(label, label) for label in batch_labels]
 
             model_visualisation(latent_dir, np.array(batch_labels_mapped),
-                                f"{dataset_map[dataset]} - {disease} Batch Labels",
-                                seed, save_dir=figure_dir, figure_name=f"{dataset}_{disease}_batch_labels")
+                                f"{DATASET_MAP[dataset]} - {DISEASE} Batch Labels",
+                                seed, save_dir=figure_dir, figure_name=f"{dataset}_{DISEASE}_batch_labels")
 
         # limma results
         limma_path = os.path.join(results_path, "r_results/full_limma.csv")
@@ -194,22 +190,22 @@ def main():
 
         # volcano plots
         for comparison in comparisons:
-            volcano_plot(limma_results, dataset=dataset, disease=disease,
-                        comparison=comparison, log2fc_threshold=log2fc_threshold, alpha=alpha,
+            volcano_plot(limma_results, dataset=dataset, disease=DISEASE,
+                        comparison=comparison, log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA,
                         save_dir=figure_dir)
             plt.close()
 
         # ora
         c1_up = get_significant_proteins(limma_results, 
                                         comparison='C1_vs_C2',
-                                        direction='up', log2fc_threshold=log2fc_threshold, alpha=alpha)
+                                        direction='up', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)
 
         c1_down = get_significant_proteins(limma_results, 
                                         comparison='C1_vs_C2',
-                                        direction='down', log2fc_threshold=log2fc_threshold, alpha=alpha)
+                                        direction='down', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)
 
 
-        print(f"Significant proteins for {dataset_map[dataset]} - {disease} (C1 vs C2):")
+        print(f"Significant proteins for {DATASET_MAP[dataset]} - {DISEASE} (C1 vs C2):")
         if len(c1_up) > 0:
             print(f"Upregulated: {len(c1_up)} proteins")
             print(c1_up.sort_values(by='adj.P.Val')[['protein', 'logFC', 'adj.P.Val']].head(10))
@@ -228,28 +224,43 @@ def main():
         c1_proteins = c1_up['protein'].tolist()
         c2_proteins = c1_down['protein'].tolist()
 
-        key = f"{disease}_up"
+        key = f"{DISEASE}_up"
         sig_proteins[key] = c1_proteins
 
-        key = f"{disease}_down"
+        key = f"{DISEASE}_down"
         sig_proteins[key] = c2_proteins
 
         out_dir = os.path.join(results_path, "ora_results")
         os.makedirs(out_dir, exist_ok=True)
 
         # ora
-        ora_c1 = run_ora(c1_proteins, f'{disease}_C1_up', out_dir=out_dir)
-        ora_c2 = run_ora(c2_proteins, f'{disease}_C2_down', out_dir=out_dir)
+        c1_dir = os.path.join(out_dir, f"C1_up")
+        c2_dir = os.path.join(out_dir, f"C1_down")
+        os.makedirs(c1_dir, exist_ok=True)
+        os.makedirs(c2_dir, exist_ok=True)
 
-        make_hallmark_plot(dataset=dataset, disease=disease, seed=seed)
-        make_hallmark_panel(dataset=dataset, seed=seed) if len(diseases) > 1 else None
-        make_hallmark_panel_v2(dataset=dataset, seed=seed) if len(diseases) > 1 else None
+        ora_c1 = run_ora(c1_proteins, f'C1_up', out_dir=c1_dir)
+        ora_c2 = run_ora(c2_proteins, f'C1_down', out_dir=c2_dir)
+
+        # ora with background
+        background_proteins = limma_results['protein'].tolist()
+        c1_dir_bg = os.path.join(out_dir, f"C1_up_background")
+        c2_dir_bg = os.path.join(out_dir, f"C1_down_background")
+        os.makedirs(c1_dir_bg, exist_ok=True)
+        os.makedirs(c2_dir_bg, exist_ok=True)
+
+        ora_c1_bg = run_ora(c1_proteins, f'C1_up_background', out_dir=c1_dir_bg, background=background_proteins)
+        ora_c2_bg = run_ora(c2_proteins, f'C1_down_background', out_dir=c2_dir_bg, background=background_proteins)
+
+        make_hallmark_plot(dataset=dataset, disease=DISEASE, seed=seed)
+        # make_hallmark_panel(dataset=dataset, seed=seed) if len(DISEASEs) > 1 else None
+        # make_hallmark_panel_v2(dataset=dataset, seed=seed) if len(DISEASEs) > 1 else None
         
         # gsea
-        settings = gsea_settings[['CD', 'UC'].index(disease)]
+        settings = gsea_settings[['CD', 'UC'].index(DISEASE)]
         for comparison in comparisons:
             gsea_results = run_gsea(dataset=dataset,
-                                    disease=disease,
+                                    disease=DISEASE,
                                     seed=seed,
                                     comparison=comparison,
                                     min_pathway_size=settings['min_pathway_size'],
@@ -261,9 +272,9 @@ def main():
                         threshold=settings['threshold'],
                         statistic=settings['statistic'],
                         top_n=10,
-                        title=f"{dataset_map[dataset]} - {disease} GSEA Dot Plot",
+                        title=f"{DATASET_MAP[dataset]} - {DISEASE} GSEA Dot Plot",
                         dataset=dataset,
-                        disease=disease,
+                        disease=DISEASE,
                         save_dir = figure_dir)
             plt.close()
 
@@ -273,118 +284,146 @@ def main():
             #                 threshold=settings['threshold'],
             #                 statistic=settings['statistic'],
             #                 top_n=5,
-            #                 title=f"Hub Proteins for C1 pathways in IBDome {disease}",
+            #                 title=f"Hub Proteins for C1 pathways in IBDome {DISEASE}",
             #                 dataset=dataset,
-            #                     disease=disease,
+            #                     DISEASE=DISEASE,
             #                     seed=seed,
             #                     save_dir=fig_dir)
             # plt.close()
 
         # ppi network using STRING database
-        ppi_dir = os.path.join(results_path, "ppi_networks")
-        os.makedirs(ppi_dir, exist_ok=True)
+        scores = [400, 700, 900]
+        for score in scores:
+            ppi_dir = os.path.join(results_path, "ppi_networks", f"score_{score}")
+            os.makedirs(ppi_dir, exist_ok=True)
 
-        # c1 markers
-        edges_c1, prots_c1 = get_string_network(
-            c1_proteins,
-            f'{disease}_C1_all_sig',
-            score_threshold=400,
-            out_dir=ppi_dir
-        )
+            edges_c1, prots_c1 = get_string_network(
+                c1_proteins,
+                f'{DISEASE}_C1_significant',
+                score_threshold=score,
+                out_dir=ppi_dir
+            )
 
-        # if c2_proteins:
-        #     edges_c2, prots_c2 = get_string_network(
-        #         c2_proteins,
-        #         f'{disease}_C2_all_sig',
-        #         score_threshold=400,
-        #         out_dir=ppi_dir
-        #     )
-        
-        contrast = 'C1_all_sig'
-        contrast_path = os.path.join(ppi_dir, f"{disease}_{contrast}.csv")
+            constrasts = [f'{DISEASE}_C1_significant']
 
-        if os.path.exists(contrast_path):
-            edges = pd.read_csv(contrast_path)
-            network_metrics(edges, f'{disease}_{contrast}')
+            if c2_proteins:
+                edges_c2, prots_c2 = get_string_network(
+                    c2_proteins,
+                    f'{DISEASE}_C2_significant',
+                    score_threshold=score,
+                    out_dir=ppi_dir
+                )
+                constrasts.append(f'{DISEASE}_C2_significant')
 
-            edges_dict = {}
-            edges_dict[f"{disease.upper()}_{contrast}"] = edges
+            for contrast in constrasts:
+                contrast_path = os.path.join(ppi_dir, f"{contrast}.csv")
+                if os.path.exists(contrast_path):
+                    edges = pd.read_csv(contrast_path)
+                    network_metrics(edges, f'{contrast}')
 
-            if edges_dict:
-                fname = os.path.join(ppi_dir, f"{disease}_{contrast}.png")
-                plot_ppi_network(edges_dict, 
-                                title=f"{disease.upper()} PPI Network - STRING DB (Score > 400)",
-                                fname=fname)
+                    edges_dict = {}
+                    edges_dict[f"{contrast}"] = edges
 
-                edges = edges_dict[f"{disease.upper()}_{contrast}"]
-                G = nx.Graph()
-                for _, row in edges.iterrows():
-                    G.add_edge(row['preferredName_A'], row['preferredName_B'], weight=row['score'])
+                    if edges_dict:
+                        fname = os.path.join(ppi_dir, f"{contrast}.png")
+                        plot_ppi_network(edges_dict, 
+                                        title=f"{DATASET_MAP[dataset]} {DISEASE.upper()} PPI Network - STRING DB (Score > {score})",
+                                        label_name = contrast.split('_')[1:].join(' '),
+                                        fname=fname)
 
-                degree_dict = dict(G.degree())
-                neighbours = {
-                    n: list(G.neighbors(n)) for n in G.nodes()
-                }
+                        edges = edges_dict[f"{contrast}"]
+                        G = nx.Graph()
+                        for _, row in edges.iterrows():
+                            G.add_edge(row['preferredName_A'], row['preferredName_B'], weight=row['score'])
 
-                table = pd.DataFrame({
-                    'protein': list(degree_dict.keys()),
-                    'degree': list(degree_dict.values()),
-                    'neighbours': [', '.join(neighbours[n]) for n in neighbours.keys()]
-                }).sort_values(by='degree', ascending=False)
+                        degree_dict = dict(G.degree())
+                        neighbours = {
+                            n: list(G.neighbors(n)) for n in G.nodes()
+                        }
 
-                table_path = os.path.join(ppi_dir, f"{disease}_{contrast}_degree_table.csv")
-                table.to_csv(table_path, index=False)
+                        table = pd.DataFrame({
+                            'protein': list(degree_dict.keys()),
+                            'degree': list(degree_dict.values()),
+                            'neighbours': [', '.join(neighbours[n]) for n in neighbours.keys()]
+                        }).sort_values(by='degree', ascending=False)
 
-                print(f"Degree table saved to {table_path}")
-        else:
-            print(f"No network file found for {disease} {contrast}")
+                        table_path = os.path.join(ppi_dir, f"{contrast}_degree_table.csv")
+                        table.to_csv(table_path, index=False)
 
-
-
-        make_heatmap(dataset=dataset, disease=disease, seed=seed)
-
-    if diseases == ['CD', 'UC']:
-        """
-        Cross-disease Analysis - CD vs UC
-        """
-        print(f"Cross-disease analysis for {dataset} with seed {seed}")
-        # cross disease comparison of significant proteins
-        overlap_up = set(sig_proteins['CD_up']).intersection(set(sig_proteins['UC_up']))
-        overlap_down = set(sig_proteins['CD_down']).intersection(set(sig_proteins['UC_down']))
-        print(f"Overlap of upregulated proteins between CD and UC: {len(overlap_up)}")
-        if len(overlap_up) > 0:
-            print(f"Overlapping upregulated proteins: {overlap_up}")
-
-        print(f"Overlap of downregulated proteins between CD and UC: {len(overlap_down)}")
-        if len(overlap_down) > 0:
-            print(f"Overlapping downregulated proteins: {overlap_down}")
-
-        cd_only = set(sig_proteins['CD_up']).difference(set(sig_proteins['UC_up']))
-        uc_only = set(sig_proteins['UC_up']).difference(set(sig_proteins['CD_up']))
-
-        if len(cd_only) > 0:
-            print(f"Proteins upregulated only in CD: {len(cd_only)}")
-            print(cd_only)
-        if len(uc_only) > 0:
-            print(f"Proteins upregulated only in UC: {len(uc_only)}")
-            print(uc_only)
-
-        plt.figure(figsize=(8, 6))
-        v = venn2([set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], set_labels=('CD Upregulated', 'UC Upregulated'))
-        label_venn_regions(v, [set(sig_proteins['CD_up']), set(sig_proteins['UC_up'])], ['10', '01', '11'], font_size=8)
-        plt.title('Overlap of Upregulated Proteins between CD and UC', fontsize=16, fontweight='bold')
-        plt.tight_layout()
-        fig_path = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"overlap_upregulated_proteins_venn.png")
-        plt.savefig(fig_path, dpi=300, bbox_inches='tight')
-        plt.close()
+                        print(f"Degree table saved to {table_path}")
+                else:
+                    print(f"No network file found for {DISEASE} {contrast}")
 
 
-        # panel figures
-        volcano_panel(dataset, ['CD', 'UC'], seed, log2fc_threshold=0.5, alpha=0.05)
+        make_heatmap(dataset=dataset, disease=DISEASE, seed=seed)
 
-        gsea_dot_panel(dataset, ['CD', 'UC'], seed, gsea_settings, top_n=10)
+        print(f"Analysis completed for {dataset} | {DISEASE} | {seed}")
 
-    print(F"Biological analysis completed for {dataset} | {seed}")
+    # Cross-cohort hallmark analysis
+    seed_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
+
+    consensus_panel(datasets=['ibdome', 'ukb'], disease=DISEASE, seed=seed,
+    reducer="UMAP", out_dir=seed_dir)
+    consensus_panel(datasets=['ibdome', 'ukb'], disease=DISEASE, seed=seed,
+    reducer="PCA", out_dir=seed_dir)
+
+    volcano_panel(dataset_list=['ibdome', 'ukb'], disease=DISEASE, seed=seed,
+                  log2fc_threshold=0, alpha=ADJ_ALPHA)
+    
+    ibdome_limma = pd.read_csv(os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", "ibdome", f"ibdome_{DISEASE}", "r_results", "full_limma.csv"))
+    ukb_limma = pd.read_csv(os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", "ukb", f"ukb_{DISEASE}", "r_results", "full_limma.csv")) 
+
+    limma_dict = {
+        'ibdome': ibdome_limma,
+        'ukb': ukb_limma
+    }
+
+    def orientation_check(df1, df2, comparison, log2fc_threshold, alpha):
+        s1 = df1[df1['comparison'] == comparison].copy()
+        s2 = df2[df2['comparison'] == comparison].copy()
+        for name, flip in (('as is', 1), ('UKB flipped', -1)):
+            t = s2.copy(); t['logFC'] *= flip
+            s1['reg'] = s1.apply(lambda r: assign_regulation_colour(r, log2fc_threshold, alpha), axis=1)
+            t['reg'] = t.apply(lambda r: assign_regulation_colour(r, log2fc_threshold, alpha), axis=1)
+            m = s1[['protein', 'reg']].merge(t[['protein', 'reg']], on='protein', suffixes=('_1', '_2'))
+            m = m[(m['reg_1'] != 'ns') & (m['reg_2'] != 'ns')]
+            print(f'{name}: concordant={(m.reg_1 == m.reg_2).sum()}  discordant={(m.reg_1 != m.reg_2).sum()}')
+
+    orientation_check(ibdome_limma, ukb_limma, comparison='C1_vs_C2', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)
+
+
+    from scipy.stats import binomtest
+    def replication_by_sign(df1, df2, d1, d2, comparison, alpha=0.05):
+        a = df1[df1['comparison'] == comparison].set_index('protein')
+        b = df2[df2['comparison'] == comparison].set_index('protein')
+        j = a.join(b, lsuffix='_1', rsuffix='_2', how='inner')
+        for disc, rep, s_disc, s_rep in ((d1, d2, '_1', '_2'), (d2, d1, '_2', '_1')):
+            hits = j[j[f'adj.P.Val{s_disc}'] < alpha]
+            same = int((np.sign(hits[f'logFC{s_disc}']) == np.sign(hits[f'logFC{s_rep}'])).sum())
+            n = len(hits)
+            p = binomtest(same, n, 0.5).pvalue if n else np.nan
+            print(f'significant in {disc} -> direction in {rep}: same sign {same}/{n} (flipped would be {n - same}/{n}), binomial p={p:.3g}')
+            print(hits[[f'logFC{s_disc}', f'logFC{s_rep}', f'adj.P.Val{s_disc}', f'adj.P.Val{s_rep}']].round(3).to_string())
+
+    replication_by_sign(ibdome_limma, ukb_limma, d1='ibdome', d2='ukb', comparison='C1_vs_C2', alpha=ADJ_ALPHA)
+
+    fig, ax = plt.subplots(figsize=(8, 8))
+    concordance_scatter(limma_dict, 'ibdome', 'ukb', log2fc_threshold=0, ax=ax)
+    plt.tight_layout()
+    plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter.png'), dpi=300, bbox_inches='tight')
+    plt.close()
+
+    fig, ax = plt.subplots(figsize=(8, 8))
+    concordance_scatter(limma_dict, 'ibdome', 'ukb', log2fc_threshold=LOG2FC_THRESHOLD, ax=ax)
+    plt.tight_layout()
+    plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter_thresholded.png'), dpi=300, bbox_inches='tight')
+    plt.close()
+
+    cross_cohort_hallmark(limma_dict, disease=DISEASE, seeds=seed, out_dir=seed_dir)
+    # ora with background
+    cross_cohort_hallmark(limma_dict, disease=DISEASE, seeds=seed, background=True, out_dir=seed_dir)
+
+    print(f"Cross-cohort Analysis completed for {DISEASE} | {seed}")
 
 
 if __name__ == "__main__":
