@@ -1,23 +1,29 @@
 from ibd.config import set_seed, PROJECT_ROOT, IBDOME92_TO_HGNC
 
 import gseapy as gp
+
 import pandas as pd
 import numpy as np
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import matplotlib.patches as mpatches
-import seaborn as sns
+from matplotlib.patches import Ellipse
 
+import seaborn as sns
+import networkx as nx
 
 from adjustText import adjust_text
 import os
-import networkx as nx
+import json
 import time
 import requests
 
 
 from scipy.stats import spearmanr
+from scipy.stats import chi2
+
 from umap import UMAP
 from sklearn.decomposition import PCA
 
@@ -543,7 +549,6 @@ def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, titl
     # return proteins from largest connected component in order of degree
     return [protein for protein, degree in sorted_degree if protein in largest_cc]
 
-import json
 LIB_DIR = PROJECT_ROOT / 'data' / 'gene_set_libraries'
 
 def get_library_cached(name):
@@ -917,6 +922,7 @@ def plot_ppi_network(edges_dict,
         labels = {n: f'{n}\n({degrees[n]})' for n in hub_nodes}
         nx.draw_networkx_labels(
             G, pos, labels, ax=ax,
+            font_size=16,
             font_weight='bold',
             font_color='black')
 
@@ -928,6 +934,7 @@ def plot_ppi_network(edges_dict,
 
         nx.draw_networkx_labels(
             G, pos, non_hub_nodes, ax=ax,
+            font_size=14,
             font_weight='normal',
             font_color='black')
 
@@ -937,11 +944,12 @@ def plot_ppi_network(edges_dict,
             f'{label_name}\n'
             f'{G.number_of_nodes()} nodes | '
             f'{G.number_of_edges()} edges',
+            fontsize=16,
             fontweight='700',
             loc='left')
 
     plt.suptitle(title,
-                    fontsize=14,
+                    fontsize=18,
                     fontweight='900')
     plt.tight_layout()
     plt.savefig(fname, dpi=200,
@@ -1377,12 +1385,8 @@ def make_heatmap(dataset, disease, seed):
     plt.close()
     print(f'Saved: heatmap_{disease}.png')
 
-import os
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
-from matplotlib.lines import Line2D
+
+
 
 
 
@@ -1431,6 +1435,19 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None, backgroun
     stacked = pd.concat([d[['up', 'down']] for d in per_ds.values()])
     if stacked.empty:
         print('No significant pathways in any dataset')
+        # empty plot
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ax.text(0.5, 0.5, 'No significant pathways in any dataset', ha='center', va='center', fontsize=14)
+        ax.axis('off')
+        os.makedirs(out_dir, exist_ok=True)
+        if background:
+            fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}_background.png'
+        else:
+            fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}.png'
+        plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+        plt.close(fig)
+        print(f'Saved: {fname}')
+
         return
     order = (stacked.max(axis=1).groupby(level=0).max().sort_values(ascending=True).index.tolist())
     y = np.arange(len(order))
@@ -1456,7 +1473,7 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None, backgroun
                 if pd.notna(val):
                     ax.text(bar.get_width() + 0.1, bar.get_y() + bar.get_height() / 2, f'{val:.1f}',
                             va='center', color='#444', fontweight='600', fontsize=9)
-            legend_handles.append(Patch(color=colour, label=f'{DATASET_MAP.get(ds, ds)} {direction}'))
+            legend_handles.append(mpatches.Patch(color=colour, label=f'{DATASET_MAP.get(ds, ds)} {direction}'))
             k += 1
 
     ax.axvline(-np.log10(0.05), color='#E24B4A', linewidth=1.5, linestyle=':', alpha=0.8)
@@ -1481,8 +1498,6 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None, backgroun
     plt.close(fig)
     print(f'Saved: {fname}')
 
-from matplotlib.patches import Ellipse
-from scipy.stats import chi2
 
 def add_cluster_ellipses(ax, xy, labels, colours, conf=0.95, fill_alpha=0.12, lw=2):
     """Draw a `conf` normal-theory ellipse around each cluster. colours: {label: colour}."""
@@ -1566,8 +1581,6 @@ def consensus_panel(datasets, seed, disease='CD', reducer='UMAP', out_dir=None, 
     plt.close(fig)
     print(f'Saved: {fname}')
 
-from scipy.stats import spearmanr
-import matplotlib.patches as mpatches
 
 SCATTER_COLOURS = {
     'both_same': '#2CA02C',   # significant in both, same direction
@@ -1615,7 +1628,8 @@ def concordance_scatter(limma_by_ds, ds1, ds2, comparison='C1_vs_C2',
 
     n_same, n_opp = (m['cat'] == 'both_same').sum(), (m['cat'] == 'both_opp').sum()
     ax.text(0.03, 0.97, f'Spearman r = {r:.2f}  (n = {len(m)} proteins)\n'
-                        f'Significant in both: {n_same} concordant, {n_opp} discordant',
+                        f'Significant in both: {n_same} concordant, {n_opp} discordant\n'
+                        f'log FC threshold = {log2fc_threshold} and Adjusted alpha < {alpha}',
             transform=ax.transAxes, va='top', fontsize=14,
             bbox=dict(boxstyle='round', facecolor='white', edgecolor='#999', alpha=0.9))
 
