@@ -70,7 +70,7 @@ plot_k_distribution(k_by_cohort,
 # boxplot of pac values per k
 ibdome_pac_values = ibdome_summary["pac_values"]
 ukb_pac_values = ukb_summary["pac_values"]
-fig, axes = plt.subplots(1, 2, figsize=(20, 14))
+fig, axes = plt.subplots(1, 2, figsize=(14, 8))
 for col, (pac_values, cohort_name) in enumerate([(ibdome_pac_values, "IBDome"), (ukb_pac_values, "UK Biobank")]):
     ax = axes[col]
     per_k_values = {}
@@ -79,6 +79,11 @@ for col, (pac_values, cohort_name) in enumerate([(ibdome_pac_values, "IBDome"), 
         values_for_k = [value for k1, value in zip(ibdome_k_values if cohort_name == "IBDome" else ukb_k_values, pac_values) if k1==k]
         if values_for_k:  # Only plot if there are values for this k
             per_k_values[k] = values_for_k
+
+    print(f"{cohort_name}: Plotting PAC Values by k")
+    for k, values in per_k_values.items():
+        print(f"k={k}: {len(values)} values, mean={np.mean(values):.4f}, std={np.std(values):.4f}")
+
     sns.boxplot(data=[per_k_values[k] for k in per_k_values.keys()], ax=ax, palette=[colour_palette['ibdome'] if cohort_name == "IBDome" else colour_palette['ukb']] * len(per_k_values))
     ax.set_xticklabels(per_k_values.keys())
     ax.set_title(f"{cohort_name}", fontsize=22, fontweight='bold')
@@ -122,8 +127,10 @@ for row, col in [(0, 0), (0, 1), (1, 0), (1, 1)]:
 
     if row == 0:
         ylabel = "ARI Value"
+        y_bottom = -1
     else:
         ylabel = "NMI Value"
+        y_bottom = 0
 
     per_k_values = {}
     unique_k_values = sorted(set(k_values))
@@ -133,13 +140,14 @@ for row, col in [(0, 0), (0, 1), (1, 0), (1, 1)]:
             per_k_values[k] = values_for_k
 
     print(f"{title_prefix}: Plotting {ylabel} Values by k")
-    print(per_k_values)
+    for k, values in per_k_values.items():
+        print(f"k={k}: {len(values)} values, mean={np.mean(values):.4f}, std={np.std(values):.4f}")
 
     ax = axes[row, col]
     ks = list(per_k_values.keys())
     sns.boxplot(data=[per_k_values[k] for k in ks], ax=ax, palette=[colour_palette['ibdome'] if col == 0 else colour_palette['ukb']] * len(per_k_values))
     ax.set_xticklabels(ks)
-    ax.set_ylim(bottom=0, top=1)
+    ax.set_ylim(bottom=y_bottom, top=1)
     ax.set_title(f"{title_prefix}: {ylabel} Values by k", fontsize=22, fontweight='bold')
     ax.set_xlabel("Consensus k Value", fontsize=20)
     ax.set_ylabel(ylabel, fontsize=20)
@@ -156,7 +164,7 @@ plt.close()
 ibdome_ari_batch_values = ibdome_summary["ari_consensus_vs_batch_values"]
 ibdome_nmi_batch_values = ibdome_summary["nmi_consensus_vs_batch_values"]
 
-fig, axes = plt.subplots(1, 2, figsize=(20, 14))
+fig, axes = plt.subplots(1, 2, figsize=(14, 8))
 # left: ari vs batch, right: nmi vs batch
 for col, (vs_batch_values, ylabel) in enumerate([(ibdome_ari_batch_values, "ARI Value"), (ibdome_nmi_batch_values, "NMI Value")]):
     per_k_values = {}
@@ -167,12 +175,16 @@ for col, (vs_batch_values, ylabel) in enumerate([(ibdome_ari_batch_values, "ARI 
             per_k_values[k] = values_for_k
 
     print(f"Plotting {ylabel} vs batch labels for IBDome")
-    print(per_k_values)
+    for k, values in per_k_values.items():
+        print(f"k={k}: {len(values)} values, mean={np.mean(values):.4f}, std={np.std(values):.4f}")
 
     ax = axes[col]
     sns.boxplot(data=[per_k_values[k] for k in per_k_values.keys()], ax=ax, palette=[colour_palette['ibdome']] * len(per_k_values))
     ax.set_xticklabels(per_k_values.keys())
-    ax.set_ylim(bottom=0, top=1)
+    if col == 0:
+        ax.set_ylim(bottom=-1, top=1)
+    else:
+        ax.set_ylim(bottom=0, top=1)
     ax.set_title(f"{ylabel}s by k", fontsize=22, fontweight='bold')
     ax.set_xlabel("Consensus k Value", fontsize=20)
     ax.set_ylabel(ylabel, fontsize=20)
@@ -182,3 +194,5 @@ fig.suptitle("IBDome: Pairwise ARI and NMI Values by k vs Batch Labels", fontsiz
 plt.tight_layout()
 plt.savefig(out_dir / "ibdome_per_k_pairwise_ari_nmi_vs_batch_boxplots.png")
 plt.close()
+
+print(f"\n\n\n")
