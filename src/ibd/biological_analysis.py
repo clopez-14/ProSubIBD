@@ -75,8 +75,9 @@ def get_significant_proteins(limma_df, comparison, direction='up', log2fc_thresh
         significant_proteins = subset[(subset['adj.P.Val'] < alpha) & (subset['logFC'] < -log2fc_threshold)]
     else:
         raise ValueError("Direction must be either 'up' or 'down'")
-    
-    return significant_proteins[['protein', 'logFC', 'adj.P.Val']]
+
+    sorted_sig = significant_proteins.sort_values(by='logFC', ascending=False)
+    return sorted_sig[['protein', 'logFC', 'adj.P.Val']]
 
 def assign_regulation_colour(row, log2fc_threshold: float, alpha: float):
     if row['adj.P.Val'] < alpha and row['logFC'] > log2fc_threshold:
@@ -849,13 +850,11 @@ def network_metrics(edges, label):
     return G
 
 # ── PPI visualisation ─────────────────────────────
-def plot_ppi_network(edges_dict,
-                     label_name,
-                      title, fname):
+def plot_ppi_network(edges_dict, title, fname):
 
     fig, axes = plt.subplots(
         1, len(edges_dict),
-        figsize=(10*len(edges_dict), 10))
+        figsize=(8*len(edges_dict), 6))
     fig.patch.set_facecolor('white')
 
     if len(edges_dict) == 1:
@@ -871,7 +870,7 @@ def plot_ppi_network(edges_dict,
                         transform=ax.transAxes)
             continue
 
-        G = nx.Graph()
+        G = nx.Graph()  
         for _, row in edges.iterrows():
             G.add_edge(
                 row['preferredName_A'],
@@ -922,7 +921,7 @@ def plot_ppi_network(edges_dict,
         labels = {n: f'{n}\n({degrees[n]})' for n in hub_nodes}
         nx.draw_networkx_labels(
             G, pos, labels, ax=ax,
-            font_size=16,
+            font_size=20,
             font_weight='bold',
             font_color='black')
 
@@ -934,23 +933,28 @@ def plot_ppi_network(edges_dict,
 
         nx.draw_networkx_labels(
             G, pos, non_hub_nodes, ax=ax,
-            font_size=14,
+            font_size=18,
             font_weight='normal',
             font_color='black')
 
         # ax.set_facecolor('#F8F9FA')
         ax.axis('off')
+        ds = label.split('_', 1)[0]
+        if ds not in DATASET_MAP.keys():
+            label_string = label.split('_', 1)[1].replace('_', ' ')
+        else:
+            label_string = DATASET_MAP[ds] + ' ' + label.split('_', 1)[1].replace('_', ' ')
         ax.set_title(
-            f'{label_name}\n'
+            f'{label_string}\n'
             f'{G.number_of_nodes()} nodes | '
             f'{G.number_of_edges()} edges',
-            fontsize=16,
+            fontsize=20,
             fontweight='700',
             loc='left')
-
+    # increase space between subplot and suptitle
     plt.suptitle(title,
-                    fontsize=18,
-                    fontweight='900')
+                 fontsize=24,
+                 fontweight='900')
     plt.tight_layout()
     plt.savefig(fname, dpi=200,
                     bbox_inches='tight',
@@ -1559,17 +1563,23 @@ def consensus_panel(datasets, seed, disease='CD', reducer='UMAP', out_dir=None, 
             evr = red.explained_variance_ratio_
             xlabel, ylabel = f'PC1 ({evr[0]:.1%})', f'PC2 ({evr[1]:.1%})'
 
-        uniq = np.unique(lab[lab >= 1])
+        uniq, counts = np.unique(lab[lab >= 1], return_counts=True)
         colours = dict(zip(uniq, sns.color_palette('Set2', len(uniq))))
 
-        sns.scatterplot(x=xy[:, 0], y=xy[:, 1], hue=lab, palette=colours, ax=ax)
+        sns.scatterplot(x=xy[:, 0], y=xy[:, 1], hue=lab, palette=colours, ax=ax, legend=False)
         add_cluster_ellipses(ax, xy, lab, colours, conf=ellipse_conf) 
         ax.set_aspect('equal', adjustable='datalim')
 
-        ax.set_title(f'{DATASET_MAP.get(ds, ds)} ({model_name.upper()})', fontsize=18)
+        ax.set_title(f'{DATASET_MAP.get(ds, ds)} (n = {len(z)})', fontsize=18)
         ax.set_xlabel(xlabel, fontsize=14)
         ax.set_ylabel(ylabel, fontsize=14)
-        ax.legend(title='Cluster', loc='best', fontsize=14, title_fontsize=16)
+
+        handles = [Line2D([0], [0], marker='o', linestyle='', markersize=9,
+                    markerfacecolor=colours[u], markeredgecolor=colours[u],
+                    label=f'Cluster {u} (n = {c})')
+                   for u, c in zip(uniq, counts)]
+        
+        ax.legend(handles=handles, loc='best', fontsize=14, title_fontsize=16)
 
     fig.suptitle(f'{disease} Consensus', fontsize=20, fontweight='bold')
     plt.tight_layout()
@@ -1592,8 +1602,11 @@ SCATTER_COLOURS = {
 
 def concordance_scatter(limma_by_ds, ds1, ds2, comparison='C1_vs_C2',
                         log2fc_threshold=0.5, alpha=0.05, ax=None):
-    a = limma_by_ds[ds1].query('comparison == @comparison').copy()
-    b = limma_by_ds[ds2].query('comparison == @comparison').copy()
+    a_df = limma_by_ds[ds1]
+    b_df = limma_by_ds[ds2]
+    a = a_df[a_df['comparison'] == comparison].copy()
+    b = b_df[b_df['comparison'] == comparison].copy()
+
     for d in (a, b):
         d['sig'] = d.apply(lambda r: assign_regulation_colour(r, log2fc_threshold, alpha), axis=1) != 'ns'
     m = a[['protein', 'logFC', 'sig']].merge(b[['protein', 'logFC', 'sig']],
@@ -1606,7 +1619,9 @@ def concordance_scatter(limma_by_ds, ds1, ds2, comparison='C1_vs_C2',
     m.loc[m['sig_1'] & m['sig_2'] & same_sign, 'cat'] = 'both_same'
     m.loc[m['sig_1'] & m['sig_2'] & ~same_sign, 'cat'] = 'both_opp'
 
-    r, _ = spearmanr(m['logFC_1'], m['logFC_2'])
+    r, p_val = spearmanr(m['logFC_1'], m['logFC_2'])
+
+    print(f"Spearman correlation between {ds1} and {ds2} logFC: r = {r:.3f}, p = {p_val:.3f}")
 
     if ax is None:
         _, ax = plt.subplots(figsize=(8, 8))
