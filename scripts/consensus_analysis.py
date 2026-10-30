@@ -13,12 +13,10 @@ from ibd.biological_analysis import (volcano_plot, get_significant_proteins,
 from ibd.cluster_vis import visualise_model_labels, visualise_consensus_labels
 from ibd.plotting import set_style, label_venn_regions
 
-from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score
 import numpy as np
 import os
 import pandas as pd
 
-from matplotlib_venn import venn2
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import seaborn as sns
@@ -114,7 +112,7 @@ def main():
     sig_proteins = {}
 
     gsea_settings = [
-        {'min_pathway_size': 10, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'FDR q-val'},
+        {'min_pathway_size': 10, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'},
         {'min_pathway_size': 5, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'}
     ]
 
@@ -292,6 +290,7 @@ def main():
             # plt.close()
 
         # ppi network using STRING database
+        # uses proteins with log2FC > 0.5 and adj.P.Val < 0.05 for C1 vs C2 comparison
         scores = [400, 700, 900]
         for score in scores:
             ppi_dir = os.path.join(results_path, "ppi_networks", f"score_{score}")
@@ -328,7 +327,6 @@ def main():
                         fname = os.path.join(ppi_dir, f"{contrast}.png")
                         plot_ppi_network(edges_dict, 
                                         title=f"{DATASET_MAP[dataset]} {DISEASE.upper()} PPI Network - STRING DB (Score > {score})",
-                                        label_name = contrast.split('_', 1)[1].replace('_', ' '),
                                         fname=fname)
 
                         edges = edges_dict[f"{contrast}"]
@@ -361,6 +359,30 @@ def main():
 
     # Cross-cohort hallmark analysis
     seed_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")
+
+    edges_dict = {}
+    score = 700  # Use score 700 for cross-cohort PPI network
+    for dataset in DATASETS:
+        ppi_dir = os.path.join(seed_dir, dataset, f"{dataset}_{DISEASE}", "ppi_networks", f"score_{score}")
+        c1_path = os.path.join(ppi_dir, f"{DISEASE}_C1_significant.csv")
+        c2_path = os.path.join(ppi_dir, f"{DISEASE}_C2_significant.csv")
+
+        if os.path.exists(c1_path):
+            edges_c1 = pd.read_csv(c1_path)
+            edges_dict[f"{dataset}_C1_significant"] = edges_c1
+        else:
+            print(f"Warning: {c1_path} does not exist. Skipping cross-cohort PPI network plotting.")
+
+        if os.path.exists(c2_path):
+            edges_c2 = pd.read_csv(c2_path)
+            edges_dict[f"{dataset}_C2_significant"] = edges_c2
+        else:
+            print(f"Warning: {c2_path} does not exist. Skipping cross-cohort PPI network plotting.")
+
+    fname = os.path.join(seed_dir, f"cross_cohort_{DISEASE}_ppi_network.png")
+    plot_ppi_network(edges_dict, 
+                    title=f"Cross Cohort {DISEASE.upper()} PPI Network - STRING DB (Score > {score})",
+                    fname=fname)
 
     consensus_panel(datasets=['ibdome', 'ukb'], disease=DISEASE, seed=seed,
     reducer="UMAP", out_dir=seed_dir)
@@ -409,12 +431,14 @@ def main():
 
     fig, ax = plt.subplots(figsize=(8, 8))
     concordance_scatter(limma_dict, 'ibdome', 'ukb', log2fc_threshold=0, ax=ax)
+    fig.suptitle(f"Cross-cohort {DISEASE} Concordance Scatter Plot", fontsize=20, fontweight='bold')
     plt.tight_layout()
     plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter.png'), dpi=300, bbox_inches='tight')
     plt.close()
 
     fig, ax = plt.subplots(figsize=(8, 8))
     concordance_scatter(limma_dict, 'ibdome', 'ukb', log2fc_threshold=LOG2FC_THRESHOLD, ax=ax)
+    fig.suptitle(f"Cross-cohort {DISEASE} Concordance Scatter Plot", fontsize=20, fontweight='bold')
     plt.tight_layout()
     plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter_thresholded.png'), dpi=300, bbox_inches='tight')
     plt.close()
@@ -422,6 +446,26 @@ def main():
     cross_cohort_hallmark(limma_dict, disease=DISEASE, seeds=seed, out_dir=seed_dir)
     # ora with background
     cross_cohort_hallmark(limma_dict, disease=DISEASE, seeds=seed, background=True, out_dir=seed_dir)
+
+    # for only seed 1 as ukb c2 has no proteins - venn diagram of significant proteins for UKB c1, IBDome c1 and IBDome c2
+    if seed == 1:
+        ibdome_c1 = get_significant_proteins(ibdome_limma, comparison='C1_vs_C2', direction='up', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)['protein'].tolist()
+        ibdome_c2 = get_significant_proteins(ibdome_limma, comparison='C1_vs_C2', direction='down', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)['protein'].tolist()
+        ukb_c1 = get_significant_proteins(ukb_limma, comparison='C1_vs_C2', direction='up', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)['protein'].tolist()
+
+        from matplotlib_venn import venn3
+        plt.figure(figsize=(8, 8))
+        v = venn3([set(ibdome_c1), set(ibdome_c2), set(ukb_c1)],
+              set_labels=('IBDome C1', 'IBDome C2', 'UK Biobank C1'),
+              set_colors=('skyblue', 'lightgreen', 'salmon'),
+              alpha=0.7)
+        label_venn_regions(v,
+                           [set(ibdome_c1), set(ibdome_c2), set(ukb_c1)],
+                           region_ids=['100', '010', '001', '110', '101', '011', '111'],
+                           font_size=12)
+        plt.title(f"Upregulated Proteins for {DISEASE} cohorts", fontsize=16, fontweight='bold')
+        plt.savefig(os.path.join(seed_dir, f'cross_cohort_significant_proteins_venn.png'), dpi=300, bbox_inches='tight')
+        plt.close()
 
     print(f"Cross-cohort Analysis completed for {DISEASE} | {seed}")
 
