@@ -390,7 +390,10 @@ def main():
     reducer="PCA", out_dir=seed_dir)
 
     volcano_panel(dataset_list=['ibdome', 'ukb'], disease=DISEASE, seed=seed,
-                  log2fc_threshold=0, alpha=ADJ_ALPHA)
+                  log2fc_threshold=0, alpha=ADJ_ALPHA, show_replicated=False)
+
+    volcano_panel(dataset_list=['ibdome', 'ukb'], disease=DISEASE, seed=seed,
+                  log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA, show_replicated=True)
     
     ibdome_limma = pd.read_csv(os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", "ibdome", f"ibdome_{DISEASE}", "r_results", "full_limma.csv"))
     ukb_limma = pd.read_csv(os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", "ukb", f"ukb_{DISEASE}", "r_results", "full_limma.csv")) 
