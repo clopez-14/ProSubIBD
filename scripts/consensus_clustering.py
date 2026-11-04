@@ -238,14 +238,13 @@ def run_full_pipeline(seed: int, dataset: str, disease: str, out_dir: Path, use_
                                                         model,
                                                         X_t, 
                                                         B_t, 
-                                                        n_steps=50, # 100 causes warning
+                                                        n_steps=50,
                                                         protein_names=proteins)
                 elif model in GNN_MODELS:
                     attr_df = compute_ig_attributions_gnn(model=best_model,
                                                             X_t=pyg_data.x,
                                                             edge_index=pyg_data.edge_index,
-                                                            variational=True,
-                                                            n_steps=200, # 100 causes warning
+                                                            n_steps=200, # ensure enough steps for convergence
                                                             protein_names=proteins)
 
                 # attributions are sorted by aggregated importance (l2 norm) in descending order
@@ -606,7 +605,7 @@ def main():
 
 
     if n_seeds == 1:
-        seeds = [42] # for testing purposes, can be changed back to the full list of seeds
+        seeds = [1] # for testing purposes, can be changed back to the full list of seeds
     elif n_seeds == 5:
         seeds = [1, 42, 20, 30, 50]
     elif n_seeds == 10:
@@ -632,9 +631,9 @@ def main():
         for seed in seeds:
             dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}", f"{dataset}_{disease}")
             os.makedirs(dir, exist_ok=True)
-            compute_ig = True if seed == 42 else False  # only compute IG for the first seed to save time
+            compute_ig = True if seed == 1 else False  # only compute IG for the first seed to save time
             run_result = run_full_pipeline(seed=seed, dataset=dataset, disease=disease, out_dir=dir, 
-                                           use_saved_models=use_saved_models, compute_ig=False, use_saved_z=used_saved_z)
+                                           use_saved_models=use_saved_models, compute_ig=compute_ig, use_saved_z=used_saved_z)
 
             if run_result:  # only append if run_result is not empty
                 runs.append(run_result)
