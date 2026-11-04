@@ -651,7 +651,7 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
 
 
 # panel figures
-def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05, comparison='C1_vs_C2'):
+def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05, comparison='C1_vs_C2', show_replicated=False):
     assert len(dataset_list) == 2, 'replication panel is built for 2 cohorts'
     limma = {}
     for ds in dataset_list:
@@ -666,7 +666,9 @@ def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05,
     fig, axes = plt.subplots(1, 2, figsize=(20, 8))
     for i, (ds, ax) in enumerate(zip(dataset_list, axes)):
         volcano_plot(limma[ds], dataset=ds, disease=disease, comparison=comparison,
-                     log2fc_threshold=log2fc_threshold, alpha=alpha, replicated=rep_set, ax=ax)
+                     log2fc_threshold=log2fc_threshold, alpha=alpha, 
+                     replicated=rep_set if show_replicated else None, 
+                     ax=ax)
         ax.set_title(f"{DATASET_MAP[ds]}", fontweight='bold', fontsize=22)
         ax.set_title(f"{chr(97 + i)})", loc='left', fontweight='bold', fontsize=24)
     fig.suptitle(f'Cross-cohort volcano plots (fold-change correlation r = {r:.2f})',
@@ -675,7 +677,11 @@ def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05,
 
     fig_dir = os.path.join(PROJECT_ROOT, 'outputs', 'model_results', f'seed_{seed}')
     os.makedirs(fig_dir, exist_ok=True)
-    plt.savefig(os.path.join(fig_dir, 'cross_cohort_volcano.png'), dpi=300, bbox_inches='tight')
+    if show_replicated:
+        fig_path = os.path.join(fig_dir, 'cross_cohort_volcano_replicated.png')
+    else:
+        fig_path = os.path.join(fig_dir, 'cross_cohort_volcano.png')
+    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
     plt.close()
 
 def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
@@ -1581,7 +1587,7 @@ def consensus_panel(datasets, seed, disease='CD', reducer='UMAP', out_dir=None, 
         
         ax.legend(handles=handles, loc='best', fontsize=14, title_fontsize=16)
 
-    fig.suptitle(f'{disease} Consensus', fontsize=20, fontweight='bold')
+    fig.suptitle(f'{reducer} Plots of {disease} Consensus', fontsize=20, fontweight='bold')
     plt.tight_layout()
 
     out_dir = out_dir or (PROJECT_ROOT / 'outputs' / 'cross_cohort_figures')
