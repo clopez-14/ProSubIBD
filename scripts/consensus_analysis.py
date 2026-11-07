@@ -93,12 +93,12 @@ def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
         # UMAP projection
         z_umap = UMAP(n_components=2, random_state=seed, n_jobs=1).fit_transform(latent_space)
         sns.scatterplot(x=z_umap[:, 0], y=z_umap[:, 1], hue=labels.flatten(), palette="Set2", ax=ax)
-        ax.set_title(f"{z.upper()}", fontsize=18, fontweight='bold')
-        ax.set_xlabel("UMAP 1", fontsize=14)
-        ax.set_ylabel("UMAP 2", fontsize=14)
-        ax.legend(title=legend_title, loc='best', fontsize=14, title_fontsize=16)
+        ax.set_title(f"{z.upper()}", fontsize=20, fontweight='bold')
+        ax.set_xlabel("UMAP 1", fontsize=18)
+        ax.set_ylabel("UMAP 2", fontsize=18)
+        ax.legend(title=legend_title, loc='best', fontsize=14, title_fontsize=18)
 
-    fig.suptitle(f"{title}", fontsize=20, fontweight='bold')
+    fig.suptitle(f"{title}", fontsize=24, fontweight='bold')
     plt.tight_layout()
     plt.savefig(os.path.join(save_dir, f"{figure_name}.png"), dpi=300, bbox_inches='tight')
     plt.close()
@@ -150,7 +150,7 @@ def main():
         figure_dir = os.path.join(results_path, "figures")
         os.makedirs(figure_dir, exist_ok=True)
         model_visualisation(latent_dir, consensus_labels, 
-                            f"{DATASET_MAP[dataset]} - {DISEASE} Consensus Clustering", 
+                            f"{DATASET_MAP[dataset]} {DISEASE} Consensus Label mapped onto Latent Spaces", 
                             seed, save_dir=figure_dir, figure_name=f"{dataset}_{DISEASE}_consensus_clustering")
 
         # exit(0)  # Exit after plotting UMAPs for testing purposes
