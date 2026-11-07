@@ -2,7 +2,7 @@
 Preprocessing data for UK Biobank and IBDome
 """
 
-from ibd.data import load_raw_metadata, load_data
+from ibd.data import load_raw_metadata, load_raw_proteomics
 from ibd.preprocessing import (impute_process,
                                variance_filtering)
 from ibd.config import PROJECT_ROOT, IBDOME92_TO_HGNC
@@ -14,6 +14,7 @@ import pandas as pd
 import numpy as np
 
 import matplotlib.pyplot as plt
+from matplotlib.gridspec import GridSpec
 import seaborn as sns
 import os
 import re
@@ -37,7 +38,7 @@ def combat_correction(df, features, batch_labels):
     corrected_data = pycombat_norm(data, batch=batch_labels)
     return corrected_data.T # transpose back to original shape (samples x features)
 
-def panel_hist(ax, data, threshold, xlabel, title, panel_label,
+def panel_hist(ax, data, threshold, xlabel, title,
                 threshold_label, direction='above', unit='%'):
     sns.histplot(data, bins=50, kde=True, color=COLOR_MAIN, edgecolor='white',
                 linewidth=0.5, alpha=0.85, ax=ax)
@@ -48,21 +49,42 @@ def panel_hist(ax, data, threshold, xlabel, title, panel_label,
     n_excluded = int((data > threshold).sum()) if direction == 'above' else int((data < threshold).sum())
 
     ax.set_xlabel(xlabel)
-    ax.set_ylabel('Count')
-    ax.set_title(title, loc='left')
+    ax.set_ylabel('Count')   
+    ax.set_title(title, fontsize=14, fontweight='bold')
     ax.legend(loc='upper right', frameon=False)
     ax.text(0.97, 0.80, f'({n_excluded}/{n_total} excluded)', transform=ax.transAxes,
             ha='right', va='top', fontsize=14, color=COLOR_THRESHOLD, style='italic')
-    ax.text(-0.12, 1.12, panel_label, transform=ax.transAxes,
-            fontsize=16, fontweight='bold', va='top', ha='right')
 
 def main():
     datasets = ['ibdome', 'ukb']
 
+    panel_vals = {
+        # ibdome
+        'a': {'values': None, 'threshold': None,
+              'xlabel': 'Missingness (%)', 'title': 'IBDome Sample Missingness', 
+              'threshold_label': 'QC Threshold\n', 'direction': 'above'},
+
+        'b': {'values': None, 'threshold': None,
+              'xlabel': 'Missingness (%)', 'title': 'IBDome Protein Missingness', 
+              'threshold_label': 'QC Threshold\n', 'direction': 'above'},
+
+        'c': {'values': None, 'threshold': None,
+              'xlabel': 'Variance (after imputation)', 'title': 'IBDome Protein Variance',
+              'threshold_label': '25th percentile\n', 'direction': 'below', 'unit': ''},
+        # ukb
+        'd': {'values': None, 'threshold': None,
+              'xlabel': 'Missingness (%)', 'title': 'UK Biobank Sample Missingness', 
+              'threshold_label': 'QC Threshold\n', 'direction': 'above'},
+
+        'e': {'values': None, 'threshold': None,
+              'xlabel': 'Missingness (%)', 'title': 'UK Biobank Protein Missingness', 
+              'threshold_label': 'QC Threshold\n', 'direction': 'above'},
+    }
+
     for dataset in datasets:
         print(f"Preprocessing: {dataset}")
         print(f"Project root: {PROJECT_ROOT}")
-        all_raw_proteomics = load_data(source=dataset, dataset='proteomics', raw=True)
+        all_raw_proteomics = load_raw_proteomics(dataset=dataset) # contains both cd and uc
 
         id_col = 'subject_id' if dataset == 'ibdome' else 'id'
         disease_col = 'disease' if dataset == 'ibdome' else 'diagnosis'
@@ -170,33 +192,49 @@ def main():
             for feature in sorted(final_features, key=sort_key):
                 f.write(f"{feature}\n")
 
+        # figure values
+        if dataset == 'ibdome':
+            panel_vals['a']['values'] = sample_missingness.values * 100
+            panel_vals['a']['threshold'] = qc_threshold * 100
+
+            panel_vals['b']['values'] = feature_missingness.values * 100
+            panel_vals['b']['threshold'] = qc_threshold * 100
+
+            panel_vals['c']['values'] = [variances[f] for f in features_after_impute]
+            panel_vals['c']['threshold'] = variance_threshold
+        else:
+            panel_vals['d']['values'] = sample_missingness.values * 100
+            panel_vals['d']['threshold'] = qc_threshold * 100
+
+            panel_vals['e']['values'] = feature_missingness.values * 100
+            panel_vals['e']['threshold'] = qc_threshold * 100
         
         # figure
-        figure_dir = PROJECT_ROOT / "outputs" / "figures" / dataset / DISEASE.lower()
-        os.makedirs(figure_dir, exist_ok=True)
+        # figure_dir = PROJECT_ROOT / "outputs" / "figures" / dataset / DISEASE.lower()
+        # os.makedirs(figure_dir, exist_ok=True)
 
-        fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
+        # fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
         
-        panel_hist(axes[0], sample_missingness.values * 100, qc_threshold * 100,
-                xlabel='Missingness (%)', title='Sample missingness',
-                panel_label='A', threshold_label='QC Threshold\n', direction='above')
+        # panel_hist(axes[0], sample_missingness.values * 100, qc_threshold * 100,
+        #         xlabel='Missingness (%)', title='Sample missingness',
+        #         panel_label='(a)', threshold_label='QC Threshold\n', direction='above')
 
-        panel_hist(axes[1], feature_missingness.values * 100, qc_threshold * 100,
-                xlabel='Missingness (%)', title='Protein missingness',
-                panel_label='B', threshold_label='QC Threshold\n', direction='above')
+        # panel_hist(axes[1], feature_missingness.values * 100, qc_threshold * 100,
+        #         xlabel='Missingness (%)', title='Protein missingness',
+        #         panel_label='(b)', threshold_label='QC Threshold\n', direction='above')
 
-        variances = [variances[f] for f in features_after_impute]
+        # variances = [variances[f] for f in features_after_impute]
 
-        panel_hist(axes[2], variances, variance_threshold,
-                xlabel='Variance (after imputation)', title='Protein variance',
-                panel_label='C', threshold_label='25th percentile\n', direction='below', unit='')
+        # panel_hist(axes[2], variances, variance_threshold,
+        #         xlabel='Variance (after imputation)', title='Protein variance',
+        #         panel_label='(c)', threshold_label='25th percentile\n', direction='below', unit='')
 
-        fig.suptitle("Preprocessing Summary (QC, Imputation, Variance Filtering, Standardisation)", fontsize=16, fontweight='bold')
-        fig.tight_layout()
+        # fig.suptitle("Preprocessing Summary (QC, Imputation, Variance Filtering, Standardisation)", fontsize=16, fontweight='bold')
+        # fig.tight_layout()
 
-        # fig.savefig(figure_dir / 'qc_summary_panel.pdf')   # vector, for the manuscript/submission
-        fig.savefig(figure_dir / 'qc_summary_panel.png')   # 300dpi raster, for quick previews/slides
-        plt.close(fig)
+        # # fig.savefig(figure_dir / 'qc_summary_panel.pdf')   # vector, for the manuscript/submission
+        # fig.savefig(figure_dir / 'qc_summary_panel.png')   # 300dpi raster, for quick previews/slides
+        # plt.close(fig)
 
 
         if dataset == 'ibdome':
@@ -223,6 +261,24 @@ def main():
 
         disease_metadata.to_csv(save_dir / 'metadata.csv', index=False)
 
+    # create a combined figure for both datasets
+    fig = plt.figure(figsize=(16, 8))
+    gs = GridSpec(2, 6, figure=fig)
+    slots = [gs[0, 0:2], gs[0, 2:4], gs[0, 4:6], gs[1, 1:3], gs[1, 3:5]]
+
+    for slot, panel in zip(slots, ['a', 'b', 'c', 'd', 'e']):
+        ax = fig.add_subplot(slot)
+        panel_hist(ax, panel_vals[panel]['values'], panel_vals[panel]['threshold'],
+                xlabel=panel_vals[panel]['xlabel'], title=panel_vals[panel]['title'],
+                threshold_label=panel_vals[panel]['threshold_label'],
+                direction=panel_vals[panel]['direction'], unit=panel_vals[panel].get('unit', '%'))
+
+    fig.suptitle("Preprocessing Summary", fontsize=20, fontweight='bold')
+    fig.tight_layout()
+    combined_figure_dir = PROJECT_ROOT / "outputs" / "figures" / "combined"
+    os.makedirs(combined_figure_dir, exist_ok=True)
+    fig.savefig(combined_figure_dir / 'cd_qc_summary_panel_combined.png')   # 300dpi raster, for quick previews/slides
+    plt.close(fig)
 
 if __name__ == "__main__":
     main()
