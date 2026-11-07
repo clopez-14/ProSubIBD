@@ -1,6 +1,6 @@
 """
-Visualize IG attribution results from src/ibd model outputs, for all 6
-models (AE, DAE, BetaVAE, BatchVAE, VGAE, ARVGA) and both cohorts (CD, UC).
+Visualize IG attribution results from src/ibd model outputs, for all 5
+models (AE, DAE, BetaVAE, VGAE, ARVGA) and both cohorts (IBDome-CD, UKB-CD).
 
 Reads directly from outputs/model_results/seed_{seed}/{cohort} folders, and saves figures to outputs/model_results/figures/{cohort}/seed_{seed}/
 
@@ -22,14 +22,14 @@ from ibd.plotting import set_style, label_venn_regions
 
 set_style()
 
-seed = 42
+seed = 1
 RESULTS_ROOT = PROJECT_ROOT / "outputs" / "model_results" 
-
-COHORTS = ["ibdome_CD", "ibdome_UC"]
+DATASETS = ["ibdome", "ukb"]
+COHORTS = ["ibdome_CD", "ukb_CD"]
 
 cohort_name_map = {
     "ibdome_CD": "IBDome-CD",
-    "ibdome_UC": "IBDome-UC"
+    "ukb_CD": "UKB-CD"
 }
 
 latent_dim_map = {
@@ -47,22 +47,20 @@ model_name_map = {
     "ae": "AE",
     "dae": "DAE",
     "betavae": "BetaVAE",
-    "batchvae": "BatchVAE",
     "vgae": "VGAE",
     "arvga": "ARVGA"
 }
 
 
-def load_cohort_results(cohort: str, seed: int, models: list):
-    run_dir = RESULTS_ROOT / f"seed_{seed}" / cohort
-    print(f"[{cohort}] using run: {run_dir.name}")
-
-    if not run_dir.exists():
-        raise FileNotFoundError(f"Run directory does not exist: {run_dir}")
+def load_cohort_results(run_dir, models: list):
+    print(f"[{cohort}] using run: {run_dir}")
+    attr_dir = run_dir / "attribution_analysis"
+    if not os.path.exists(attr_dir):
+        raise FileNotFoundError(f"Attribution analysis directory does not exist: {attr_dir}")
 
     latent_data, importance_data = {}, {}
     for m in models:
-        attr_path = run_dir / f"{m}_ig_attributions.csv"
+        attr_path = attr_dir / f"{m}_ig_attributions.csv"
         if attr_path.exists():
             attr_df = pd.read_csv(attr_path, index_col='protein') # sorted by l2 importance score
             print(f"Attribution df columns: {attr_df.columns}")
@@ -77,6 +75,8 @@ def load_cohort_results(cohort: str, seed: int, models: list):
             importance_data[m] = attr_df['importance_l2'].copy()
 
             print(f"Importance data for {m}: {importance_data[m].head()}")
+        else:
+            print(f"Attribution file not found for model {m} in {attr_dir}, skipping.")
     return latent_data, importance_data, run_dir
 
 
@@ -133,7 +133,7 @@ def cross_model_comparison(cohort, importance_data, top_k=15, out_dir=None):
     ax.set_ylabel("Model")
     ax.set_xticklabels([model_name_map.get(m, m) for m in combined.columns], rotation=45, ha="right")
     ax.set_yticklabels([model_name_map.get(m, m) for m in combined.columns], rotation=0)
-    ax.set_title(f"(A) Spearman rank correlation", fontsize=16, fontweight="bold")
+    ax.set_title(f"Spearman rank correlation", fontsize=16, fontweight="bold")
 
     top_sets = {m: set(combined[m].sort_values(ascending=False).head(top_k).index) for m in combined.columns}
     overlap = pd.DataFrame(index=combined.columns, columns=combined.columns, dtype=float)
@@ -150,7 +150,7 @@ def cross_model_comparison(cohort, importance_data, top_k=15, out_dir=None):
     ax.set_ylabel("Model")
     ax.set_xticklabels([model_name_map.get(m, m) for m in combined.columns], rotation=45, ha="right")
     ax.set_yticklabels([model_name_map.get(m, m) for m in combined.columns], rotation=0)
-    ax.set_title(f"(B) Top-{top_k} Jaccard Overlap", fontsize=16, fontweight="bold")
+    ax.set_title(f"Top-{top_k} Jaccard Overlap", fontsize=16, fontweight="bold")
     fig.suptitle(f"{cohort_name_map.get(cohort, cohort)}: Cross-Model Agreement of Protein Importance", 
                  fontsize=18, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.95])
@@ -204,32 +204,32 @@ def cross_model_comparison(cohort, importance_data, top_k=15, out_dir=None):
 
 
 # ======================================================================
-# bonus: CD vs UC comparison, per model
-# (does the same model agree with itself across disease cohorts?)
+# Cross-cohort comparison, per model
+# (does the same model agree with itself across cohorts?)
 # ======================================================================
-def cd_vs_uc_comparison(importance_cd, importance_uc, out_dir=None):
-    shared_models = sorted(set(importance_cd) & set(importance_uc))
+def cross_cohort_comparison(importance_ibdome, importance_ukb, out_dir=None):
+    shared_models = sorted(set(importance_ibdome) & set(importance_ukb))
     rows = []
     for m in shared_models:
-        merged = pd.concat([importance_cd[m].rename("CD"), importance_uc[m].rename("UC")], axis=1).dropna()
-        rho = spearmanr(merged["CD"], merged["UC"]).correlation
-        rows.append({"model": m, "spearman_CD_vs_UC": rho})
-    result = pd.DataFrame(rows).sort_values("spearman_CD_vs_UC", ascending=False)
+        merged = pd.concat([importance_ibdome[m].rename("IBDOME"), importance_ukb[m].rename("UKB")], axis=1).dropna()
+        rho = spearmanr(merged["IBDOME"], merged["UKB"]).correlation
+        rows.append({"model": m, "spearman_IBDOME_vs_UKB": rho})
+    result = pd.DataFrame(rows).sort_values("spearman_IBDOME_vs_UKB", ascending=False)
 
     fig, ax = plt.subplots(figsize=(12, 6))
-    ax.set_title("Does each model rank proteins similarly in CD vs UC?", fontsize=16, fontweight="bold")
-    ax.bar(result["model"], result["spearman_CD_vs_UC"], color="#C44E52"),
+    ax.set_title("Does each model rank proteins similarly in IBDOME vs UKB?", fontsize=16, fontweight="bold")
+    ax.bar(result["model"], result["spearman_IBDOME_vs_UKB"], color="#C44E52"),
     ax.axhline(0, color="black", linewidth=0.8)
-    ax.set_ylabel("Spearman rho (CD importance vs UC importance)")
+    ax.set_ylabel("Spearman rho (IBDOME importance vs UKB importance)")
     ax.set_xlabel("Model")
-    ax.set_title("Does each model rank proteins similarly in CD vs UC?")
+    ax.set_title("Does each model rank proteins similarly in IBDOME vs UKB?")
     plt.tight_layout()
     if out_dir is not None:
-        fig.savefig(out_dir / "cd_vs_uc_agreement_per_model.png", dpi=120, bbox_inches="tight")
+        fig.savefig(out_dir / "ibdome_vs_ukb_agreement_per_model.png", dpi=120, bbox_inches="tight")
     plt.close(fig)
 
     if out_dir is not None:
-        result.to_csv(out_dir / "cd_vs_uc_agreement_per_model.csv", index=False)
+        result.to_csv(out_dir / "ibdome_vs_ukb_agreement_per_model.csv", index=False)
     return result
 
 
@@ -238,6 +238,7 @@ def plot_all_latent_heatmaps(cohort, latent_data, importance_data=None, top_n=10
     n_models = len(latent_data)
     cols = 2
     rows = (n_models + cols - 1) // cols
+    print(f"[{cohort}] plotting all latent heatmaps: {n_models} models, {rows} rows x {cols} cols")
     fig, axes = plt.subplots(rows, cols, figsize=(8 * cols, max(6, 0.22 * top_n) * rows))
     axes = axes.flatten() if n_models > 1 else [axes]
     for i, (m, latent_df) in enumerate(latent_data.items()):
@@ -286,9 +287,13 @@ def top_proteins_per_latent_dim(model_name, cohort, latent_df, top_n=5):
 if __name__ == "__main__":
     all_importance = {}
 
-    all_models = ["ae", "dae", "betavae", "batchvae", "vgae", "arvga"]
+    all_models = ["ae", "dae", "betavae", "vgae", "arvga"]
     for cohort in COHORTS:
-        run_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / cohort
+        d = cohort.split("_")[0]
+        if d not in DATASETS:
+            print(f"Skipping cohort {cohort} because its dataset {d} is not in DATASETS={DATASETS}")
+            continue
+        run_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / d / cohort
         if not run_dir.exists():
             raise FileNotFoundError(f"Run directory does not exist: {run_dir}")
         consensus_info_df = pd.read_csv(run_dir / "consensus_info.csv")
@@ -298,7 +303,7 @@ if __name__ == "__main__":
         included_models = set([m.split("_")[0] for m in included_models])
         print(f"[{cohort}] included models for consensus: {included_models}")
 
-        latent_data, importance_data, run_dir = load_cohort_results(cohort, seed, models=all_models)
+        latent_data, importance_data, run_dir = load_cohort_results(run_dir, models=all_models)
 
         out_dir = run_dir / "attribution_analysis" / "all_models"
         os.makedirs(out_dir, exist_ok=True)
@@ -328,7 +333,7 @@ if __name__ == "__main__":
             plot_top_importance(m, cohort, s, top_n=10,out_dir=out_dir)
 
         for model_list in [all_models, included_models]:
-            latent_data, importance_data, run_dir = load_cohort_results(cohort, seed, models=model_list)
+            latent_data, importance_data, run_dir = load_cohort_results(run_dir, models=model_list)
             if model_list == included_models:
                 out_dir = run_dir / "attribution_analysis" / "consensus_only"
                 os.makedirs(out_dir, exist_ok=True)
@@ -342,12 +347,12 @@ if __name__ == "__main__":
 
         all_importance[cohort] = importance_data
 
-    cross_disease_out_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / "cross_cohort_comparison"
-    os.makedirs(cross_disease_out_dir, exist_ok=True)
+    cross_cohort_out_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / "cross_cohort_comparison"
+    os.makedirs(cross_cohort_out_dir, exist_ok=True)
     if len(all_importance) == 2:
-        cd_uc_result = cd_vs_uc_comparison(all_importance["ibdome_CD"], all_importance["ibdome_UC"], out_dir=cross_disease_out_dir)
-        print("\nCD vs UC agreement per model:")
-        print(cd_uc_result)
+        ibdome_ukb_result = cross_cohort_comparison(all_importance["ibdome_CD"], all_importance["ukb_CD"], out_dir=cross_cohort_out_dir)
+        print("\nIBDOME vs UKB agreement per model:")
+        print(ibdome_ukb_result)
 
     print(f"\nAll plots saved to {out_dir}")
 
@@ -384,13 +389,13 @@ def permutation_test_consensus(importance_data, top_k=15, n_permutations=10000, 
 permutation_out_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / "permutation_test"
 os.makedirs(permutation_out_dir, exist_ok=True)
 for cohort_name, importance_data in [("ibdome_CD", all_importance["ibdome_CD"]),
-                                      ("ibdome_UC", all_importance["ibdome_UC"])]:
+                                      ("ukb_CD", all_importance["ukb_CD"])]:
     result, null_max = permutation_test_consensus(importance_data, top_k=15, n_permutations=10000)
 
     print(f"\n=== {cohort_name}: significant consensus proteins (p < 0.05) ===")
     print(result[result["fwer_pvalue"] < 0.05])
 
-    result.to_csv(out_dir / f"consensus_permutation_test.csv")
+    result.to_csv(permutation_out_dir / f"consensus_permutation_test.csv")
 
     fig, ax = plt.subplots(figsize=(7, 5))
     ax.hist(null_max, bins=range(0, len(importance_data) + 2), align="left",
@@ -403,5 +408,5 @@ for cohort_name, importance_data in [("ibdome_CD", all_importance["ibdome_CD"]),
     ax.set_title(f"{cohort_name}: permutation null vs observed consensus\n(red = significant proteins, p<0.05)")
     ax.legend()
     plt.tight_layout()
-    fig.savefig(out_dir / f"{cohort_name}_consensus_permutation_plot.png", dpi=120, bbox_inches="tight")
+    fig.savefig(permutation_out_dir / f"{cohort_name}_consensus_permutation_plot.png", dpi=120, bbox_inches="tight")
     plt.close(fig)
