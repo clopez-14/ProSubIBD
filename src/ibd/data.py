@@ -191,3 +191,15 @@ def load_processed_metadata(dataset: str, disease: str) -> pd.DataFrame:
     print(f"Processed Metadata shape: {metadata.shape}, Columns: {metadata.columns.tolist()}")
 
     return metadata
+
+def load_raw_proteomics(dataset: str) -> pd.DataFrame:
+    raw_dir = PROJECT_ROOT / "data" / dataset / "raw" 
+
+    if dataset == 'ibdome':
+        proteomics_path = raw_dir / "raw_fts_proteomics.csv"
+    elif dataset == 'ukb':
+        proteomics_path = raw_dir / "raw_proteomics.csv"
+
+    raw_df = pd.read_csv(proteomics_path)
+
+    return raw_df
