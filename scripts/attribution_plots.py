@@ -102,7 +102,7 @@ def plot_latent_heatmap(model_name, cohort, latent_df, importance_series=None, t
     plt.close(fig)
 
 
-def plot_top_importance(model_name, cohort, importance_series, top_n=15, out_dir=None):
+def plot_top_importance(model_name, cohort, importance_series, top_n=10, out_dir=None):
     top = importance_series.sort_values(ascending=False).head(top_n)
     fig, ax = plt.subplots(figsize=(6, 5))
     ax.barh(top.index[::-1], top.values[::-1], color="#4C72B0")
@@ -120,7 +120,7 @@ def plot_top_importance(model_name, cohort, importance_series, top_n=15, out_dir
 # (only using aggregated importance -- latent axes aren't aligned
 # across independently-trained models, so per-z comparison is meaningless)
 # ======================================================================
-def cross_model_comparison(cohort, importance_data, top_k=15, out_dir=None):
+def cross_model_comparison(cohort, importance_data, top_k=10, out_dir=None):
     combined = pd.DataFrame(importance_data)  # proteins x models
     combined_ranked = combined.rank(ascending=False)
 
@@ -164,7 +164,7 @@ def cross_model_comparison(cohort, importance_data, top_k=15, out_dir=None):
     if out_dir is not None:
         consensus.to_csv(out_dir / f"consensus_protein_ranking.csv")
 
-    top_consensus = consensus.head(15)
+    top_consensus = consensus.head(10)
     # if len importance data < 3 plot venn diagram, else plot bar chart of number of models where protein is in top-k
 
     
@@ -341,7 +341,7 @@ if __name__ == "__main__":
             if len(importance_data) >= 2:
                 # sort by ae, dae, betavae, batchvae, vgae, arvga
                 importance_data = {k: importance_data[k] for k in sorted(importance_data.keys(), key=lambda x: all_models.index(x))}
-                consensus = cross_model_comparison(cohort, importance_data, top_k=15,out_dir=out_dir)
+                consensus = cross_model_comparison(cohort, importance_data, top_k=10,out_dir=out_dir)
                 print(f"\n  [{cohort}] top consensus proteins:")
                 print(consensus[["mean_rank", "n_in_top_k"]].head(10))
 
@@ -356,7 +356,7 @@ if __name__ == "__main__":
 
     print(f"\nAll plots saved to {out_dir}")
 
-def permutation_test_consensus(importance_data, top_k=15, n_permutations=10000, random_state=seed):
+def permutation_test_consensus(importance_data, top_k=10, n_permutations=10000, random_state=seed):
     combined = pd.DataFrame(importance_data)  # proteins x models
     proteins = combined.index.tolist()
     models = combined.columns.tolist()
@@ -390,7 +390,7 @@ permutation_out_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}
 os.makedirs(permutation_out_dir, exist_ok=True)
 for cohort_name, importance_data in [("ibdome_CD", all_importance["ibdome_CD"]),
                                       ("ukb_CD", all_importance["ukb_CD"])]:
-    result, null_max = permutation_test_consensus(importance_data, top_k=15, n_permutations=10000)
+    result, null_max = permutation_test_consensus(importance_data, top_k=10, n_permutations=10000)
 
     print(f"\n=== {cohort_name}: significant consensus proteins (p < 0.05) ===")
     print(result[result["fwer_pvalue"] < 0.05])
@@ -403,7 +403,7 @@ for cohort_name, importance_data in [("ibdome_CD", all_importance["ibdome_CD"]),
     sig_proteins = result[result["fwer_pvalue"] < 0.05]
     for p in sig_proteins.index:
         ax.axvline(sig_proteins.loc[p, "observed_n_in_top_k"], color="red", linestyle="--", alpha=0.7)
-    ax.set_xlabel(f"n models where a protein is in top-{15}")
+    ax.set_xlabel(f"n models where a protein is in top-{10}")
     ax.set_ylabel("frequency (permutations)")
     ax.set_title(f"{cohort_name}: permutation null vs observed consensus\n(red = significant proteins, p<0.05)")
     ax.legend()
