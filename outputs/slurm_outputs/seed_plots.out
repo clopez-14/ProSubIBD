@@ -1,0 +1,38 @@
+Running on bear-pg0104u04a
+IBDome: Plotting PAC Values by k
+k=2: 11 values, mean=0.2618, std=0.2730
+k=3: 7 values, mean=0.4734, std=0.1358
+k=4: 3 values, mean=0.0915, std=0.0586
+k=5: 1 values, mean=0.1843, std=0.0000
+UK Biobank: Plotting PAC Values by k
+k=2: 18 values, mean=0.5141, std=0.1028
+k=3: 6 values, mean=0.4440, std=0.1102
+k=4: 1 values, mean=0.3968, std=0.0000
+IBDome: Plotting ARI Value Values by k
+k=2: 55 values, mean=0.1864, std=0.2700
+k=3: 21 values, mean=0.4155, std=0.1869
+k=4: 3 values, mean=0.0391, std=0.0304
+UKB: Plotting ARI Value Values by k
+k=2: 153 values, mean=0.4562, std=0.1794
+k=3: 15 values, mean=0.5290, std=0.1542
+IBDome: Plotting NMI Value Values by k
+k=2: 55 values, mean=0.1972, std=0.2098
+k=3: 21 values, mean=0.4374, std=0.1450
+k=4: 3 values, mean=0.0521, std=0.0103
+UKB: Plotting NMI Value Values by k
+k=2: 153 values, mean=0.4348, std=0.1181
+k=3: 15 values, mean=0.5365, std=0.1161
+Plotting ARI Value vs batch labels for IBDome
+k=2: 11 values, mean=-0.0079, std=0.0199
+k=3: 7 values, mean=0.0097, std=0.0129
+k=4: 3 values, mean=0.0021, std=0.0166
+k=5: 1 values, mean=-0.0059, std=0.0000
+Plotting NMI Value vs batch labels for IBDome
+k=2: 11 values, mean=0.0147, std=0.0126
+k=3: 7 values, mean=0.0144, std=0.0045
+k=4: 3 values, mean=0.0225, std=0.0085
+k=5: 1 values, mean=0.0140, std=0.0000
+
+
+
+
