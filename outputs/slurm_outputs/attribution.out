@@ -1,0 +1,441 @@
+Running on bear-pg0201u04a
+[ibdome_CD] included models for consensus: {'betavae', 'arvga', 'vgae'}
+[ibdome_CD] using run: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for ae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for ae: protein
+CXCL8    0.215204
+VEGFA    0.182538
+CD8A     0.273420
+CCL7     0.175749
+CDCP1    0.277147
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for dae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for dae: protein
+CXCL8    0.211189
+VEGFA    0.209221
+CD8A     0.259767
+CCL7     0.181937
+CDCP1    0.258313
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for betavae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for betavae: protein
+CXCL8    0.553572
+VEGFA    0.353952
+CD8A     0.493941
+CCL7     0.422236
+CDCP1    0.453275
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'importance_l2', 'importance_abs_mean'], dtype='object')
+Latent data columns for vgae: Index(['z_0', 'z_1', 'z_2', 'z_3'], dtype='object')
+Importance data for vgae: protein
+TNFSF14    0.219532
+CXCL11     0.193350
+MMP10      0.178990
+CCL3       0.162637
+CCL25      0.161907
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for arvga: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for arvga: protein
+TNF      0.301113
+IL18     0.253015
+CCL25    0.251306
+CASP8    0.249303
+VEGFA    0.248964
+Name: importance_l2, dtype: float64
+  models with latent attributions: ['ae', 'dae', 'betavae', 'vgae', 'arvga']
+  models with aggregated importance: ['ae', 'dae', 'betavae', 'vgae', 'arvga']
+[ibdome_CD] plotting all latent heatmaps: 5 models, 3 rows x 2 cols
+
+  [ibdome_CD] AE -- top proteins per latent dim:
+latent_dim       z_0    z_1       z_2    z_3      z_4     z_5     z_6      z_7
+rank                                                                          
+1              CXCL1   NTF3       ADA  CCL13    CCL28    CD8A     TNF  TNFSF14
+2             FLT3LG  CXCL9     SIRT2   IFNG  S100A12  IL10RA   FGF21    CDCP1
+3               CCL2    TNF  EIF4EBP1    CD6     CCL2  SLAMF1     CD6    AXIN1
+4           EIF4EBP1  IL12B    STAMBP  KITLG     CCL8     TNF  CXCL11      OSM
+5              CCL28  CCL19     CASP8  CXCL1      TNF     CD6    IL10      TNF
+
+  [ibdome_CD] DAE -- top proteins per latent dim:
+latent_dim      z_0    z_1       z_2    z_3       z_4     z_5      z_6      z_7
+rank                                                                           
+1              CCL2  IL12B       ADA  CXCL1       TNF     TNF   CXCL11  TNFSF14
+2           TNFSF11  CCL28  EIF4EBP1  MMP10   S100A12  SLAMF1    CDCP1     TGFA
+3            FLT3LG  CXCL9    STAMBP  CDCP1  EIF4EBP1  IL10RA  SULT1A1    KITLG
+4             CXCL6  CXCL5     SIRT2  AXIN1     FGF21     CD6      TNF    CDCP1
+5             CXCL1   NTF3     CASP8   IFNG       IL7     ADA     CD8A    FGF21
+
+  [ibdome_CD] BETAVAE -- top proteins per latent dim:
+latent_dim        z_0      z_1      z_2    z_3     z_4    z_5       z_6    z_7
+rank                                                                          
+1               FGF19  SULT1A1    CCL13    IL6     TNF  CCL20  EIF4EBP1    TNF
+2               CXCL8    AXIN1      CD6  KITLG   IL17A   IFNG   SULT1A1   CCL4
+3                MMP1  TNFSF14  TNFSF11    ADA    IFNG  CCL28      CCL8  IL12B
+4           TNFRSF11B      OSM   CXCL11    CD6   FGF21   TGFA     CXCL5  CXCL1
+5             TNFSF11    CASP8    SIRT2   CD8A  SLAMF1  CXCL1       ADA  CXCL6
+
+  [ibdome_CD] VGAE -- top proteins per latent dim:
+latent_dim      z_0     z_1      z_2      z_3
+rank                                         
+1             IL12B   CCL25  TNFSF14      HGF
+2              CCL3    IL18   CXCL10     CCL7
+3           S100A12   MMP10   CXCL11   CXCL11
+4              IL10  CXCL11    MMP10  TNFSF14
+5             CXCL9   IL17C     TGFA     TGFA
+
+  [ibdome_CD] ARVGA -- top proteins per latent dim:
+latent_dim     z_0     z_1       z_2      z_3    z_4      z_5     z_6    z_7
+rank                                                                        
+1             CCL4   CXCL8     AXIN1      CD6  CASP8      TNF   VEGFA    TNF
+2             TGFA  IL10RA       IL6    VEGFA  KITLG  TNFSF11  STAMBP  CCL25
+3            IL17A   IL12B      IL18    CCL19  FGF19    CCL23     TNF  FGF21
+4              OSM   CCL19  EIF4EBP1  SULT1A1  CCL13    CXCL8   CXCL1  KITLG
+5           FLT3LG   FGF21     CASP8   CXCL10  CXCL5  S100A12    IL18   IL18
+[ibdome_CD] using run: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for ae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for ae: protein
+CXCL8    0.215204
+VEGFA    0.182538
+CD8A     0.273420
+CCL7     0.175749
+CDCP1    0.277147
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for dae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for dae: protein
+CXCL8    0.211189
+VEGFA    0.209221
+CD8A     0.259767
+CCL7     0.181937
+CDCP1    0.258313
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for betavae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for betavae: protein
+CXCL8    0.553572
+VEGFA    0.353952
+CD8A     0.493941
+CCL7     0.422236
+CDCP1    0.453275
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'importance_l2', 'importance_abs_mean'], dtype='object')
+Latent data columns for vgae: Index(['z_0', 'z_1', 'z_2', 'z_3'], dtype='object')
+Importance data for vgae: protein
+TNFSF14    0.219532
+CXCL11     0.193350
+MMP10      0.178990
+CCL3       0.162637
+CCL25      0.161907
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for arvga: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for arvga: protein
+TNF      0.301113
+IL18     0.253015
+CCL25    0.251306
+CASP8    0.249303
+VEGFA    0.248964
+Name: importance_l2, dtype: float64
+
+  [ibdome_CD] top consensus proteins:
+          mean_rank  n_in_top_k
+protein                        
+TNF             5.6           4
+TGFA           11.2           3
+EIF4EBP1       12.0           3
+SIRT2          15.0           3
+FGF21          16.2           3
+SULT1A1        16.6           2
+CASP8          18.6           2
+ADA            19.6           2
+CCL2           23.4           2
+CCL25          25.8           2
+[ibdome_CD] using run: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for betavae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for betavae: protein
+CXCL8    0.553572
+VEGFA    0.353952
+CD8A     0.493941
+CCL7     0.422236
+CDCP1    0.453275
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for arvga: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for arvga: protein
+TNF      0.301113
+IL18     0.253015
+CCL25    0.251306
+CASP8    0.249303
+VEGFA    0.248964
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'importance_l2', 'importance_abs_mean'], dtype='object')
+Latent data columns for vgae: Index(['z_0', 'z_1', 'z_2', 'z_3'], dtype='object')
+Importance data for vgae: protein
+TNFSF14    0.219532
+CXCL11     0.193350
+MMP10      0.178990
+CCL3       0.162637
+CCL25      0.161907
+Name: importance_l2, dtype: float64
+
+  [ibdome_CD] top consensus proteins:
+          mean_rank  n_in_top_k
+protein                        
+TNF        8.666667           2
+TGFA       9.000000           2
+SULT1A1   18.333333           2
+FGF21     19.666667           2
+IL18      20.000000           2
+CCL25     21.000000           2
+CXCL8     15.000000           1
+STAMBP    17.000000           1
+EIF4EBP1  18.000000           1
+SIRT2     20.666667           1
+[ukb_CD] included models for consensus: {'vgae', 'arvga'}
+[ukb_CD] using run: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for ae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for ae: protein
+EIF4EBP1    0.215221
+FLT3LG      0.268538
+FGF23       0.199164
+FGF21       0.231375
+FGF19       0.232760
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for dae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for dae: protein
+EIF4EBP1    0.214460
+FLT3LG      0.349435
+FGF23       0.185292
+FGF21       0.307786
+FGF19       0.218679
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for betavae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for betavae: protein
+EIF4EBP1    0.418829
+FLT3LG      0.431732
+FGF23       0.351134
+FGF21       0.380163
+FGF19       0.440935
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'importance_l2', 'importance_abs_mean'], dtype='object')
+Latent data columns for vgae: Index(['z_0', 'z_1', 'z_2', 'z_3'], dtype='object')
+Importance data for vgae: protein
+SULT1A1    0.122491
+IL17A      0.115785
+AXIN1      0.106024
+VEGFA      0.104108
+TNFRSF9    0.099024
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for arvga: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for arvga: protein
+IL7      0.278501
+CCL7     0.267864
+CCL4     0.263031
+IL17C    0.262271
+FGF19    0.260700
+Name: importance_l2, dtype: float64
+  models with latent attributions: ['ae', 'dae', 'betavae', 'vgae', 'arvga']
+  models with aggregated importance: ['ae', 'dae', 'betavae', 'vgae', 'arvga']
+[ukb_CD] plotting all latent heatmaps: 5 models, 3 rows x 2 cols
+
+  [ukb_CD] AE -- top proteins per latent dim:
+latent_dim      z_0     z_1      z_2      z_3    z_4     z_5    z_6      z_7
+rank                                                                        
+1           S100A12     CD6     CCL2      CD6  AXIN1  IL10RA    CD6  TNFSF11
+2               OSM  FLT3LG     CCL7    FGF21   MMP1   IL17C  IL12B    CCL25
+3              TGFA    IFNG  TNFRSF9    CCL28  VEGFA   CCL25    TNF    VEGFA
+4               HGF    IL10  TNFSF11  TNFSF14    IL7    IFNG   IFNG    KITLG
+5           TNFSF14    NTF3    CXCL8     TGFA  CXCL1   KITLG  CCL25    IL17C
+
+  [ukb_CD] DAE -- top proteins per latent dim:
+latent_dim      z_0     z_1        z_2    z_3    z_4     z_5      z_6      z_7
+rank                                                                          
+1               OSM  FLT3LG      CXCL6    CD6  CXCL1  IL10RA    IL12B    KITLG
+2           S100A12   CDCP1  TNFRSF11B  FGF21  CCL13  IL18R1  TNFSF11  TNFRSF9
+3              TGFA    IL10       NTF3   TGFA  VEGFA     ADA      TNF  TNFSF11
+4           TNFSF14    NTF3     STAMBP  CCL25  CDCP1    IFNG      CD6    CCL23
+5               HGF     CD6      CXCL8   IL18  AXIN1    NTF3     CCL7    CXCL9
+
+  [ukb_CD] BETAVAE -- top proteins per latent dim:
+latent_dim      z_0        z_1       z_2      z_3    z_4      z_5      z_6    z_7
+rank                                                                             
+1           TNFSF14  TNFRSF11B    CXCL11    KITLG  CCL13  TNFRSF9    AXIN1  FGF19
+2             KITLG     FLT3LG    CXCL10    CCL25  VEGFA    CXCL5     TGFA    ADA
+3               CD6    TNFSF11  EIF4EBP1     MMP1  SIRT2    CCL23      OSM  FGF23
+4             IL17C      CCL20      CCL3  TNFSF11  AXIN1    CXCL9  S100A12    IL6
+5            IL20RA       CCL2      CCL4    CASP8  CXCL5    IL12B      HGF   IFNG
+
+  [ukb_CD] VGAE -- top proteins per latent dim:
+latent_dim      z_0     z_1      z_2      z_3
+rank                                         
+1             KITLG   VEGFA  SULT1A1     IFNG
+2             CDCP1   FGF23    AXIN1    IL17A
+3              CCL4     CD6    SIRT2    AXIN1
+4             IL12B    IL18   STAMBP     CCL7
+5           TNFRSF9  IL18R1    CASP8  TNFRSF9
+
+  [ukb_CD] ARVGA -- top proteins per latent dim:
+latent_dim      z_0     z_1      z_2        z_3       z_4     z_5      z_6      z_7
+rank                                                                               
+1              CD8A   CCL20      IL7     STAMBP      CCL4   IL17C     NTF3   IL10RA
+2              IL18   CCL25    CXCL5      CASP8     FGF19   CCL23  TNFSF11   CXCL10
+3             FGF19     IL7  TNFSF11     IL18R1      CCL7   CXCL9  TNFRSF9   SLAMF1
+4           SULT1A1  CXCL11    VEGFA  TNFRSF11B      TGFA  STAMBP  SULT1A1  TNFSF11
+5             SIRT2   IL17C    IL17A      CCL25  EIF4EBP1   VEGFA   IL18R1      IL7
+[ukb_CD] using run: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for ae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for ae: protein
+EIF4EBP1    0.215221
+FLT3LG      0.268538
+FGF23       0.199164
+FGF21       0.231375
+FGF19       0.232760
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for dae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for dae: protein
+EIF4EBP1    0.214460
+FLT3LG      0.349435
+FGF23       0.185292
+FGF21       0.307786
+FGF19       0.218679
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for betavae: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for betavae: protein
+EIF4EBP1    0.418829
+FLT3LG      0.431732
+FGF23       0.351134
+FGF21       0.380163
+FGF19       0.440935
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'importance_l2', 'importance_abs_mean'], dtype='object')
+Latent data columns for vgae: Index(['z_0', 'z_1', 'z_2', 'z_3'], dtype='object')
+Importance data for vgae: protein
+SULT1A1    0.122491
+IL17A      0.115785
+AXIN1      0.106024
+VEGFA      0.104108
+TNFRSF9    0.099024
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for arvga: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for arvga: protein
+IL7      0.278501
+CCL7     0.267864
+CCL4     0.263031
+IL17C    0.262271
+FGF19    0.260700
+Name: importance_l2, dtype: float64
+
+  [ukb_CD] top consensus proteins:
+         mean_rank  n_in_top_k
+protein                       
+TNFSF11        9.8           3
+KITLG         17.2           3
+IL10RA        20.2           3
+OSM           14.0           2
+TGFA          14.2           2
+SULT1A1       17.0           2
+IL17C         17.6           2
+FGF19         19.6           2
+S100A12       20.4           2
+FLT3LG        21.0           2
+[ukb_CD] using run: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'importance_l2', 'importance_abs_mean'], dtype='object')
+Latent data columns for vgae: Index(['z_0', 'z_1', 'z_2', 'z_3'], dtype='object')
+Importance data for vgae: protein
+SULT1A1    0.122491
+IL17A      0.115785
+AXIN1      0.106024
+VEGFA      0.104108
+TNFRSF9    0.099024
+Name: importance_l2, dtype: float64
+Attribution df columns: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7', 'importance_l2',
+       'importance_abs_mean'],
+      dtype='object')
+Latent data columns for arvga: Index(['z_0', 'z_1', 'z_2', 'z_3', 'z_4', 'z_5', 'z_6', 'z_7'], dtype='object')
+Importance data for arvga: protein
+IL7      0.278501
+CCL7     0.267864
+CCL4     0.263031
+IL17C    0.262271
+FGF19    0.260700
+Name: importance_l2, dtype: float64
+
+  [ukb_CD] top consensus proteins:
+         mean_rank  n_in_top_k
+protein                       
+CCL7           6.0           2
+IL10RA         8.0           2
+SULT1A1        7.0           1
+VEGFA          9.0           1
+SIRT2         10.5           1
+FGF19         12.5           1
+TNFSF11       15.0           1
+CCL4          16.0           1
+TNFRSF9       18.0           1
+CCL20         19.5           1
+
+IBDOME vs UKB agreement per model:
+   model  spearman_IBDOME_vs_UKB
+0  arvga                0.127442
+1   vgae               -0.148297
+
+All plots saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/attribution_analysis/consensus_only
+
+=== ibdome_CD: significant consensus proteins (p < 0.05) ===
+Empty DataFrame
+Columns: [observed_n_in_top_k, fwer_pvalue]
+Index: []
+
+=== ukb_CD: significant consensus proteins (p < 0.05) ===
+Empty DataFrame
+Columns: [observed_n_in_top_k, fwer_pvalue]
+Index: []
