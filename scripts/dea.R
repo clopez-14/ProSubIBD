@@ -132,6 +132,65 @@ for (lab in cluster_names) {
   cat("Mean: ", age_mean, ",   SD: ", age_sd, "\n")
 }
 
+cat_vars <- c("sex", preexisting_conditions, riskfactors, steroid)
+cont_vars <- c("age")
+group_var <- "consensus_label"
+
+# ---- 1. Categorical: flag variables whose chi-square assumptions fail --------
+check_small_counts <- function(df, vars, group, min_expected = 5) {
+  purrr::map_dfr(vars, function(v) {
+    tab <- table(df[[v]], df[[group]])          # NAs are excluded by default
+    if (nrow(tab) < 2 || ncol(tab) < 2) {
+      return(tibble(var = v, min_observed = NA, min_expected = NA, small = NA))
+    }
+    exp <- suppressWarnings(chisq.test(tab)$expected)
+    tibble(
+      var          = v,
+      min_observed = min(tab),
+      min_expected = round(min(exp), 2),
+      small        = min(exp) < min_expected,   # any expected cell count below threshold
+    )
+  })
+}
+
+cat_check <- check_small_counts(metadata, cat_vars, group_var)
+print(cat_check)
+small_count_vars <- cat_check %>% filter(small %in% TRUE) %>% pull(var)
+
+# ---- 2. Continuous: flag non-normal variables (per cluster) -------------------
+# sample skewness without extra packages (moment-based)
+skew <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) < 3) return(NA_real_)
+  m <- mean(x)
+  mean((x - m)^3) / mean((x - m)^2)^1.5
+}
+
+check_normality <- function(df, vars, group, alpha = 0.05) {
+  purrr::map_dfr(vars, function(v) {
+    df %>%
+      filter(!is.na(.data[[v]]), !is.na(.data[[group]])) %>%
+      group_by(.data[[group]]) %>%
+      summarise(
+        n        = n(),
+        shapiro_p = if (n() >= 3 && n() <= 5000) shapiro.test(.data[[v]])$p.value else NA_real_,
+        skewness = skew(.data[[v]]),
+        .groups  = "drop"
+      ) %>%
+      summarise(
+        var        = v,
+        min_n      = min(n),
+        min_shapiro_p = min(shapiro_p, na.rm = TRUE),
+        max_abs_skew  = max(abs(skewness)),
+        nonnormal  = any(shapiro_p < alpha, na.rm = TRUE)
+      )
+  })
+}
+
+norm_check <- check_normality(metadata, cont_vars, group_var)
+print(norm_check)
+nonnormal_vars <- norm_check %>% filter(nonnormal) %>% pull(var)
+
 # Computing p-values for clinical variables between discovered subtypes
 tab1 <- CreateTableOne(
   vars = c(clinical_vars, preexisting_conditions, riskfactors, steroid),
@@ -139,21 +198,12 @@ tab1 <- CreateTableOne(
   data = metadata,
   test = TRUE
 )
-small_count_vars <- c(
-  "preexisting_diabetes_mellitus",
-  "preexisting_coronary_heart_disease",
-  "preexisting_arterial_hypertension",
-  "preexisting_autoimmune_disease",
-  "preexisting_osteoporosis",
-  "preexisting_malignant_tumor",
-  "preexisting_depression",
-  "riskfactor_pedigree"
-)
+
 
 # save clinical variable summary table
 clinical_summary <- print(tab1,
   exact = small_count_vars,
-  nonnormal = c("age"),
+  nonnormal = cont_vars,
   addOverall = TRUE,
   showAllLevels = TRUE,
   noSpaces = TRUE,
