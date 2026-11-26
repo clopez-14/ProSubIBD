@@ -203,7 +203,7 @@ tab1 <- CreateTableOne(
 # save clinical variable summary table
 clinical_summary <- print(tab1,
   exact = small_count_vars,
-  nonnormal = cont_vars,
+  nonnormal = nonnormal_vars,
   addOverall = TRUE,
   showAllLevels = TRUE,
   noSpaces = TRUE,
