@@ -116,6 +116,11 @@ def main():
         {'min_pathway_size': 5, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'}
     ]
 
+    # create table one comparing datasets
+    r_script = os.path.join(PROJECT_ROOT, "scripts", "cross_cohort_t1.R")
+    subprocess.run(["Rscript", r_script], check=True)
+    
+
     for dataset in DATASETS:
         print(f"Biological analysis for {dataset} with seed {seed}")
         # perform limma
