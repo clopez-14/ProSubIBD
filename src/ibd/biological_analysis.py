@@ -19,7 +19,8 @@ import os
 import json
 import time
 import requests
-
+import datetime
+from pathlib import Path
 
 from scipy.stats import spearmanr
 from scipy.stats import chi2
@@ -44,28 +45,57 @@ DATASET_MAP = {
     "joint": "Joint (IBDome + UK Biobank)"
 }
 
-def format_terms(terms: pd.Series) -> pd.Series:
+LIB_DIR = PROJECT_ROOT / 'data' / 'gene_set_libraries'
+
+def save_gene_set_libraries(names=list(DATABASES.keys()), lib_dir=LIB_DIR, organism='Human', overwrite=False):
     """
-    Format the terms in the GSEA or ORA results for better readability.
-
-    Parameters
-    ----------
-    terms : pd.Series
-        Series containing the terms to format.
-
-    Returns
-    -------
-    pd.Series
-        Series with formatted terms.
+    Download Enrichr libraries once: save as .json (ORA) and .gmt (GSEA)
     """
-    # Only take after '__'
-    formatted_terms = terms.apply(lambda x: x.split('__')[-1] if '__' in x else x)
 
-    # Remove (GO:...) or R-HSA... after the term
-    formatted_terms = formatted_terms.apply(lambda x: x.split('R-HSA')[0].strip() if 'R-HSA' in x else x)
-    formatted_terms = formatted_terms.apply(lambda x: x.split('(GO:')[0].strip() if '(GO:' in x else x)
-    
-    return formatted_terms
+    lib_dir = Path(lib_dir)
+    lib_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = lib_dir / 'library_metadata.json'
+    meta = json.load(open(meta_path)) if meta_path.exists() else {}
+
+    for name in names:
+        json_path = lib_dir / f'{name}.json'
+        gmt_path = lib_dir / f'{name}.gmt'
+
+        if not overwrite and json_path.exists() and gmt_path.exists():
+            print(f'Library {name} already exists, skipping download')
+            continue
+
+        lib = gp.get_library(name=name, organism=organism) # dict: term -> list of genes
+
+        # JSON
+        tmp = json_path.with_suffix('.tmp')
+        with open(tmp, 'w') as f:
+            json.dump(lib, f)
+        os.replace(tmp, json_path)
+
+        # GMT
+        tmp = gmt_path.with_suffix('.tmp')
+        with open(tmp, 'w') as f:
+            for term, genes in lib.items():
+                f.write(f"{term}\t{name}\t" + "\t".join(genes) + "\n")
+        os.replace(tmp, gmt_path)
+
+        meta[name] = {
+            'downloaded': datetime.date.today().isoformat(),
+            'gseapy_version': gp.__version__,
+            'organism': organism,
+            'n_terms': len(lib)
+        }
+
+    with open(meta_path, 'w') as f:
+        json.dump(meta, f, indent=2)
+
+def load_gene_set_library(name, lib_dir=LIB_DIR):
+    """
+    Load Enrichr libraries from .json files
+    """
+    with open(lib_dir / f'{name}.json') as f:
+        return json.load(f)
 
 def get_significant_proteins(limma_df, comparison, direction='up', log2fc_threshold=0.5, alpha=0.05):
     subset = limma_df[limma_df['comparison'] == comparison].copy()
@@ -258,8 +288,9 @@ def run_gsea(dataset: str,
     subset = limma_results[limma_results['comparison'] == comparison].copy()
 
     # map protein names to HGNC symbols for GSEA
-    if dataset == 'ibdome':
-        subset['protein'] = [IBDOME92_TO_HGNC.get(p, p) for p in subset['protein']]
+    # if dataset == 'ibdome':
+    #     subset['protein'] = [IBDOME92_TO_HGNC.get(p, p) for p in subset['protein']]
+    # protein are already mapped
 
     # create ranked list
     print(f"Creating ranked list for {comparison}")
@@ -269,15 +300,33 @@ def run_gsea(dataset: str,
     )
 
     ranked = (subset[['protein', 'rank_metric']]
-        .sort_values(by='rank_metric', ascending=False)
+        .sort_values(by=['rank_metric', 'protein'], ascending=False, kind='mergesort')
         .set_index('protein')["rank_metric"]
     )
 
     out_dir = os.path.join(dir, f"gsea_results/{comparison}/")
     os.makedirs(out_dir, exist_ok=True)
 
-    gene_set_dir = PROJECT_ROOT / 'gene_sets'
-    gene_sets = [os.path.join(gene_set_dir, f"{db_name}.gmt") for db_name in DATABASES.keys()]
+    # compute GSEA preranked per library - this will perform FDR for single library, but not across libraries
+    results = []
+    for db_name in DATABASES.keys():
+        gsea_results = gp.prerank(rnk=ranked,
+                                  gene_sets=load_gene_set_library(db_name),
+                                  min_size=min_pathway_size,
+                                  max_size=max_pathway_size,
+                                  permutation_num=10000, # 10,000 permutations for more robust results
+                                    seed=seed,
+                                threads=1,
+                                  outdir=None) # only save below
+
+        df = gsea_results.res2d.copy()
+        df.insert(0, 'library', db_name)
+        results.append(df)
+
+    gsea_results = pd.concat(results, ignore_index=True)
+    gsea_results.to_csv(os.path.join(out_dir, f"gsea_results.csv"), index=False)
+
+    gene_sets = [load_gene_set_library(db_name) for db_name in DATABASES.keys()]
 
     print(f"Running preranked GSEA")
     gsea_results = gp.prerank(rnk=ranked,
@@ -286,6 +335,7 @@ def run_gsea(dataset: str,
                               max_size=max_pathway_size,
                               permutation_num=10000, # 10,000 permutations for more robust results
                                 seed=seed,
+                            threads=1,
                               outdir=None) # only save below
 
     # save results to csv
@@ -433,135 +483,6 @@ def gsea_dot_plot(
                     bbox_inches='tight',
                     facecolor='white')
 
-
-def plot_hub_proteins(gsea_results, direction, threshold, statistic, top_n, title, dataset, disease, seed,save_dir):
-    """
-    Construct a co-pathway network from enriched/exploratory pathways found using GSEA results.
-
-    Show top 20 protens by degree in the largest connected component of the network.
-
-    Top 5 proteins are hub proteins, and are labelled with their degree in the network.
-    """
-    if statistic not in ['NOM p-val', 'FDR q-val']:
-        raise ValueError("statistic must be 'NOM p-val' or 'FDR q-val'")
-    gsea_results_df = gsea_results.res2d
-
-    filtered = gsea_results_df[gsea_results_df[statistic] < threshold]
-
-    if direction == "up":
-        filtered = filtered[filtered['NES'] > 0]
-    elif direction == "down":
-        filtered = filtered[filtered['NES'] < 0]
-    else:
-        raise ValueError("direction must be 'up' or 'down'")
-    
-    filtered = filtered.sort_values(by=statistic, ascending=True).head(top_n)
-    if filtered.empty:
-        print(f"No significant pathways found for {dataset} {disease} with {statistic} < {threshold} and direction '{direction}'")
-        return
-
-    print(f"Top {top_n} pathways for {dataset} {disease} with {statistic} < {threshold} and direction '{direction}':")
-    print(filtered)
-
-    # build graph 
-    nodes, edges = set(), set()
-    for pathway in filtered.index:
-        proteins = filtered.loc[pathway, 'Lead_genes'].split(';')
-        nodes.update(proteins)
-        for i, p1 in enumerate(proteins):
-            for p2 in proteins[i+1:]: # avoid self-loop and duplicate edges
-                edges.add((p1, p2))
-    
-    G = nx.Graph()
-    G.add_nodes_from(nodes)
-    G.add_edges_from(edges)
-
-    # print min and max degree
-    degrees = dict(G.degree())
-    min_degree = min(degrees.values())
-    max_degree = max(degrees.values())
-    print(f"Network: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges, min degree: {min_degree}, max degree: {max_degree}")
-    
-    connected_components = list(nx.connected_components(G))
-    print(f"\nNumber of connected components: {len(connected_components)}")
-
-    # take the largest connected component
-    largest_cc = max(connected_components, key=len)
-    G = G.subgraph(largest_cc).copy()
-    print(f"Network: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
-    degrees = dict(G.degree())
-    sorted_degree = sorted(degrees.items(), key=lambda x: x[1], reverse=True)
-    top_20_hub_proteins = [node for node, degree in sorted_degree[:20]]
-
-    H = G.subgraph(top_20_hub_proteins).copy() # for plotting only the top 20 hub proteins
-
-    # layout
-    pos = nx.spring_layout(H, seed=seed, k=2.5, iterations=150)
-
-    # degree-scaled node sizes
-    degrees = dict(H.degree())
-
-    deg_min = min(degrees.values())
-    deg_max = max(degrees.values())
-
-    def normalize_degree(d, min_size=1000, max_size=2500):
-        if deg_max == deg_min:
-            return (min_size + max_size) / 2
-        return min_size + (d - deg_min) / (deg_max - deg_min) * (max_size - min_size)
-
-    node_sizes = [normalize_degree(degrees[node]) for node in H.nodes()]
-
-    # top n hub proteins by degree from original graph
-    degrees = dict(G.degree())
-    sorted_degree = sorted(degrees.items(), key=lambda x: x[1], reverse=True)
-    hub_proteins = [node for node, degree in sorted_degree[:top_n]]
-    hub_protein_degrees = {node: degrees[node] for node in hub_proteins}
-
-
-    # node color map: hub proteins in orange, others in skyblue
-    node_colors = ['orange' if node in hub_proteins else 'skyblue' for node in H.nodes()]
-
-    # labes - include degree for hub proteins
-    labels = {node: f"{node}\n({degrees[node]})" if node in hub_proteins else node for node in H.nodes()}
-
-    fig, ax = plt.subplots(figsize=(12, 12))
-    nx.draw_networkx_edges(H, pos, ax=ax, 
-                           edge_color='gray', alpha=0.6)
-
-    nx.draw_networkx_nodes(H, pos, ax=ax, 
-                           node_size=node_sizes, node_color=node_colors)
-
-    nx.draw_networkx_labels(H, pos, ax=ax, labels=labels, font_size=12, font_weight='bold')
-
-    ax.set_title(title, fontsize=20, fontweight='bold')
-    ax.axis('off')
-    plt.tight_layout()
-
-    if save_dir:
-        plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{direction}_hub_proteins.png"), bbox_inches='tight', dpi=300)
-
-
-
-    # print proteins in order of degree
-    print(f"Top 20 hub proteins:")
-    for node, degree in sorted_degree[:20]:
-        print(f"Hub protein: {node}, Degree: {degree}")
-
-    # return proteins from largest connected component in order of degree
-    return [protein for protein, degree in sorted_degree if protein in largest_cc]
-
-LIB_DIR = PROJECT_ROOT / 'data' / 'gene_set_libraries'
-
-def get_library_cached(name):
-    os.makedirs(LIB_DIR, exist_ok=True)
-    path = LIB_DIR / f'{name}.json'
-    if not path.exists():                                   # needs internet only on the first call
-        lib = gp.get_library(name=name, organism='Human')   # dict: term -> list of genes
-        with open(path, 'w') as f:
-            json.dump(lib, f)
-    with open(path) as f:
-        return json.load(f)
-
 def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, background=None):
     """
     Run Over-Representation Analysis (ORA) on the list of significant proteins.
@@ -573,10 +494,12 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
 
 
     # map significant proteins to HGNC symbols for ORA
-    significant_proteins = [IBDOME92_TO_HGNC.get(p, p) for p in significant_proteins]
+    # significant_proteins = [IBDOME92_TO_HGNC.get(p, p) for p in significant_proteins]
+
+    significant_proteins = sorted(set(significant_proteins))  # remove duplicates and sort
 
     if background is not None:
-        background = sorted({IBDOME92_TO_HGNC.get(p, p) for p in background})
+        # background = sorted({IBDOME92_TO_HGNC.get(p, p) for p in background})
         bg_set = set(background)
         dropped = [p for p in significant_proteins if p not in bg_set]
         significant_proteins = [p for p in significant_proteins if p in bg_set]
@@ -599,24 +522,11 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
 
     for db_key, db_name in DATABASES.items():
         print(f"Running ORA for {db_name}")
-        if background is None:
-            time.sleep(10)  # to avoid hitting API rate limits
-
-            # new_dir = os.path.join(out_dir, f"{db_name.replace(' ', '_')}")
-            # os.makedirs(new_dir, exist_ok=True)
-
-            enr = gp.enrichr(gene_list=protein_list,
-                            gene_sets=db_key,
-                            organism='human',
-                            verbose=False,
-                            outdir=None)  # do not save to disk, we will save manually below
-
-        else:
-            enr = gp.enrichr(gene_list=protein_list,
-                            gene_sets=get_library_cached(db_key),
-                            verbose=False,
-                            outdir=None,  # do not save to disk, we will save manually below
-                            background=background)
+        enr = gp.enrichr(gene_list=protein_list,
+                        gene_sets=load_gene_set_library(db_key),
+                        verbose=False,
+                        outdir=None,  # do not save to disk, we will save manually below
+                        background=background)
 
         results_df = enr.results.copy()
         results_df["Gene_set"] = db_key
@@ -627,6 +537,7 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
             .str.replace(r'\s+\(GO:\d+\)', '', regex=True)
             .str.strip()  # Remove leading/trailing whitespace
         )
+        
         full_results_df = pd.concat([full_results_df, results_df], ignore_index=True)
         sig = results_df[results_df['Adjusted P-value'] < 0.05
                          ].sort_values(by='Adjusted P-value', ascending=True)
