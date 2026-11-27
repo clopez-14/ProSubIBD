@@ -7,7 +7,7 @@ from ibd.biological_analysis import (save_gene_set_libraries,
                                      get_string_network, network_metrics, plot_ppi_network,
                                      make_hallmark_plot, make_hallmark_panel, make_hallmark_panel_v2,
                                      make_heatmap, 
-                                     DATASET_MAP, volcano_panel,
+                                     DATASET_MAP,
                                      cross_cohort_hallmark, assign_regulation_colour,
                                      consensus_panel, concordance_scatter)
 
@@ -113,11 +113,6 @@ def main():
 
     sig_proteins = {}
 
-    gsea_settings = [
-        {'min_pathway_size': 10, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'},
-        {'min_pathway_size': 5, 'max_pathway_size': 60, 'threshold': 0.05, 'statistic': 'NOM p-val'}
-    ]
-
     # create table one comparing datasets
     r_script = os.path.join(PROJECT_ROOT, "scripts", "cross_cohort_t1.R")
     subprocess.run(["Rscript", r_script], check=True)
@@ -157,10 +152,9 @@ def main():
         os.makedirs(figure_dir, exist_ok=True)
         model_visualisation(latent_dir, consensus_labels, 
                             f"{DATASET_MAP[dataset]} {DISEASE} Consensus Label mapped onto Latent Spaces", 
-                            seed, save_dir=figure_dir, figure_name=f"{dataset}_{DISEASE}_consensus_clustering")
+                            seed, save_dir=figure_dir, figure_name=f"consensus_clustering")
 
         # exit(0)  # Exit after plotting UMAPs for testing purposes
-
 
         # for ibdome print batch labels 
         if dataset == 'ibdome':
@@ -184,7 +178,7 @@ def main():
 
             model_visualisation(latent_dir, np.array(batch_labels_mapped),
                                 f"{DATASET_MAP[dataset]} - {DISEASE} Batch Labels",
-                                seed, save_dir=figure_dir, figure_name=f"{dataset}_{DISEASE}_batch_labels")
+                                seed, save_dir=figure_dir, figure_name=f"batch_labels")
 
         # limma results
         limma_path = os.path.join(results_path, "r_results/full_limma.csv")
@@ -238,6 +232,7 @@ def main():
         os.makedirs(out_dir, exist_ok=True)
 
         # ora
+        print(f"\nORA without background")
         c1_dir = os.path.join(out_dir, f"C1_up")
         c2_dir = os.path.join(out_dir, f"C1_down")
         os.makedirs(c1_dir, exist_ok=True)
@@ -247,6 +242,7 @@ def main():
         ora_c2 = run_ora(c2_proteins, f'C1_down', out_dir=c2_dir)
 
         # ora with background
+        print(f"\nORA WITH background")
         background_proteins = limma_results['protein'].tolist()
         c1_dir_bg = os.path.join(out_dir, f"C1_up_background")
         c2_dir_bg = os.path.join(out_dir, f"C1_down_background")
@@ -261,20 +257,16 @@ def main():
         # make_hallmark_panel_v2(dataset=dataset, seed=seed) if len(DISEASEs) > 1 else None
         
         # gsea
-        settings = gsea_settings[['CD', 'UC'].index(DISEASE)]
+        print(f"\nGSEA...")
         for comparison in comparisons:
             gsea_results = run_gsea(dataset=dataset,
                                     disease=DISEASE,
                                     seed=seed,
-                                    comparison=comparison,
-                                    min_pathway_size=settings['min_pathway_size'],
-                                    max_pathway_size=settings['max_pathway_size'])
+                                    comparison=comparison)
 
 
             gsea_dot_plot(gsea_results, 
                         comparison=comparison,
-                        threshold=settings['threshold'],
-                        statistic=settings['statistic'],
                         top_n=10,
                         title=f"{DATASET_MAP[dataset]} - {DISEASE} GSEA Dot Plot",
                         dataset=dataset,
@@ -284,6 +276,7 @@ def main():
 
         # ppi network using STRING database
         # uses proteins with log2FC > 0.5 and adj.P.Val < 0.05 for C1 vs C2 comparison
+        print(f"\nPPI Network Analysis using STRING database...")
         scores = [400, 700, 900]
         for score in scores:
             ppi_dir = os.path.join(results_path, "ppi_networks", f"score_{score}")
@@ -348,7 +341,7 @@ def main():
 
         make_heatmap(dataset=dataset, disease=DISEASE, seed=seed)
 
-        print(f"Analysis completed for {dataset} | {DISEASE} | {seed}")
+        print(f"Analysis completed for {dataset} | {DISEASE} | {seed}\n\n")
 
     # Cross-cohort hallmark analysis
     seed_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}")

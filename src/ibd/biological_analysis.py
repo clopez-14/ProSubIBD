@@ -455,15 +455,6 @@ def gsea_dot_plot(
     y_top = len(df) - 0.5
 
     if save_dir:
-        # pdfs_dir = os.path.join(save_dir, "pdfs")
-        # os.makedirs(pdfs_dir, exist_ok=True)
-        # plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.pdf"), 
-        #             bbox_inches='tight', 
-        #             facecolor='white',
-        #             backend='pdf')
-        
-        # pngs_dir = os.path.join(save_dir, "pngs")
-        # os.makedirs(pngs_dir, exist_ok=True)
         plt.savefig(os.path.join(save_dir, f"{comparison}_gsea_dot_plot.png"), 
                     dpi=300,
                     bbox_inches='tight',
