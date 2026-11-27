@@ -1,0 +1,538 @@
+Running on bear-pg0201u04a
+Seed: 1
+Project root: /rds/homes/c/cxl1251/ProSubIBD
+# A tibble: 1 × 4
+  var   min_observed min_expected small
+  <chr>        <int>        <dbl> <lgl>
+1 sex             99         97.6 FALSE
+# A tibble: 1 × 5
+  var   min_n min_shapiro_p max_abs_skew nonnormal
+  <chr> <int>         <dbl>        <dbl> <lgl>    
+1 age     200  0.0000000264        0.719 TRUE     
+Biological analysis for ibdome with seed 1
+Running DEA for IBDome dataset and disease: CD 
+[1] "Loading model labels from directory: outputs/model_results/seed_1/ibdome/ibdome_CD"
+Loading IBDome labels from outputs/model_results/seed_1/ibdome/ibdome_CD 
+[1] "Number of clusters: 2"
+C1 AGE:Mean:  38.3 ,   SD:  13.76067 
+C2 AGE:Mean:  38.05 ,   SD:  15.96462 
+# A tibble: 12 × 4
+   var                                min_observed min_expected small
+   <chr>                                     <int>        <dbl> <lgl>
+ 1 sex                                          16        19.8  FALSE
+ 2 preexisting_diabetes_mellitus                 1         0.36 FALSE
+ 3 preexisting_arterial_hypertension             4         1.51 TRUE 
+ 4 preexisting_coronary_heart_disease            0         0.3  FALSE
+ 5 preexisting_osteoporosis                      1         0.2  FALSE
+ 6 preexisting_depression                        0         0.89 FALSE
+ 7 preexisting_autoimmune_disease                1         0.82 TRUE 
+ 8 preexisting_malignant_tumor                   1         0.32 TRUE 
+ 9 riskfactor_pedigree                           0         0.29 FALSE
+10 riskfactor_nicotine                           2         4.96 TRUE 
+11 riskfactor_birth_control_pill                 4         2.29 TRUE 
+12 steroids_disease_onset                        1         2.92 FALSE
+# A tibble: 1 × 5
+  var   min_n min_shapiro_p max_abs_skew nonnormal
+  <chr> <int>         <dbl>        <dbl> <lgl>    
+1 age      40   0.000000585        0.744 TRUE     
+[1] "subject_id" "CXCL8"      "VEGFA"      "CD8A"       "CCL7"      
+[6] "CDCP1"     
+[1] "CXCL8" "VEGFA" "CD8A"  "CCL7"  "CDCP1" "IL7"  
+       C1_vs_C2
+Down         24
+NotSig       22
+Up           12
+Only one pairwise contrast exists (n_clusters = 2)
+   skipping omnibus F-test
+DEA completed for ibdome dataset and disease: CD 
+Completed DEA for ibdome | CD with seed 1
+IBDome - CD Model Results
+Loading ibdome | CD model results from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD
+Loaded AE latent space shape: (201, 8)
+Loaded DAE latent space shape: (201, 8)
+Loaded ARVGA latent space shape: (201, 8)
+Loaded VGAE latent space shape: (201, 4)
+Loaded BetaVAE latent space shape: (201, 8)
+Label counts: {np.int64(1): np.int64(161), np.int64(2): np.int64(40)}
+Loaded AE latent space shape: (201, 8)
+Loaded DAE latent space shape: (201, 8)
+Loaded ARVGA latent space shape: (201, 8)
+Loaded VGAE latent space shape: (201, 4)
+Loaded BetaVAE latent space shape: (201, 8)
+Label counts: {np.str_('Berlin'): np.int64(130), np.str_('Erlangen'): np.int64(71)}
+Significant proteins for IBDome - CD (C1 vs C2):
+Upregulated: 4 proteins
+    protein     logFC     adj.P.Val
+0     KITLG  0.781707  2.520166e-14
+5     CCL13  0.679968  5.136090e-06
+11  TNFSF11  0.628985  2.218651e-04
+14  S100A12  0.645345  4.847477e-04
+Downregulated: 10 proteins
+   protein     logFC     adj.P.Val
+1     IFNG -1.960378  2.202611e-12
+2    CXCL9 -1.276582  4.949888e-09
+3      IL6 -1.309320  6.472933e-07
+4    CCL23 -0.511862  1.785425e-06
+6    IL17A -0.652810  8.802254e-06
+7    FGF21 -1.257080  3.295529e-05
+12     OSM -0.646480  4.839597e-04
+13   CCL20 -0.707377  4.847477e-04
+17  CXCL11 -0.639494  1.671606e-03
+20  CXCL10 -0.504882  4.212102e-03
+
+ORA without background
+ORA: C1_up with 4 significant proteins
+Running ORA for Reactome
+Reactome: 0 significant terms found
+Running ORA for GO_BP
+GO_BP: 62 significant terms found
+Top term in GO_BP: Monocyte Chemotaxis with FDR q-val 7.36e-06
+Running ORA for KEGG
+KEGG: 2 significant terms found
+Top term in KEGG: NF-kappa B signaling pathway with FDR q-val 8.79e-03
+Running ORA for Hallmark
+Hallmark: 0 significant terms found
+ORA: C1_down with 10 significant proteins
+Running ORA for Reactome
+Reactome: 21 significant terms found
+Top term in Reactome: Chemokine Receptors Bind Chemokines with FDR q-val 2.66e-06
+Running ORA for GO_BP
+GO_BP: 286 significant terms found
+Top term in GO_BP: Cytokine-Mediated Signaling Pathway with FDR q-val 1.28e-10
+Running ORA for KEGG
+KEGG: 19 significant terms found
+Top term in KEGG: Cytokine-cytokine receptor interaction with FDR q-val 7.45e-11
+Running ORA for Hallmark
+Hallmark: 6 significant terms found
+Top term in Hallmark: Inflammatory Response with FDR q-val 7.92e-07
+
+ORA WITH background
+ORA background: 58 measured proteins
+ORA: C1_up_background with 4 significant proteins
+Running ORA for Reactome
+Reactome: 0 significant terms found
+Running ORA for GO_BP
+GO_BP: 0 significant terms found
+Running ORA for KEGG
+KEGG: 0 significant terms found
+Running ORA for Hallmark
+Hallmark: 0 significant terms found
+ORA background: 58 measured proteins
+ORA: C1_down_background with 10 significant proteins
+Running ORA for Reactome
+Reactome: 0 significant terms found
+Running ORA for GO_BP
+GO_BP: 0 significant terms found
+Running ORA for KEGG
+KEGG: 0 significant terms found
+Running ORA for Hallmark
+Hallmark: 0 significant terms found
+No significant ORA (Hallmark) results found for ibdome CD
+Saved: hallmark_up.png
+
+GSEA...
+Running GSEA for C1_vs_C2 in ibdome CD
+Loading limma results for ibdome CD from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/r_results/full_limma.csv
+Creating ranked list for C1_vs_C2
+Reactome_2022 47 30 12 29
+GO_Biological_Process_2023 236 116 39 26
+KEGG_2021_Human 71 41 12 35
+MSigDB_Hallmark_2020 14 8 3 17
+1 significant pathways, 33 exploratory pathways found for C1_vs_C2 in ibdome CD
+
+PPI Network Analysis using STRING database...
+
+CD_C1_significant: 4 proteins
+  Mapped: 4/4 proteins
+  Unmapped: 0 proteins -- set()
+  No interactions found
+
+CD_C2_significant: 10 proteins
+  Mapped: 10/10 proteins
+  Unmapped: 0 proteins -- set()
+  Interactions: 32
+  Unique proteins in network: 10
+No network file found for CD CD_C1_significant
+
+CD_C2_significant network metrics:
+  Nodes    : 10
+  Edges    : 32
+  Density  : 0.7111
+  Diameter : 2
+  Avg path : 1.29
+
+  Hub proteins (top 10):
+    IL6: degree=9
+    CXCL10: degree=8
+    IFNG: degree=8
+    IL17A: degree=7
+    CCL20: degree=7
+    CXCL11: degree=7
+    CXCL9: degree=7
+    CCL23: degree=6
+    OSM: degree=4
+    FGF21: degree=1
+
+  Top betweenness centrality:
+    IL6: 0.2569
+    CXCL10: 0.0347
+    IFNG: 0.0347
+    IL17A: 0.0208
+    CCL20: 0.0046
+Saved: CD_C2_significant.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ppi_networks/score_400/CD_C2_significant_degree_table.csv
+
+CD_C1_significant: 4 proteins
+  Mapped: 4/4 proteins
+  Unmapped: 0 proteins -- set()
+  No interactions found
+
+CD_C2_significant: 10 proteins
+  Mapped: 10/10 proteins
+  Unmapped: 0 proteins -- set()
+  Interactions: 22
+  Unique proteins in network: 8
+No network file found for CD CD_C1_significant
+
+CD_C2_significant network metrics:
+  Nodes    : 8
+  Edges    : 22
+  Density  : 0.7857
+  Diameter : 2
+  Avg path : 1.21
+
+  Hub proteins (top 10):
+    IL6: degree=7
+    IL17A: degree=6
+    IFNG: degree=6
+    CCL20: degree=6
+    CXCL9: degree=6
+    CXCL10: degree=6
+    CXCL11: degree=5
+    OSM: degree=2
+
+  Top betweenness centrality:
+    IL6: 0.1524
+    IL17A: 0.0952
+    IFNG: 0.0095
+    CCL20: 0.0095
+    CXCL9: 0.0095
+Saved: CD_C2_significant.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ppi_networks/score_700/CD_C2_significant_degree_table.csv
+
+CD_C1_significant: 4 proteins
+  Mapped: 4/4 proteins
+  Unmapped: 0 proteins -- set()
+  No interactions found
+
+CD_C2_significant: 10 proteins
+  Mapped: 10/10 proteins
+  Unmapped: 0 proteins -- set()
+  Interactions: 12
+  Unique proteins in network: 8
+No network file found for CD CD_C1_significant
+
+CD_C2_significant network metrics:
+  Nodes    : 8
+  Edges    : 12
+  Density  : 0.4286
+  Diameter : 4
+  Avg path : 1.82
+
+  Hub proteins (top 10):
+    CXCL10: degree=5
+    IL6: degree=4
+    IFNG: degree=4
+    CXCL9: degree=3
+    IL17A: degree=3
+    CXCL11: degree=3
+    OSM: degree=1
+    CCL20: degree=1
+
+  Top betweenness centrality:
+    CXCL10: 0.4048
+    IL6: 0.2857
+    CXCL11: 0.2857
+    IFNG: 0.0714
+    CXCL9: 0.0476
+Saved: CD_C2_significant.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ppi_networks/score_900/CD_C2_significant_degree_table.csv
+Saved: heatmap_CD.png
+Analysis completed for ibdome | CD | 1
+
+
+Biological analysis for ukb with seed 1
+[1] "Loading model labels from directory: outputs/model_results/seed_1/ukb/ukb_CD"
+Loading UKB labels from outputs/model_results/seed_1/ukb/ukb_CD 
+[1] "Number of clusters: 2"
+C1 AGE:Mean:  55.94595 ,   SD:  7.929297 
+C2 AGE:Mean:  56.29286 ,   SD:  8.370466 
+# A tibble: 3 × 4
+  var            min_observed min_expected small
+  <chr>                 <int>        <dbl> <lgl>
+1 sex                      37        35.6  TRUE 
+2 smoking_status            7        12.1  FALSE
+3 smoking_past              6         7.85 TRUE 
+# A tibble: 3 × 5
+  var   min_n min_shapiro_p max_abs_skew nonnormal
+  <chr> <int>         <dbl>        <dbl> <lgl>    
+1 age      74      7.05e- 5        0.271 TRUE     
+2 bmi      74      8.70e- 5        0.932 TRUE     
+3 hba1c    70      9.11e-15        2.93  TRUE     
+[1] "id"       "EIF4EBP1" "FLT3LG"   "FGF23"    "FGF21"    "FGF19"   
+[1] "EIF4EBP1" "FLT3LG"   "FGF23"    "FGF21"    "FGF19"    "SULT1A1" 
+       C1_vs_C2
+Down          1
+NotSig       40
+Up           17
+Only one pairwise contrast exists (n_clusters = 2)
+   skipping omnibus F-test
+DEA completed for ukb dataset and disease: CD 
+Completed DEA for ukb | CD with seed 1
+UK Biobank - CD Model Results
+Loading ukb | CD model results from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD
+Loaded AE latent space shape: (214, 8)
+Loaded DAE latent space shape: (214, 8)
+Loaded ARVGA latent space shape: (214, 8)
+Loaded VGAE latent space shape: (214, 4)
+Loaded BetaVAE latent space shape: (214, 8)
+Label counts: {np.int64(1): np.int64(74), np.int64(2): np.int64(140)}
+Significant proteins for UK Biobank - CD (C1 vs C2):
+Upregulated: 11 proteins
+   protein     logFC     adj.P.Val
+0  SULT1A1  1.858509  8.947766e-22
+1   STAMBP  0.907613  1.946727e-20
+2    SIRT2  1.206218  4.479919e-20
+3    AXIN1  1.305257  6.164990e-20
+4      IL7  0.828726  1.989169e-16
+5    CASP8  0.783573  1.867087e-15
+6    CXCL1  0.953834  5.130417e-12
+7    CXCL5  1.206870  5.776452e-11
+8    CXCL6  0.786782  3.067507e-09
+9  TNFSF14  0.512859  2.839159e-08
+No significant downregulated proteins found.
+
+Low expression proteins (logFC < 0): 28
+      protein     logFC  adj.P.Val
+14       TGFA -0.287756   0.003489
+19        OSM -0.273593   0.084791
+21      FGF23 -0.213295   0.107898
+24      IL17C -0.212326   0.137771
+26      CDCP1 -0.173381   0.203690
+27     IL10RA -0.187934   0.215969
+29     SLAMF1 -0.137839   0.244354
+30      CCL19 -0.289951   0.266182
+31      FGF21 -0.324993   0.271941
+32  TNFRSF11B -0.091312   0.271941
+
+ORA without background
+ORA: C1_up with 11 significant proteins
+Running ORA for Reactome
+Reactome: 15 significant terms found
+Top term in Reactome: Chemokine Receptors Bind Chemokines with FDR q-val 2.32e-05
+Running ORA for GO_BP
+GO_BP: 84 significant terms found
+Top term in GO_BP: Antimicrobial Humoral Immune Response Mediated By  with FDR q-val 9.58e-06
+Running ORA for KEGG
+KEGG: 9 significant terms found
+Top term in KEGG: Viral protein interaction with cytokine and cytoki with FDR q-val 6.53e-06
+Running ORA for Hallmark
+Hallmark: 0 significant terms found
+Not enough significant proteins for ORA (found 0, required 2)
+
+ORA WITH background
+ORA background: 58 measured proteins
+ORA: C1_up_background with 11 significant proteins
+Running ORA for Reactome
+Reactome: 0 significant terms found
+Running ORA for GO_BP
+GO_BP: 0 significant terms found
+Running ORA for KEGG
+KEGG: 0 significant terms found
+Running ORA for Hallmark
+Hallmark: 0 significant terms found
+Not enough significant proteins for ORA (found 0, required 2)
+No significant ORA (Hallmark) results found for ukb CD
+Saved: hallmark_up.png
+
+GSEA...
+Running GSEA for C1_vs_C2 in ukb CD
+Loading limma results for ukb CD from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/r_results/full_limma.csv
+Creating ranked list for C1_vs_C2
+Reactome_2022 47 30 12 29
+GO_Biological_Process_2023 236 116 39 26
+KEGG_2021_Human 71 41 12 35
+MSigDB_Hallmark_2020 14 8 3 17
+0 significant pathways, 2 exploratory pathways found for C1_vs_C2 in ukb CD
+
+PPI Network Analysis using STRING database...
+
+CD_C1_significant: 11 proteins
+  Mapped: 11/11 proteins
+  Unmapped: 0 proteins -- set()
+  Interactions: 10
+  Unique proteins in network: 7
+
+CD_C1_significant network metrics:
+  Nodes    : 7
+  Edges    : 10
+  Density  : 0.4762
+
+  Hub proteins (top 10):
+    CCL13: degree=4
+    CXCL1: degree=4
+    CXCL5: degree=4
+    IL7: degree=3
+    CXCL6: degree=3
+    STAMBP: degree=1
+    SULT1A1: degree=1
+
+  Top betweenness centrality:
+    CCL13: 0.0222
+    CXCL1: 0.0222
+    CXCL5: 0.0222
+    IL7: 0.0000
+    CXCL6: 0.0000
+Saved: CD_C1_significant.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ppi_networks/score_400/CD_C1_significant_degree_table.csv
+
+CD_C1_significant: 11 proteins
+  Mapped: 11/11 proteins
+  Unmapped: 0 proteins -- set()
+  Interactions: 7
+  Unique proteins in network: 5
+
+CD_C1_significant network metrics:
+  Nodes    : 5
+  Edges    : 7
+  Density  : 0.7000
+  Diameter : 2
+  Avg path : 1.30
+
+  Hub proteins (top 10):
+    CXCL1: degree=4
+    CCL13: degree=3
+    CXCL5: degree=3
+    CXCL6: degree=3
+    IL7: degree=1
+
+  Top betweenness centrality:
+    CXCL1: 0.5000
+    CCL13: 0.0000
+    CXCL5: 0.0000
+    CXCL6: 0.0000
+    IL7: 0.0000
+Saved: CD_C1_significant.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ppi_networks/score_700/CD_C1_significant_degree_table.csv
+
+CD_C1_significant: 11 proteins
+  Mapped: 11/11 proteins
+  Unmapped: 0 proteins -- set()
+  Interactions: 3
+  Unique proteins in network: 3
+
+CD_C1_significant network metrics:
+  Nodes    : 3
+  Edges    : 3
+  Density  : 1.0000
+  Diameter : 1
+  Avg path : 1.00
+
+  Hub proteins (top 10):
+    CXCL6: degree=2
+    CXCL5: degree=2
+    CXCL1: degree=2
+
+  Top betweenness centrality:
+    CXCL6: 0.0000
+    CXCL5: 0.0000
+    CXCL1: 0.0000
+Saved: CD_C1_significant.png
+Degree table saved to /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ppi_networks/score_900/CD_C1_significant_degree_table.csv
+Saved: heatmap_CD.png
+Analysis completed for ukb | CD | 1
+
+
+Warning: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ppi_networks/score_700/CD_C1_significant.csv does not exist. Skipping cross-cohort PPI network plotting.
+Warning: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ppi_networks/score_700/CD_C2_significant.csv does not exist. Skipping cross-cohort PPI network plotting.
+Saved: cross_cohort_CD_ppi_network.png
+Saved: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/consensus_panel_ibdome_ukb_CD_UMAP.png
+Saved: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/consensus_panel_ibdome_ukb_CD_PCA.png
+4 proteins significant in both cohorts with the same direction; Spearman r of logFC across shared proteins = 0.29
+1 proteins significant in both cohorts with the same direction; Spearman r of logFC across shared proteins = 0.29
+as is: concordant=1  discordant=0
+UKB flipped: concordant=0  discordant=1
+significant in ibdome -> direction in ukb: same sign 21/36 (flipped would be 15/36), binomial p=0.405
+           logFC_1  logFC_2  adj.P.Val_1  adj.P.Val_2
+protein                                              
+KITLG        0.782    0.133        0.000        0.189
+IFNG        -1.960    0.283        0.000        0.220
+CXCL9       -1.277    0.048        0.000        0.855
+IL6         -1.309   -0.027        0.000        0.910
+CCL23       -0.512    0.072        0.000        0.461
+CCL13        0.680    0.547        0.000        0.000
+IL17A       -0.653   -0.011        0.000        0.915
+FGF21       -1.257   -0.325        0.000        0.272
+CXCL1       -0.433    0.954        0.000        0.000
+TNFRSF11B   -0.398   -0.091        0.000        0.272
+ADA          0.421    0.120        0.000        0.137
+TNFSF11      0.629    0.204        0.000        0.137
+OSM         -0.646   -0.274        0.000        0.085
+CCL20       -0.707   -0.084        0.000        0.741
+S100A12      0.645   -0.100        0.000        0.557
+CCL25        0.347   -0.088        0.002        0.440
+CDCP1       -0.439   -0.173        0.002        0.204
+CXCL11      -0.639    0.464        0.002        0.001
+IL7         -0.344    0.829        0.002        0.000
+SLAMF1      -0.322   -0.138        0.004        0.244
+CXCL10      -0.505    0.023        0.004        0.915
+CASP8        0.354    0.784        0.008        0.000
+HGF         -0.336   -0.091        0.008        0.278
+IL17C       -0.438   -0.212        0.011        0.138
+STAMBP       0.460    0.908        0.011        0.000
+CD6          0.292   -0.024        0.011        0.910
+IL18        -0.328   -0.026        0.012        0.868
+CCL19       -0.367   -0.290        0.015        0.266
+FGF19        0.499   -0.087        0.015        0.840
+MMP1        -0.450    0.364        0.015        0.026
+IL18R1      -0.258    0.004        0.016        0.989
+NTF3         0.228   -0.033        0.018        0.741
+VEGFA       -0.292    0.304        0.018        0.004
+FGF23       -0.234   -0.213        0.044        0.108
+CCL7        -0.263   -0.029        0.044        0.855
+AXIN1        0.302    1.305        0.046        0.000
+significant in ukb -> direction in ibdome: same sign 11/18 (flipped would be 7/18), binomial p=0.481
+          logFC_2  logFC_1  adj.P.Val_2  adj.P.Val_1
+protein                                             
+CCL13       0.547    0.680        0.000        0.000
+CXCL1       0.954   -0.433        0.000        0.000
+CXCL11      0.464   -0.639        0.001        0.002
+IL7         0.829   -0.344        0.000        0.002
+CASP8       0.784    0.354        0.000        0.008
+STAMBP      0.908    0.460        0.000        0.011
+MMP1        0.364   -0.450        0.026        0.015
+VEGFA       0.304   -0.292        0.004        0.018
+AXIN1       1.305    0.302        0.000        0.046
+TGFA       -0.288   -0.275        0.003        0.067
+EIF4EBP1    0.320    0.517        0.009        0.072
+SIRT2       1.206    0.379        0.000        0.114
+CCL8        0.335    0.184        0.001        0.189
+CCL28       0.306    0.136        0.002        0.217
+SULT1A1     1.859    0.261        0.000        0.242
+CXCL5       1.207   -0.135        0.000        0.242
+TNFSF14     0.513   -0.041        0.000        0.803
+CXCL6       0.787    0.031        0.000        0.822
+Spearman correlation between ibdome and ukb logFC: r = 0.293, p = 0.026
+Spearman correlation between ibdome and ukb logFC: r = 0.293, p = 0.026
+Loading ORA results for ibdome CD up from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ora_results/C1_up/ora_significant_results.csv
+Loading ORA results for ibdome CD down from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ora_results/C1_down/ora_significant_results.csv
+Loading ORA results for ukb CD up from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ora_results/C1_up/ora_significant_results.csv
+ORA results not found for ukb CD down at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ora_results/C1_down/ora_significant_results.csv
+Saved: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/hallmark_ibdome_ukb_CD.png
+Loading ORA results for ibdome CD up from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ora_results/C1_up_background/ora_significant_results.csv
+Loading ORA results for ibdome CD down from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ibdome/ibdome_CD/ora_results/C1_down_background/ora_significant_results.csv
+Loading ORA results for ukb CD up from /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ora_results/C1_up_background/ora_significant_results.csv
+ORA results not found for ukb CD down at /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/ukb/ukb_CD/ora_results/C1_down_background/ora_significant_results.csv
+No significant pathways in any dataset
+Saved: /rds/homes/c/cxl1251/ProSubIBD/outputs/model_results/seed_1/hallmark_ibdome_ukb_CD_background.png
+Cross-cohort Analysis completed for CD | 1
