@@ -208,7 +208,7 @@ n_jobs = 4
 DISEASE = "CD"
 
 if __name__ == "__main__":
-    for seed in [1, 20]: # SEED_10
+    for seed in [1]: 
         for dataset in ['ibdome', 'ukb']:
             for disease in ['CD']:
                 print(f"Running k_hat for seed: {seed}, dataset: {dataset}, disease: {disease}")
