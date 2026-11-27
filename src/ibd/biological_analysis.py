@@ -271,14 +271,12 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
 def run_gsea(dataset: str,
              disease: str,
              seed: int,
-             comparison: str,
-             min_pathway_size: int,
-             max_pathway_size: int):
+             comparison: str):
     """
     Run GSEA preranked analysis on the limma results for a given dataset, disease, and comparison.
     """
     
-    print(f"Running GSEA for {comparison} with min_pathway_size={min_pathway_size} and max_pathway_size={max_pathway_size}")
+    print(f"Running GSEA for {comparison} in {dataset} {disease}")
     dir = str(PROJECT_ROOT) + f"/outputs/model_results/seed_{seed}/{dataset}/{dataset}_{disease}/"
     file_path = f"r_results/full_limma.csv"
     file_path = os.path.join(dir, file_path)
@@ -304,42 +302,33 @@ def run_gsea(dataset: str,
         .set_index('protein')["rank_metric"]
     )
 
+    ranked_genes = set(ranked.index)
+
     out_dir = os.path.join(dir, f"gsea_results/{comparison}/")
     os.makedirs(out_dir, exist_ok=True)
 
     # compute GSEA preranked per library - this will perform FDR for single library, but not across libraries
     results = []
     for db_name in DATABASES.keys():
+        lib = load_gene_set_library(db_name)
+        sizes = pd.Series({t: len(set(g) & ranked_genes) for t, g in lib.items()})
+        print(db_name, (sizes >= 3).sum(), (sizes >= 5).sum(), (sizes >= 10).sum(), sizes.max())
         gsea_results = gp.prerank(rnk=ranked,
                                   gene_sets=load_gene_set_library(db_name),
-                                  min_size=min_pathway_size,
-                                  max_size=max_pathway_size,
+                                  min_size=5,
+                                  max_size=500, # default
                                   permutation_num=10000, # 10,000 permutations for more robust results
                                     seed=seed,
                                 threads=1,
                                   outdir=None) # only save below
 
         df = gsea_results.res2d.copy()
-        df.insert(0, 'library', db_name)
+        df.insert(1, 'library', db_name)
         results.append(df)
 
     gsea_results = pd.concat(results, ignore_index=True)
+    gsea_results = gsea_results.sort_values(by=['library', 'FDR q-val', 'NOM p-val', 'NES', 'Term'], ascending=True, kind='mergesort').reset_index(drop=True)
     gsea_results.to_csv(os.path.join(out_dir, f"gsea_results.csv"), index=False)
-
-    gene_sets = [load_gene_set_library(db_name) for db_name in DATABASES.keys()]
-
-    print(f"Running preranked GSEA")
-    gsea_results = gp.prerank(rnk=ranked,
-                              gene_sets=gene_sets,
-                              min_size=min_pathway_size,
-                              max_size=max_pathway_size,
-                              permutation_num=10000, # 10,000 permutations for more robust results
-                                seed=seed,
-                            threads=1,
-                              outdir=None) # only save below
-
-    # save results to csv
-    gsea_results.res2d.to_csv(os.path.join(out_dir, f"gsea_results.csv"), index=False)
 
     return gsea_results
 
@@ -360,8 +349,6 @@ def clean_terms (terms: pd.Series) -> str:
 def gsea_dot_plot(
         gsea_results,
         comparison: str,
-        threshold: float = 0.05,
-        statistic: str = 'FDR q-val',
         top_n: int = 10,
         title: str = "GSEA Dot Plot",
         dataset: str = None,
@@ -373,28 +360,32 @@ def gsea_dot_plot(
     Dot plot for GSEA prerank results
     """
 
-    if statistic not in ['FDR q-val', 'NOM p-val']:
-        raise ValueError("Statistic must be either 'FDR q-val' or 'NOM p-val'")
+    df = gsea_results.copy() # run_gsea returns a df
 
-    df = gsea_results.res2d.copy()
+    sig_mask = df['FDR q-val'] < 0.05
+    exploratory_mask = (df['NOM p-val'] < 0.05) & -sig_mask
 
-    # keep only significant pathways
-    df = df[df[statistic] < threshold]
+    sig = df[sig_mask].assign(exploratory=False)
+    exploratory = df[exploratory_mask].assign(exploratory=True)
 
+    # take the significant pathways first, then exploratory pathways
+    sig = sig.reindex(sig['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(top_n)
+    n_fill = top_n - len(sig)
+    exploratory = exploratory.reindex(exploratory['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(max(0, n_fill))
+    df = pd.concat([sig, exploratory], ignore_index=True)
+
+    
     if df.empty:
-        print(f"No significant pathways found for {comparison} with {statistic} < {threshold}")
+        print(f"No significant or exploratory pathways found")
         return
     
-    print(f"Found {len(df)} significant pathways for {comparison} with {statistic} < {threshold}")
+    print(f"{len(sig)} significant (FDR q-val < 0.05) and {len(exploratory)} exploratory (NOM p-val < 0.05) pathways for {comparison}")
 
-    # pathways which are exploratory (NOM p-val < 0.05 but FDR q-val > 0.05) are marked with asterisk
-    df['exploratory'] = (df['NOM p-val'] < threshold) & (df['FDR q-val'] >= 0.05)
-    
     # clean up pathway names: keep between __ and (G0:, R-HSA
     df['Term_clean'] = clean_terms(df['Term'])
 
     # add asterisk to exploratory pathways
-    df.loc[df['exploratory'], 'Term_clean'] = df.loc[df['exploratory'], 'Term_clean'] + '*'
+    df.loc[df['exploratory'], 'Term_clean'] += '*'
 
     # add tag % and gene % to this column
     df['Term_clean'] = df['Term_clean'] + '\n(' + df['Tag %'].astype(str) + ', ' + df['Gene %'].astype(str) + ')'
@@ -409,7 +400,7 @@ def gsea_dot_plot(
             .sort_values(by='NES', ascending=True))  # sort for plot - lowest NES at bottom
 
     # colour by log10(FDR q-val)
-    df['log10_statistic'] = -np.log10(df[statistic].clip(lower=1e-300))  # avoid -inf for log10(0)
+    df['log10_statistic'] = -np.log10(df['FDR q-val'].clip(lower=1e-300))  # avoid -inf for log10(0)
 
     # plot
     if ax is None:
@@ -458,7 +449,7 @@ def gsea_dot_plot(
 
     # colourbar
     cbar = plt.colorbar(scatter, ax=ax)
-    cbar.set_label(f"-Log10({statistic})", fontsize=16)
+    cbar.set_label(f"-Log10(FDR q-val)", fontsize=16)
     cbar.ax.tick_params(labelsize=14)
 
     # size legend
@@ -530,14 +521,14 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
 
         results_df = enr.results.copy()
         results_df["Gene_set"] = db_key
-
+        results_df['Genes'] = results_df['Genes'].apply(lambda s: ';'.join(sorted(s.split(';'))))
         results_df['Term_clean'] = (
             results_df['Term']
             .str.replace(r'\s+R-HSA-\d+', '', regex=True)  # Remove R-HSA-IDs
             .str.replace(r'\s+\(GO:\d+\)', '', regex=True)
             .str.strip()  # Remove leading/trailing whitespace
         )
-        
+
         full_results_df = pd.concat([full_results_df, results_df], ignore_index=True)
         sig = results_df[results_df['Adjusted P-value'] < 0.05
                          ].sort_values(by='Adjusted P-value', ascending=True)
