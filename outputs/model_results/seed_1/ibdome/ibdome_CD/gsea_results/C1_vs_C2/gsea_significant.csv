@@ -1,0 +1,2 @@
+Name,library,Term,ES,NES,NOM p-val,FDR q-val,FWER p-val,Tag %,Gene %,Lead_genes
+prerank,GO_BP,Negative Regulation Of Cell Population Proliferation,-0.8843542677160883,-1.7985264118357978,0.00046490004649000463,0.030685309691121643,0.0146,5/8,17.24%,IFNG;IL6;CCL23;CXCL1;OSM

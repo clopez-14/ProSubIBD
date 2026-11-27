@@ -12,7 +12,6 @@ from ibd.biological_analysis import (save_gene_set_libraries,
                                      consensus_panel, concordance_scatter)
 
 
-from ibd.cluster_vis import visualise_model_labels, visualise_consensus_labels
 from ibd.plotting import set_style, label_venn_regions
 
 import numpy as np
@@ -259,18 +258,15 @@ def main():
         # gsea
         print(f"\nGSEA...")
         for comparison in comparisons:
-            gsea_results = run_gsea(dataset=dataset,
+            gsea_results, gsea_dir = run_gsea(dataset=dataset,
                                     disease=DISEASE,
                                     seed=seed,
                                     comparison=comparison)
 
-
-            gsea_dot_plot(gsea_results, 
+            gsea_dot_plot(gsea_dir=gsea_dir, 
                         comparison=comparison,
                         top_n=10,
-                        title=f"{DATASET_MAP[dataset]} - {DISEASE} GSEA Dot Plot",
                         dataset=dataset,
-                        disease=DISEASE,
                         save_dir = figure_dir)
             plt.close()
 

@@ -257,7 +257,18 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
         plt.savefig(os.path.join(save_dir, f"{comparison}_volcano_plot.png"), 
                     dpi=300)
 
+def clean_term_names(terms: pd.Series) -> str:
+    """
+    Clean up pathway names: keep between __ and '(G0:' R-HSA-
+    """
 
+    return (
+        terms
+        .str.split('__').str[-1]
+        .str.replace(r'\s*\(GO:\d+\)', '', regex=True)
+        .str.replace(r'\s*R-HSA-\d+', '', regex=True)
+        .str.strip()
+    )
 
 def run_gsea(dataset: str,
              disease: str,
@@ -321,29 +332,31 @@ def run_gsea(dataset: str,
     gsea_results = gsea_results.sort_values(by=['library', 'FDR q-val', 'NOM p-val', 'NES', 'Term'], ascending=True, kind='mergesort').reset_index(drop=True)
     gsea_results.to_csv(os.path.join(out_dir, f"gsea_results.csv"), index=False)
 
-    return gsea_results
+    # clean pathway names
+    gsea_results['Term'] = clean_term_names(gsea_results['Term'])
 
-def clean_terms (terms: pd.Series) -> str:
-    """
-    Clean up pathway names: keep between __ and '(G0:' R-HSA-
-    """
-    # take after last __ 
-    formatted_terms = terms.apply(lambda x: x.split('__')[-1].split('(')[0].strip())
+    # clean library names to DATABASES mapping
+    gsea_results['library'] = gsea_results['library'].map(DATABASES)
 
-    # take before (G0:
-    formatted_terms = formatted_terms.str.replace(r'\(G0:.*?\)', '', regex=True)
-    # take before R-HSA
-    formatted_terms = formatted_terms.str.replace(r'R-HSA-.*', '', regex=True)
+    # take significant pathways (FDR q-val < 0.05)
+    sig = gsea_results[gsea_results['FDR q-val'] < 0.05].copy()
+    sig.to_csv(os.path.join(out_dir, f"gsea_significant.csv"), index=False)
 
-    return formatted_terms
+    # exploratory pathways (NOM p-val < 0.05 but FDR q-val >= 0.05)
+    exploratory = gsea_results[(gsea_results['NOM p-val'] < 0.05) & (gsea_results['FDR q-val'] >= 0.05)].copy()
+    exploratory.to_csv(os.path.join(out_dir, f"gsea_exploratory.csv"), index=False)
+
+    print(f"{len(sig)} significant pathways, {len(exploratory)} exploratory pathways found for {comparison} in {dataset} {disease}")
+
+
+    return gsea_results, out_dir
+
 
 def gsea_dot_plot(
-        gsea_results,
+        gsea_dir,
         comparison: str,
         top_n: int = 10,
-        title: str = "GSEA Dot Plot",
         dataset: str = None,
-        disease: str = None,
         save_dir: str = None,
         ax=None
 ):
@@ -351,34 +364,24 @@ def gsea_dot_plot(
     Dot plot for GSEA prerank results
     """
 
-    df = gsea_results.copy() # run_gsea returns a df
+    sig = pd.read_csv(os.path.join(gsea_dir, f"gsea_significant.csv")).assign(exploratory=False)
+    exploratory = pd.read_csv(os.path.join(gsea_dir, f"gsea_exploratory.csv")).assign(exploratory=True)
 
-    sig_mask = df['FDR q-val'] < 0.05
-    exploratory_mask = (df['NOM p-val'] < 0.05) & -sig_mask
-
-    sig = df[sig_mask].assign(exploratory=False)
-    exploratory = df[exploratory_mask].assign(exploratory=True)
-
-    print(f"{len(sig)} significant pathways, {len(exploratory)} exploratory pathways found for {comparison} in {dataset} {disease}")
-
-    # take the significant pathways first, then exploratory pathways
-    sig = sig.reindex(sig['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(top_n)
-    n_fill = top_n - len(sig)
-    exploratory = exploratory.reindex(exploratory['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(max(0, n_fill))
-    df = pd.concat([sig, exploratory], ignore_index=True)
-
-    if df.empty:
-        print(f"No significant or exploratory pathways found")
-        return
+    has_significant = len(sig) > 0
     
-    # clean up pathway names: keep between __ and (G0:, R-HSA
-    df['Term_clean'] = clean_terms(df['Term'])
-
-    # add asterisk to exploratory pathways
-    df.loc[df['exploratory'], 'Term_clean'] += '*'
+    # take the significant pathways first, if none found, take the exploratory pathways
+    if has_significant:
+        print(f"{len(sig)} significant pathways found in {gsea_dir}")
+        df = sig.reindex(sig['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(top_n if len(sig) >= top_n else len(sig))
+    elif len(exploratory) > 0:
+        print(f"No significant pathways found in {gsea_dir} using exploratory pathways instead")
+        df = exploratory.reindex(exploratory['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(top_n if len(exploratory) >= top_n else len(exploratory))
+    else:
+        print(f"No significant or exploratory pathways found in {gsea_dir}, skipping dot plot")
+        return
 
     # add tag % and gene % to this column
-    df['Term_clean'] = df['Term_clean'] + '\n(' + df['Tag %'].astype(str) + ', ' + df['Gene %'].astype(str) + ')'
+    df['Term'] = df['Term'] + '\n(' + df['Tag %'].astype(str) + ', ' + df['Gene %'].astype(str) + ')'
 
     # leading edge count
     df['n_leading'] = df['Lead_genes'].apply(lambda x: len(x.split(';')) if pd.notna(x) else 0)
@@ -425,15 +428,16 @@ def gsea_dot_plot(
 
     # y-axis = pathway names
     ax.set_yticks(range(len(df)))
-    ax.set_yticklabels(df['Term_clean'], fontsize=16)
+    ax.set_yticklabels(df['Term'], fontsize=16)
 
     ax.tick_params(axis='x', labelsize=16)
 
     # axis labels
     ax.set_xlabel("Normalized Enrichment Score (NES)", fontsize=18)
     ax.set_ylabel("Pathway (Tag Fraction, Gene %)", fontsize=18)
+    title = f"{DATASET_MAP[dataset]} {'Enriched' if has_significant else 'Exploratory'} Pathways"
     ax.set_title(
-        f"{title}",
+        title,
         fontsize=24, fontweight='bold'
     )
 
@@ -446,13 +450,6 @@ def gsea_dot_plot(
     cbar = plt.colorbar(scatter, ax=ax)
     cbar.set_label(f"-Log10(FDR q-val)", fontsize=16)
     cbar.ax.tick_params(labelsize=14)
-
-    # size legend
-
-    # up/down arrows for NES
-    x_min = df['NES'].min()
-    x_max = df['NES'].max()
-    y_top = len(df) - 0.5
 
     if save_dir:
         plt.savefig(os.path.join(save_dir, f"{comparison}_gsea_dot_plot.png"), 
@@ -508,12 +505,6 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
         results_df = enr.results.copy()
         results_df["Gene_set"] = db_key
         results_df['Genes'] = results_df['Genes'].apply(lambda s: ';'.join(sorted(s.split(';'))))
-        results_df['Term_clean'] = (
-            results_df['Term']
-            .str.replace(r'\s+R-HSA-\d+', '', regex=True)  # Remove R-HSA-IDs
-            .str.replace(r'\s+\(GO:\d+\)', '', regex=True)
-            .str.strip()  # Remove leading/trailing whitespace
-        )
 
         full_results_df = pd.concat([full_results_df, results_df], ignore_index=True)
         sig = results_df[results_df['Adjusted P-value'] < 0.05
@@ -528,11 +519,13 @@ def run_ora(significant_proteins: list, label, min_proteins = 2, out_dir=None, b
 
         if len(sig) > 0:
             top = sig.iloc[0]
-            print(f"Top term in {db_name}: {top['Term_clean'][:50]} with FDR q-val {top['Adjusted P-value']:.2e}")
+            print(f"Top term in {db_name}: {top['Term'][:50]} with FDR q-val {top['Adjusted P-value']:.2e}")
 
         results[db_name] = sig
 
     full_results_df.to_csv(os.path.join(out_dir, f"ora_results.csv"), index=False)
+    sig_results_df['Term'] = clean_term_names(sig_results_df['Term'])
+    sig_results_df['Gene_set'] = sig_results_df['Gene_set'].map(DATABASES)
     sig_results_df.to_csv(os.path.join(out_dir, f"ora_significant_results.csv"), index=False)
 
     return full_results_df, sig_results_df # empty if no terms / significant terms found
