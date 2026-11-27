@@ -572,43 +572,6 @@ def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05,
     plt.savefig(fig_path, dpi=300, bbox_inches='tight')
     plt.close()
 
-def gsea_dot_panel(dataset, disease_list, seed, settings, top_n=10):
-    """
-    Create a panel of GSEA dot plots for the given dataset and list of diseases.
-    """
-
-    fig, axes = plt.subplots(len(disease_list), 1, figsize=(16, 8*len(disease_list)))
-
-    for i, disease in enumerate(disease_list):
-        values = settings[i]
-        gsea_results = run_gsea(dataset=dataset, disease=disease, seed=seed, comparison='C1_vs_C2',
-                                min_pathway_size=values['min_pathway_size'],
-                                max_pathway_size=values['max_pathway_size'])
-
-        ax = axes[i] if len(disease_list) > 1 else axes
-
-
-        gsea_dot_plot(gsea_results, comparison='C1_vs_C2', 
-                      threshold=values['threshold'], 
-                      statistic=values['statistic'], top_n=top_n, 
-                      title=f"{DATASET_MAP[dataset]} - {disease}", dataset=dataset, 
-                      disease=disease, save_dir=None, ax=ax)
-        
-        ax.set_title(f"{disease}", fontweight='bold', fontsize=22)
-        ax.set_title(f"{chr(97+i)})", loc='left', fontweight='bold', fontsize=24)
-
-    fig.suptitle(f"{DATASET_MAP[dataset]} - GSEA Dot Plots", fontsize=24, fontweight='bold')
-    plt.tight_layout()
-    
-    fig_dir = os.path.join(PROJECT_ROOT, "outputs", "model_results", f"seed_{seed}", f"{dataset}")
-    os.makedirs(fig_dir, exist_ok=True)
-    fig_path = os.path.join(fig_dir, f"gsea_dot_panel.png")
-    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
-
-    plt.close()
-    print(f"GSEA dot panel saved to {fig_path}")
-
-
 # PPI
 def get_string_network(proteins, label,
                        score_threshold=400,
@@ -945,94 +908,7 @@ def make_hallmark_plot(dataset, disease, seed, direction='up'):
     print(f'Saved: hallmark_{direction}.png')
 
 def make_hallmark_panel(dataset, seed):
-    fig, axes = plt.subplots(
-        1, 2, figsize=(18, 9),
-        gridspec_kw={'width_ratios':[1,1]}
-    )
-    fig.patch.set_facecolor('white')
-
-    for ax, disease in zip(axes, ['CD', 'UC']):
-        ora_dir = PROJECT_ROOT / "outputs" / "model_results" / f"seed_{seed}" / f"{dataset}" / f"{dataset}_{disease}" / "ora_results"
-        path = os.path.join(ora_dir, "ora_significant_results.csv")
-
-        if not os.path.exists(path):
-            print(f"ORA results not found for {dataset} {disease} at {path}")
-            continue
-
-        sig_df = pd.read_csv(path)
-        hallmark_df = sig_df[sig_df['Gene_set'] == 'MSigDB_Hallmark_2020'].copy()
-        if hallmark_df.empty:
-            print(f"No significant ORA (Hallmark) results found for {dataset} {disease}")
-        else:
-            hallmark_df['log_fdr'] = -np.log10(sig_df['Adjusted P-value'].clip(lower=1e-300))
-            hallmark_df = hallmark_df.sort_values(by='log_fdr', ascending=True).tail(10)
-
-            ax.set_facecolor('#FAFAFA')
-            ax.spines['top'].set_visible(False)
-            ax.spines['right'].set_visible(False)
-            ax.spines['left'].set_visible(False)
-            ax.grid(axis='x', alpha=0.2,
-                    linestyle='--', color='#ccc',
-                    zorder=0)
-            ax.tick_params(length=0)
-
-            norm   = plt.Normalize(
-                hallmark_df['log_fdr'].min(),
-                hallmark_df['log_fdr'].max())
-            cmap   = mpl.colormaps.get_cmap('YlOrRd')
-            colors = [cmap(0.4+0.5*norm(v))
-                        for v in hallmark_df['log_fdr']]
-
-            bars = ax.barh(
-                range(len(hallmark_df)),
-                hallmark_df['log_fdr'],
-                color=colors,
-                height=0.65,
-                edgecolor='white',
-                linewidth=0.8,
-                zorder=3)
-
-            for bar, (_, row) in zip(
-                    bars, hallmark_df.iterrows()):
-                ax.text(
-                    bar.get_width()+0.1,
-                    bar.get_y()+bar.get_height()/2,
-                    f'{bar.get_width():.1f}',
-                    va='center',
-                    ha='left',
-                    color='#444', fontweight='600')
-
-            ax.axvline(-np.log10(0.05),
-                        color='#E24B4A',
-                        linewidth=1.5,
-                        linestyle=':', alpha=0.8,
-                        label='FDR=0.05')
-            ax.set_yticks(range(len(hallmark_df)))
-            ax.set_yticklabels(
-                [t[:55] for t in
-                    hallmark_df['Term']])
-            ax.set_xlabel('-log10 (FDR q-value)')
-            ax.legend()
-            ax.set_title(
-                f'{disease.upper()} C1 — '
-                f'Hallmark pathway enrichment\n'
-                f'ORA | {len(hallmark_df)} significant | '
-                f'C1 (up-regulated proteins)', fontweight='700',
-                loc='left', pad=10)
-
-    plt.tight_layout()
-    figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f"{dataset}"
-    fname = (f'{figures_dir}/'
-                f'hallmark_panel.png')
-    plt.savefig(fname, dpi=200,
-                    bbox_inches='tight',
-                    facecolor='white')
-    plt.close()
-    print(f'Saved: hallmark_panel.png')
-
-
-def make_hallmark_panel_v2(dataset, seed):
-    # hallmark panel v2 same axis for CD and UC - cd bar coloured red, uc bar coloured blue
+    # hallmark panel: up and down on the same axis
 
     fig, ax = plt.subplots(figsize=(12, 10))
     fig.patch.set_facecolor('white')
@@ -1100,10 +976,10 @@ def make_hallmark_panel_v2(dataset, seed):
 
     plt.tight_layout()
     figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_CD' / 'figures'
-    fname = f'{figures_dir}/hallmark_panelv2.png'
+    fname = f'{figures_dir}/hallmark_panel.png'
     plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
     plt.close()
-    print(f'Saved: hallmark_panelv2.png')
+    print(f'Saved: hallmark_panel.png')
 
 
 def make_heatmap(dataset, disease, seed):
@@ -1282,11 +1158,6 @@ def make_heatmap(dataset, disease, seed):
                     facecolor='white')
     plt.close()
     print(f'Saved: heatmap_{disease}.png')
-
-
-
-
-
 
 def load_hallmark(dataset, seed, direction, disease='CD', cluster='C1', background: bool = False):
     """-log10(FDR) for MSigDB Hallmark terms for one dataset/direction. Empty df if file is missing."""
