@@ -254,16 +254,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
                )
     
     if save_dir:
-        # pdfs_dir = os.path.join(save_dir, "pdfs")
-        # os.makedirs(pdfs_dir, exist_ok=True)
-        # plt.savefig(os.path.join(pdfs_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.pdf"), 
-        #             bbox_inches='tight', 
-        #             facecolor='white',
-        #             backend='pdf')
-        
-        # pngs_dir = os.path.join(save_dir, "pngs")
-        # os.makedirs(pngs_dir, exist_ok=True)
-        plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{comparison}_volcano_plot.png"), 
+        plt.savefig(os.path.join(save_dir, f"{comparison}_volcano_plot.png"), 
                     dpi=300)
 
 
@@ -368,19 +359,18 @@ def gsea_dot_plot(
     sig = df[sig_mask].assign(exploratory=False)
     exploratory = df[exploratory_mask].assign(exploratory=True)
 
+    print(f"{len(sig)} significant pathways, {len(exploratory)} exploratory pathways found for {comparison} in {dataset} {disease}")
+
     # take the significant pathways first, then exploratory pathways
     sig = sig.reindex(sig['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(top_n)
     n_fill = top_n - len(sig)
     exploratory = exploratory.reindex(exploratory['NES'].abs().sort_values(ascending=False, kind='mergesort').index).head(max(0, n_fill))
     df = pd.concat([sig, exploratory], ignore_index=True)
 
-    
     if df.empty:
         print(f"No significant or exploratory pathways found")
         return
     
-    print(f"{len(sig)} significant (FDR q-val < 0.05) and {len(exploratory)} exploratory (NOM p-val < 0.05) pathways for {comparison}")
-
     # clean up pathway names: keep between __ and (G0:, R-HSA
     df['Term_clean'] = clean_terms(df['Term'])
 
@@ -447,6 +437,11 @@ def gsea_dot_plot(
         fontsize=24, fontweight='bold'
     )
 
+    # set significant pathways in bold
+    for i, row in df.iterrows():
+        if not row['exploratory']:
+            ax.get_yticklabels()[i].set_fontweight('bold')
+
     # colourbar
     cbar = plt.colorbar(scatter, ax=ax)
     cbar.set_label(f"-Log10(FDR q-val)", fontsize=16)
@@ -469,7 +464,7 @@ def gsea_dot_plot(
         
         # pngs_dir = os.path.join(save_dir, "pngs")
         # os.makedirs(pngs_dir, exist_ok=True)
-        plt.savefig(os.path.join(save_dir, f"{dataset}_{disease}_{comparison}_gsea_dot_plot.png"), 
+        plt.savefig(os.path.join(save_dir, f"{comparison}_gsea_dot_plot.png"), 
                     dpi=300,
                     bbox_inches='tight',
                     facecolor='white')
@@ -951,12 +946,12 @@ def make_hallmark_plot(dataset, disease, seed, direction='up'):
         plt.tight_layout()
     figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
     fname = (f'{figures_dir}/'
-                f'hallmark_{disease}_{direction}.png')
+                f'hallmark_{direction}.png')
     plt.savefig(fname, dpi=200,
                     bbox_inches='tight',
                     facecolor='white')
     plt.close()
-    print(f'Saved: hallmark_{disease}_{direction}.png')
+    print(f'Saved: hallmark_{direction}.png')
 
 def make_hallmark_panel(dataset, seed):
     fig, axes = plt.subplots(
