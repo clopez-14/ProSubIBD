@@ -1,7 +1,8 @@
 from ibd.config import PROJECT_ROOT
-from ibd.biological_analysis import (volcano_plot, get_significant_proteins,
+from ibd.biological_analysis import (save_gene_set_libraries,
+                                    volcano_plot, get_significant_proteins,
                                      run_ora, 
-                                     run_gsea, gsea_dot_plot, plot_hub_proteins,
+                                     run_gsea, gsea_dot_plot,
                                      volcano_panel, gsea_dot_panel,
                                      get_string_network, network_metrics, plot_ppi_network,
                                      make_hallmark_plot, make_hallmark_panel, make_hallmark_panel_v2,
@@ -9,7 +10,8 @@ from ibd.biological_analysis import (volcano_plot, get_significant_proteins,
                                      DATASET_MAP, volcano_panel,
                                      cross_cohort_hallmark, assign_regulation_colour,
                                      consensus_panel, concordance_scatter)
-# visualisation function to show all 5 (kmeans + hdbscan for VGAE and ARVGA, DAEGC only has kmeans)
+
+
 from ibd.cluster_vis import visualise_model_labels, visualise_consensus_labels
 from ibd.plotting import set_style, label_venn_regions
 
@@ -85,7 +87,7 @@ def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
              gs[1, 1:3], gs[1, 3:5]]
 
     # if 'cluster' in title.lower() legend title = "Cluster"
-    legend_title = "Cluster" if 'cluster' in title.lower() else "Batch"
+    legend_title = "Cluster" if 'consensus' in title.lower() else "Batch"
 
     for slot, z in zip(slots, names):
         ax = fig.add_subplot(slot)
@@ -120,6 +122,8 @@ def main():
     r_script = os.path.join(PROJECT_ROOT, "scripts", "cross_cohort_t1.R")
     subprocess.run(["Rscript", r_script], check=True)
     
+    # save gene set libraries
+    # save_gene_set_libraries() # run once to download gene set libraries for ORA and GSEA
 
     for dataset in DATASETS:
         print(f"Biological analysis for {dataset} with seed {seed}")
@@ -129,9 +133,6 @@ def main():
             subprocess.run(["Rscript", r_script, dataset, DISEASE, str(seed)], check=True)
         elif dataset == 'ibdome':
             r_script = os.path.join(PROJECT_ROOT, "scripts", "dea.R")
-            subprocess.run(["Rscript", r_script, dataset, DISEASE, str(seed)], check=True)
-        elif dataset == 'joint':
-            r_script = os.path.join(PROJECT_ROOT, "scripts", "joint_dea.R")
             subprocess.run(["Rscript", r_script, dataset, DISEASE, str(seed)], check=True)
 
         print(f"Completed DEA for {dataset} | {DISEASE} with seed {seed}")
@@ -280,19 +281,6 @@ def main():
                         disease=DISEASE,
                         save_dir = figure_dir)
             plt.close()
-
-            # # hub proteins from gsea pathways
-            # plot_hub_proteins(gsea_results,
-            #                 direction='up',
-            #                 threshold=settings['threshold'],
-            #                 statistic=settings['statistic'],
-            #                 top_n=5,
-            #                 title=f"Hub Proteins for C1 pathways in IBDome {DISEASE}",
-            #                 dataset=dataset,
-            #                     DISEASE=DISEASE,
-            #                     seed=seed,
-            #                     save_dir=fig_dir)
-            # plt.close()
 
         # ppi network using STRING database
         # uses proteins with log2FC > 0.5 and adj.P.Val < 0.05 for C1 vs C2 comparison
