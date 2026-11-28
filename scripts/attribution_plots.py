@@ -28,19 +28,19 @@ DATASETS = ["ibdome", "ukb"]
 COHORTS = ["ibdome_CD", "ukb_CD"]
 
 cohort_name_map = {
-    "ibdome_CD": "IBDome-CD",
-    "ukb_CD": "UKB-CD"
+    "ibdome_CD": "IBDome CD",
+    "ukb_CD": "UK-B CD"
 }
 
 latent_dim_map = {
-    'z_0': 'Z1',
-    'z_1': 'Z2',
-    'z_2': 'Z3',
-    'z_3': 'Z4',
-    'z_4': 'Z5',
-    'z_5': 'Z6',
-    'z_6': 'Z7',
-    'z_7': 'Z8' # max dim from training is 8, so we only have z_0 to z_7
+    'z_0': 'Dim 1',
+    'z_1': 'Dim 2',
+    'z_2': 'Dim 3',
+    'z_3': 'Dim 4',
+    'z_4': 'Dim 5',
+    'z_5': 'Dim 6',
+    'z_6': 'Dim 7',
+    'z_7': 'Dim 8' # max dim from training is 8, so we only have z_0 to z_7
 }
 
 model_name_map = {
@@ -95,6 +95,7 @@ def plot_latent_heatmap(model_name, cohort, latent_df, importance_series=None, t
     sns.heatmap(df, cmap="viridis", ax=ax, cbar_kws={"label": "|attribution|"})
     ax.set_title(f"{cohort_name_map.get(cohort, cohort)} - {model_name_map.get(model_name, model_name)}: Attribution per Latent Dim (Top {top_n})")
     ax.set_xlabel("Latent dimension")
+    ax.set_xticklabels([latent_dim_map.get(z, z) for z in df.columns])
     ax.set_ylabel("Protein")
     plt.tight_layout()
     if out_dir is not None:
