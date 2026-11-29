@@ -123,7 +123,7 @@ for row, col in [(0, 0), (0, 1), (1, 0), (1, 1)]:
         k_values = ukb_k_values
         k_pairs = ukb_k_pairs
         pairwise_values = ukb_pairwise_ari if row == 0 else ukb_pairwise_nmi
-        title_prefix = "UKB"
+        title_prefix = "UK-B"
 
     if row == 0:
         ylabel = "ARI Value"
