@@ -1,6 +1,6 @@
 """
 Visualize IG attribution results from src/ibd model outputs, for all 5
-models (AE, DAE, BetaVAE, VGAE, ARVGA) and both cohorts (IBDome-CD, UKB-CD).
+models (AE, DAE, BetaVAE, VGAE, ARVGA) and both cohorts (IBDome, UK-B).
 
 Reads directly from outputs/model_results/seed_{seed}/{cohort} folders, and saves figures to outputs/model_results/figures/{cohort}/seed_{seed}/
 
@@ -13,7 +13,6 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-from pathlib import Path
 from scipy.stats import spearmanr
 import os
 

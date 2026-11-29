@@ -10,7 +10,6 @@ from ibd.plotting import set_style, COLOR_MAIN, COLOR_THRESHOLD
 
 from inmoose.pycombat import pycombat_norm
 
-import pandas as pd
 import numpy as np
 
 import matplotlib.pyplot as plt

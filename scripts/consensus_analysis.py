@@ -14,12 +14,15 @@ from ibd.biological_analysis import (save_gene_set_libraries,
 
 from ibd.plotting import set_style, label_venn_regions
 
+from scipy.stats import binomtest
+
 import numpy as np
 import os
 import pandas as pd
 
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+from matplotlib_venn import venn3
 import seaborn as sns
 from umap import UMAP
 
@@ -252,8 +255,6 @@ def main():
         ora_c2_bg = run_ora(c2_proteins, f'C1_down_background', out_dir=c2_dir_bg, background=background_proteins)
 
         make_hallmark_plot(dataset=dataset, disease=DISEASE, seed=seed)
-        # make_hallmark_panel(dataset=dataset, seed=seed) if len(DISEASEs) > 1 else None
-        # make_hallmark_panel_v2(dataset=dataset, seed=seed) if len(DISEASEs) > 1 else None
         
         # gsea
         print(f"\nGSEA...")
@@ -399,7 +400,6 @@ def main():
     orientation_check(ibdome_limma, ukb_limma, comparison='C1_vs_C2', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)
 
 
-    from scipy.stats import binomtest
     def replication_by_sign(df1, df2, d1, d2, comparison, alpha=0.05):
         a = df1[df1['comparison'] == comparison].set_index('protein')
         b = df2[df2['comparison'] == comparison].set_index('protein')
@@ -438,7 +438,6 @@ def main():
         ibdome_c2 = get_significant_proteins(ibdome_limma, comparison='C1_vs_C2', direction='down', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)['protein'].tolist()
         ukb_c1 = get_significant_proteins(ukb_limma, comparison='C1_vs_C2', direction='up', log2fc_threshold=LOG2FC_THRESHOLD, alpha=ADJ_ALPHA)['protein'].tolist()
 
-        from matplotlib_venn import venn3
         plt.figure(figsize=(8, 8))
         v = venn3([set(ibdome_c1), set(ibdome_c2), set(ukb_c1)],
               set_labels=('IBDome C1', 'IBDome C2', 'UK Biobank C1'),
