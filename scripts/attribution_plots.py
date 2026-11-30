@@ -98,7 +98,7 @@ def plot_latent_heatmap(model_name, cohort, latent_df, importance_series=None, t
     ax.set_ylabel("Protein")
     plt.tight_layout()
     if out_dir is not None:
-        fig.savefig(out_dir / f"{model_name}_latent_heatmap.png", dpi=120, bbox_inches="tight")
+        fig.savefig(out_dir / f"{model_name}_latent_heatmap.png", dpi=600, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -111,7 +111,7 @@ def plot_top_importance(model_name, cohort, importance_series, top_n=10, out_dir
     ax.set_title(f"{cohort_name_map.get(cohort, cohort)} - {model_name_map.get(model_name, model_name)}: Top {top_n} Proteins by Aggregated Importance")
     plt.tight_layout()
     if out_dir is not None:
-        fig.savefig(out_dir / f"{model_name}_top_importance.png", dpi=120, bbox_inches="tight")
+        fig.savefig(out_dir / f"{model_name}_top_importance.png", dpi=600, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -155,7 +155,7 @@ def cross_model_comparison(cohort, importance_data, top_k=10, out_dir=None):
                  fontsize=18, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.95])
     if out_dir is not None:
-        fig.savefig(out_dir / f"cross_model_agreement.png", dpi=120, bbox_inches="tight")
+        fig.savefig(out_dir / f"cross_model_agreement.png", dpi=600, bbox_inches="tight")
     plt.close(fig)
 
     combined_ranked["mean_rank"] = combined_ranked.mean(axis=1)
@@ -186,7 +186,7 @@ def cross_model_comparison(cohort, importance_data, top_k=10, out_dir=None):
         ax.set_title(f"{cohort_name_map.get(cohort, cohort)}: Top-{top_k} Protein Overlap Across Models", fontsize=16, fontweight="bold")
         plt.tight_layout()
         if out_dir is not None:
-            fig.savefig(out_dir / f"consensus_proteins_venn.png", dpi=120, bbox_inches="tight")
+            fig.savefig(out_dir / f"consensus_proteins_venn.png", dpi=600, bbox_inches="tight")
         plt.close(fig)
     else:
         fig, ax = plt.subplots(figsize=(6, 6))
@@ -197,7 +197,7 @@ def cross_model_comparison(cohort, importance_data, top_k=10, out_dir=None):
         ax.set_xticks(range(0, len(importance_data) + 1))
         plt.tight_layout()
         if out_dir is not None:
-            fig.savefig(out_dir / f"consensus_proteins_barchart.png", dpi=120, bbox_inches="tight")
+            fig.savefig(out_dir / f"consensus_proteins_barchart.png", dpi=600, bbox_inches="tight")
         plt.close(fig)
 
     return consensus
@@ -225,7 +225,7 @@ def cross_cohort_comparison(importance_ibdome, importance_ukb, out_dir=None):
     ax.set_title("Does each model rank proteins similarly in IBDOME vs UKB?")
     plt.tight_layout()
     if out_dir is not None:
-        fig.savefig(out_dir / "ibdome_vs_ukb_agreement_per_model.png", dpi=120, bbox_inches="tight")
+        fig.savefig(out_dir / "ibdome_vs_ukb_agreement_per_model.png", dpi=600, bbox_inches="tight")
     plt.close(fig)
 
     if out_dir is not None:
@@ -259,7 +259,7 @@ def plot_all_latent_heatmaps(cohort, latent_data, importance_data=None, top_n=10
     fig.suptitle(f"{cohort_name_map.get(cohort, cohort)}: All Models - Attribution per Latent Dim (Top {top_n})", fontsize=18, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.95])
     if out_dir is not None:
-        fig.savefig(out_dir / f"all_models_latent_heatmaps.png", dpi=120, bbox_inches="tight")
+        fig.savefig(out_dir / f"all_models_latent_heatmaps.png", dpi=600, bbox_inches="tight")
     plt.close(fig)
 
 # ======================================================================
@@ -408,5 +408,5 @@ for cohort_name, importance_data in [("ibdome_CD", all_importance["ibdome_CD"]),
     ax.set_title(f"{cohort_name}: permutation null vs observed consensus\n(red = significant proteins, p<0.05)")
     ax.legend()
     plt.tight_layout()
-    fig.savefig(permutation_out_dir / f"{cohort_name}_consensus_permutation_plot.png", dpi=120, bbox_inches="tight")
+    fig.savefig(permutation_out_dir / f"{cohort_name}_consensus_permutation_plot.png", dpi=600, bbox_inches="tight")
     plt.close(fig)

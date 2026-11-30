@@ -2,6 +2,7 @@
 from ibd.config import set_seed
 
 # external
+from PIL import Image
 import matplotlib.pyplot as plt
 
 from pathlib import Path
@@ -35,3 +36,12 @@ def label_venn_regions(v, sets, region_ids, font_size=12):
                 continue # empty region, no label
             label_obj.set_text("\n".join(sorted(region_items)) if region_items else "")
             label_obj.set_fontsize(font_size)
+
+def save_as_cmyk_tiff(fig, path, dpi=600):
+    """
+    Save a matplotlib figure as a CMYK TIFF image.
+    """
+    fig.savefig(path, dpi=dpi, bbox_inches="tight", format="tiff",
+                pil_kwargs={"compression": "tiff_lzw"})
+    img = Image.open(path).convert("RGB")  # drop the alpha channel first
+    img.convert("CMYK").save(path, dpi=(dpi, dpi), compression="tiff_lzw")

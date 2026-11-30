@@ -58,7 +58,7 @@ def plot_k_distribution(k_by_cohort, colours, proportion=False, out_path=None):
     # ax.spines[['top', 'right']].set_visible(False)
     plt.tight_layout()
     if out_path:
-        plt.savefig(out_path, dpi=200, bbox_inches='tight', facecolor='white')
+        plt.savefig(out_path, dpi=600, bbox_inches='tight', facecolor='white')
     plt.close()
     return fig, ax
 k_by_cohort = {'IBDome': ibdome_k_values, 'UK Biobank': ukb_k_values}
@@ -94,7 +94,7 @@ for col, (pac_values, cohort_name) in enumerate([(ibdome_pac_values, "IBDome"), 
 fig.suptitle("Boxplot of PAC Values by Cohort", fontsize=24, fontweight='bold')
 
 plt.tight_layout()
-plt.savefig(out_dir / "pac_values_boxplot.png")
+plt.savefig(out_dir / "pac_values_boxplot.png", dpi=600, bbox_inches='tight', facecolor='white')
 plt.close()
 # ari and nmi between labels for each k value
 ibdome_k_pairs = list(combinations(ibdome_k_values, 2))
@@ -156,7 +156,7 @@ for row, col in [(0, 0), (0, 1), (1, 0), (1, 1)]:
 fig.suptitle("Pairwise ARI and NMI Values by k", fontsize=24, fontweight='bold')
 
 plt.tight_layout()
-plt.savefig(out_dir / "per_k_pairwise_ari_nmi_boxplots.png")
+plt.savefig(out_dir / "per_k_pairwise_ari_nmi_boxplots.png", dpi=600, bbox_inches='tight', facecolor='white')
 plt.close()
 
 
@@ -192,7 +192,7 @@ for col, (vs_batch_values, ylabel) in enumerate([(ibdome_ari_batch_values, "ARI 
 
 fig.suptitle("IBDome: Pairwise ARI and NMI Values by k vs Batch Labels", fontsize=24, fontweight='bold')
 plt.tight_layout()
-plt.savefig(out_dir / "ibdome_per_k_pairwise_ari_nmi_vs_batch_boxplots.png")
+plt.savefig(out_dir / "ibdome_per_k_pairwise_ari_nmi_vs_batch_boxplots.png", dpi=600, bbox_inches='tight', facecolor='white')
 plt.close()
 
 print(f"\n\n\n")

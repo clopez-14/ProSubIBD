@@ -1,4 +1,5 @@
 from ibd.config import set_seed, PROJECT_ROOT, IBDOME92_TO_HGNC
+from ibd.plotting import set_style
 
 import gseapy as gp
 
@@ -29,6 +30,7 @@ from umap import UMAP
 from sklearn.decomposition import PCA
 
 set_seed()
+set_style()
 
 DATABASES = {
     'Reactome_2022': 'Reactome',
@@ -255,7 +257,7 @@ def volcano_plot(limma_results, dataset, disease, comparison,log2fc_threshold: f
     
     if save_dir:
         plt.savefig(os.path.join(save_dir, f"{comparison}_volcano_plot.png"), 
-                    dpi=300)
+                    dpi=600, bbox_inches='tight')
 
 def clean_term_names(terms: pd.Series) -> str:
     """
@@ -453,7 +455,7 @@ def gsea_dot_plot(
 
     if save_dir:
         plt.savefig(os.path.join(save_dir, f"{comparison}_gsea_dot_plot.png"), 
-                    dpi=300,
+                    dpi=600,
                     bbox_inches='tight',
                     facecolor='white')
 
@@ -562,7 +564,7 @@ def volcano_panel(dataset_list, disease, seed, log2fc_threshold=0.5, alpha=0.05,
         fig_path = os.path.join(fig_dir, 'cross_cohort_volcano_replicated.png')
     else:
         fig_path = os.path.join(fig_dir, 'cross_cohort_volcano.png')
-    plt.savefig(fig_path, dpi=300, bbox_inches='tight')
+    plt.savefig(fig_path, dpi=600, bbox_inches='tight')
     plt.close()
 
 # PPI
@@ -806,7 +808,7 @@ def plot_ppi_network(edges_dict, title, fname):
                  fontsize=24,
                  fontweight='900')
     plt.tight_layout()
-    plt.savefig(fname, dpi=200,
+    plt.savefig(fname, dpi=600,
                     bbox_inches='tight',
                     facecolor='white')
     plt.close()
@@ -894,7 +896,7 @@ def make_hallmark_plot(dataset, disease, seed, direction='up'):
     figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
     fname = (f'{figures_dir}/'
                 f'hallmark_{direction}.png')
-    plt.savefig(fname, dpi=200,
+    plt.savefig(fname, dpi=600,
                     bbox_inches='tight',
                     facecolor='white')
     plt.close()
@@ -970,7 +972,7 @@ def make_hallmark_panel(dataset, seed):
     plt.tight_layout()
     figures_dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_CD' / 'figures'
     fname = f'{figures_dir}/hallmark_panel.png'
-    plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+    plt.savefig(fname, dpi=600, bbox_inches='tight', facecolor='white')
     plt.close()
     print(f'Saved: hallmark_panel.png')
 
@@ -1146,7 +1148,7 @@ def make_heatmap(dataset, disease, seed):
     plt.tight_layout()
     dir = PROJECT_ROOT / 'outputs' / 'model_results' / f'seed_{seed}' / f'{dataset}' / f'{dataset}_{disease}' / 'figures'
     fname = f'{dir}/heatmap_{disease}.png'
-    plt.savefig(fname, dpi=200,
+    plt.savefig(fname, dpi=600,
                     bbox_inches='tight',
                     facecolor='white')
     plt.close()
@@ -1206,7 +1208,7 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None, backgroun
             fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}_background.png'
         else:
             fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}.png'
-        plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+        plt.savefig(fname, dpi=600, bbox_inches='tight', facecolor='white')
         plt.close(fig)
         print(f'Saved: {fname}')
 
@@ -1256,7 +1258,7 @@ def cross_cohort_hallmark(datasets, seeds, disease='CD', out_dir=None, backgroun
         fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}_background.png'
     else:
         fname = f'{out_dir}/hallmark_{"_".join(datasets)}_{disease}.png'
-    plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+    plt.savefig(fname, dpi=600, bbox_inches='tight', facecolor='white')
     plt.close(fig)
     print(f'Saved: {fname}')
 
@@ -1345,7 +1347,7 @@ def consensus_panel(datasets, seed, disease='CD', reducer='UMAP', out_dir=None, 
     out_dir = out_dir or (PROJECT_ROOT / 'outputs' / 'cross_cohort_figures')
     os.makedirs(out_dir, exist_ok=True)
     fname = f'{out_dir}/consensus_panel_{"_".join(datasets)}_{disease}_{reducer}.png'
-    plt.savefig(fname, dpi=200, bbox_inches='tight', facecolor='white')
+    plt.savefig(fname, dpi=600, bbox_inches='tight', facecolor='white')
     plt.close(fig)
     print(f'Saved: {fname}')
 

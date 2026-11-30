@@ -104,7 +104,7 @@ def model_visualisation(latent_dir, labels, title, seed, save_dir, figure_name):
 
     fig.suptitle(f"{title}", fontsize=24, fontweight='bold')
     plt.tight_layout()
-    plt.savefig(os.path.join(save_dir, f"{figure_name}.png"), dpi=300, bbox_inches='tight')
+    plt.savefig(os.path.join(save_dir, f"{figure_name}.png"), dpi=600, bbox_inches='tight')
     plt.close()
 
 
@@ -418,14 +418,14 @@ def main():
     concordance_scatter(limma_dict, 'ibdome', 'ukb', log2fc_threshold=0, ax=ax)
     fig.suptitle(f"Cross-cohort {DISEASE} Concordance Scatter Plot", fontsize=20, fontweight='bold')
     plt.tight_layout()
-    plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter.png'), dpi=300, bbox_inches='tight')
+    plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter.png'), dpi=600, bbox_inches='tight', facecolor='white')
     plt.close()
 
     fig, ax = plt.subplots(figsize=(8, 8))
     concordance_scatter(limma_dict, 'ibdome', 'ukb', log2fc_threshold=LOG2FC_THRESHOLD, ax=ax)
     fig.suptitle(f"Cross-cohort {DISEASE} Concordance Scatter Plot", fontsize=20, fontweight='bold')
     plt.tight_layout()
-    plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter_thresholded.png'), dpi=300, bbox_inches='tight')
+    plt.savefig(os.path.join(seed_dir, f'cross_cohort_fc_scatter_thresholded.png'), dpi=600, bbox_inches='tight', facecolor='white')
     plt.close()
 
     cross_cohort_hallmark(limma_dict, disease=DISEASE, seeds=seed, out_dir=seed_dir)
@@ -448,7 +448,7 @@ def main():
                            region_ids=['100', '010', '001', '110', '101', '011', '111'],
                            font_size=12)
         plt.title(f"Upregulated Proteins for {DISEASE} cohorts", fontsize=16, fontweight='bold')
-        plt.savefig(os.path.join(seed_dir, f'cross_cohort_significant_proteins_venn.png'), dpi=300, bbox_inches='tight')
+        plt.savefig(os.path.join(seed_dir, f'cross_cohort_significant_proteins_venn.png'), dpi=600, bbox_inches='tight', facecolor='white')
         plt.close()
 
     print(f"Cross-cohort Analysis completed for {DISEASE} | {seed}")

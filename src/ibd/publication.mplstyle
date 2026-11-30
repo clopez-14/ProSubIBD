@@ -1,5 +1,5 @@
 font.family: sans-serif
-font.sans-serif: Arial, DejaVu Sans, Helvetica
+font.sans-serif: Helvetica, Arial
 font.size: 16
 axes.titlesize: 20
 axes.titleweight: bold
