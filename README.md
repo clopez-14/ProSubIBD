@@ -1,12 +1,12 @@
-Source code for ProSubIBD
+Source code for "Consensus modelling of blood-based proteomics stratifies two subtypes within Crohn's disease"
 
-# Main Contributors
+# How to navigate
 
-Jahnavi Tippanaboyana:
+`data`: all data used for analysis (IBDome, UK Biobank, Gene Sets)
+`scripts/`: main scripts used for analysis
+`src/ibd/`: contains model architectures,training loops and helper functions
+`outputs`: all outputs from `scripts/`
 
-- https://github.com/tippanaboyanajahnavi02/-ibd-proteomic-subtyping.git
-- autoencoders (AE, DAE, VAE, Beta-VAE, Batch-VAE, DEC)
+# Contributors
 
-Carlos Lopez:
-
-- GNNs (VGAE, ARVGA, DAEGC)
+C.L. and J.T. made equal contributions.
