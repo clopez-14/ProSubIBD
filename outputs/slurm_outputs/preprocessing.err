@@ -1,7 +1,0 @@
-Traceback (most recent call last):
-  File "/rds/homes/c/cxl1251/ProSubIBD/scripts/v2_preprocessing.py", line 334, in <module>
-    main()
-  File "/rds/homes/c/cxl1251/ProSubIBD/scripts/v2_preprocessing.py", line 264, in main
-    pre_combat = dfs[disease].copy()
-                 ~~~^^^^^^^^^
-KeyError: 'CD'
